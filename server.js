@@ -7,7 +7,8 @@ const bcrypt = require("bcryptjs");
 const { Server } = require("socket.io");
 
 const app = express();
-const server = http.createServer(app);
+app.set("trust proxy", 1);
+
 const io = new Server(server);
 const db = new SQLiteStore(process.env.DB_PATH || "mafia-empire.db");
 
