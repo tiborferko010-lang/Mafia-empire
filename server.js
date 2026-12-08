@@ -46,6 +46,13 @@ CREATE TABLE IF NOT EXISTS gang_members (
 );
 `);
 
+
+app.set("trust proxy", 1);
+
+const server = http.createServer(app);
+const io = new Server(server);
+const db = new SQLiteStore(process.env.DB_PATH || "mafia-empire.db");
+
 const sessionMiddleware = session({
  secret: process.env.SESSION_SECRET || "change-this-secret-before-deploy",
  resave: false,
@@ -61,3 +68,4 @@ const sessionMiddleware = session({
 app.use(sessionMiddleware);
 app.use(express.json({limit:"20kb"}));
 app.use(express.static(path.join(__dirname,"public")));
+
