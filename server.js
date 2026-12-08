@@ -45,9 +45,11 @@ CREATE TABLE IF NOT EXISTS gang_members (
 `);
 const sessionMiddleware = session({
  secret: process.env.SESSION_SECRET || "change-this-secret-before-deploy",
- resave: false, saveUninitialized: false,
- cookie: { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 7*24*60*60*1000 }
-});
+ cookie: {
+ httpOnly: true,
+ sameSite: "lax",
+ secure: true,
+ maxAge: 7*24*60*60*1000
 app.use(sessionMiddleware);
 app.use(express.json({limit:"20kb"}));
 app.use(express.static(path.join(__dirname,"public")));
