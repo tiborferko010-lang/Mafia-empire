@@ -1,4 +1,3 @@
-
 let mode="login", player=null;
 const $=id=>document.getElementById(id);
 const money=n=>"$"+Number(n).toLocaleString("sk-SK");
