@@ -4,8 +4,8 @@ Slovenská browser hra s čierno-červeno-zlatým dizajnom. Obsahuje registráci
 
 ## Spustenie lokálne
 1. Nainštaluj Node.js 20 alebo novší.
-2. V priečinku projektu spusti `npm install`.
-3. Spusti `npm start`.
+2. V priečinku projektu spusti `npm install`
+3. Spusti `npm start`
 4. Otvor `http://localhost:3000`.
 
 ## Nasadenie na internet
