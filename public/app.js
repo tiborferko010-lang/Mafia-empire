@@ -1,250 +1,137 @@
+let currentUser = null;
 
-let mode = "login";
-let player = null;
-
-const $ = id => document.getElementById(id);
-
-const money = amount =>
-  Number(amount || 0).toLocaleString("sk-SK") + " €";
-
-async function api(url, body) {
-  const response = await fetch(url, {
-    method: body ? "POST" : "GET",
-    headers: body ? { "Content-Type": "application/json" } : {},
-    body: body ? JSON.stringify(body) : undefined
-  });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.error || "Nastala chyba.");
-  }
-
-  return data;
-}
-
-function toast(message) {
-  $("toast").textContent = message;
-  $("toast").classList.add("show");
-
-  clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => {
-    $("toast").classList.remove("show");
-  }, 2800);
-}
-
-function esc(value) {
-  return String(value).replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  })[char]);
-}
-
-function render(playerData) {
-  player = playerData;
-
-  $("auth").hidden = true;
-  $("game").hidden = false;
-  $("logout").hidden = false;
-
-  $("welcomeName").innerHTML =
-    'DON, <em>' + esc(player.username.toUpperCase()) + '</em>';
-
-  $("cash").textContent = money(player.cash);
-  $("bank").textContent = money(player.bank);
-  $("level").textContent = player.level;
-  $("levelCard").textContent = player.level;
-  $("xp").textContent = player.xp + " XP";
-  $("wanted").textContent = player.wanted + "%";
-
-  $("jailStatus").textContent =
-    player.jail_until > Date.now()
-      ? "Vo väzení do " +
-        new Date(player.jail_until).toLocaleTimeString("sk-SK")
-      : "";
-
-  loadBoard();
-}
-
-document.querySelectorAll(".tab").forEach(button => {
-  button.addEventListener("click", () => {
-    mode = button.dataset.mode;
-
-    document.querySelectorAll(".tab").forEach(tab => {
-      tab.classList.toggle("active", tab === button);
+document.getElementById('login-btn').addEventListener('click', async () => {
+    const username = document.getElementById('username-input').value;
+    const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username })
     });
+    const data = await res.json();
 
-    $("authSubmit").innerHTML =
-      mode === "login"
-        ? "VSTÚPIŤ DO MESTA <span>↗</span>"
-        : "VYTVORIŤ ÚČET <span>↗</span>";
+    if (data.error) return alert(data.error);
 
-    $("password").autocomplete =
-      mode === "login" ? "current-password" : "new-password";
-
-    $("authNotice").textContent = "";
-  });
+    currentUser = data.player.username;
+    document.getElementById('login-screen').classList.add('hidden');
+    document.getElementById('game-screen').classList.remove('hidden');
+    updateUI(data.player, data.config);
+    refreshState();
+    setInterval(refreshState, 5000); // Automatická aktualizácia každých 5s
 });
 
-const socket = io({ autoConnect: false });
-
-function connectChat() {
-  if (!socket.connected) {
-    socket.connect();
-  }
+async function refreshState() {
+    if (!currentUser) return;
+    const res = await fetch(`/api/state/${currentUser}`);
+    const data = await res.json();
+    if (data.player) {
+        updateUI(data.player, data.config);
+        renderLeaderboard(data.leaderboard);
+    }
 }
 
-socket.on("chat:message", message => {
-  if (player) addMessage(message);
-});
+function updateUI(player, config) {
+    document.getElementById('stat-name').textContent = player.username;
+    document.getElementById('stat-cash').textContent = `$${player.cash.toLocaleString()}`;
+    document.getElementById('stat-respect').textContent = player.respect;
+    document.getElementById('stat-energy').textContent = `${player.energy}/${player.maxEnergy}`;
+    document.getElementById('stat-power').textContent = player.weaponPower;
 
-$("authForm").addEventListener("submit", async event => {
-  event.preventDefault();
-  $("authNotice").textContent = "";
+    if (config) {
+        const hhText = config.happyHourMultiplier > 1 ? ' 🔥 [HAPPY HOUR 2X AKTÍVNA!]' : '';
+        document.getElementById('global-announcement').textContent = config.announcement + hhText;
+    }
+}
 
-  try {
-    const data = await api(
-      "/api/" + (mode === "login" ? "login" : "register"),
-      {
-        username: $("username").value,
-        password: $("password").value
-      }
-    );
+function renderLeaderboard(list) {
+    if (!list) return;
+    const tbody = document.querySelector('#leaderboard-table tbody');
+    tbody.innerHTML = list.map((p, index) => `
+        <tr>
+            <td>${index + 1}.</td>
+            <td><strong>${p.username}</strong></td>
+            <td>${p.respect}</td>
+            <td class="money">$${p.cash.toLocaleString()}</td>
+            <td>${p.weaponPower}</td>
+        </tr>
+    `).join('');
+}
 
-    render(data.player);
-    connectChat();
-    await loadChat();
-  } catch (error) {
-    $("authNotice").textContent = error.message;
-  }
-});
+function showMessage(text, isError = false) {
+    const box = document.getElementById('message-box');
+    box.textContent = text;
+    box.style.borderLeftColor = isError ? '#dc2626' : '#22c55e';
+}
 
-$("logout").addEventListener("click", async () => {
-  try {
-    await api("/api/logout", {});
-  } catch (error) {
-    console.error(error);
-  }
-
-  socket.disconnect();
-  location.reload();
-});
-
-$("mission").addEventListener("click", async () => {
-  try {
-    const data = await api("/api/action/mission", {});
-    render(data.player);
-    toast(data.result);
-  } catch (error) {
-    toast(error.message);
-  }
-});
-
-async function bank(direction) {
-  try {
-    const amount = $("amount").value;
-
-    const data = await api("/api/bank", {
-      direction,
-      amount
+async function commitCrime(crimeType) {
+    const res = await fetch('/api/crime', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: currentUser, crimeType })
     });
+    const data = await res.json();
+    if (data.error) return showMessage(data.error, true);
 
-    render(data.player);
-    $("amount").value = "";
-    toast("Banková transakcia prebehla úspešne.");
-  } catch (error) {
-    toast(error.message);
-  }
+    showMessage(data.message, !data.success);
+    updateUI(data.player);
+    refreshState();
 }
 
-$("deposit").addEventListener("click", () => bank("deposit"));
-$("withdraw").addEventListener("click", () => bank("withdraw"));
-
-$("jail").addEventListener("click", async () => {
-  try {
-    const data = await api("/api/action/jail", {});
-    render(data.player);
-    toast(data.result);
-  } catch (error) {
-    toast(error.message);
-  }
-});
-
-async function loadBoard() {
-  try {
-    const data = await api("/api/leaderboard");
-
-    $("leaderboard").innerHTML =
-      data.players.map((playerData, index) => `
-        <div class="leader-row">
-          <span class="rank">#${index + 1}</span>
-          <b>${esc(playerData.username)}</b>
-          <span>LVL ${playerData.level}</span>
-          <span>${playerData.xp} XP</span>
-        </div>
-      `).join("") || "Zatiaľ tu nikto nie je.";
-  } catch (error) {
-    $("leaderboard").textContent = "Rebríček sa nepodarilo načítať.";
-  }
-}
-
-function addMessage(message) {
-  const element = document.createElement("div");
-  element.className = "message";
-
-  const username = document.createElement("b");
-  username.textContent = message.username;
-
-  const content = document.createElement("span");
-  content.textContent = message.message;
-
-  const time = document.createElement("time");
-  time.textContent = new Date(message.created_at)
-    .toLocaleTimeString("sk-SK", {
-      hour: "2-digit",
-      minute: "2-digit"
+async function buyItem(item) {
+    const res = await fetch('/api/shop', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: currentUser, item })
     });
+    const data = await res.json();
+    if (data.error) return showMessage(data.error, true);
 
-  element.append(username, content, time);
-  $("messages").appendChild(element);
-  $("messages").scrollTop = $("messages").scrollHeight;
+    showMessage(data.message, false);
+    updateUI(data.player);
+    refreshState();
 }
 
-async function loadChat() {
-  try {
-    const data = await api("/api/chat");
-
-    $("messages").innerHTML = "";
-    data.messages.forEach(addMessage);
-  } catch (error) {
-    $("messages").textContent = "Chat sa nepodarilo načítať.";
-  }
-}
-
-$("chatForm").addEventListener("submit", async event => {
-  event.preventDefault();
-
-  const message = $("chatInput").value.trim();
-  if (!message) return;
-
-  try {
-    await api("/api/chat", { message });
-    $("chatInput").value = "";
-  } catch (error) {
-    toast(error.message);
-  }
+// --- ADMIN DASHBOARD FUNKCIE ---
+document.getElementById('toggle-admin-btn').addEventListener('click', () => {
+    document.getElementById('admin-panel').classList.toggle('hidden');
 });
 
-api("/api/me")
-  .then(data => {
-    render(data.player);
-    connectChat();
-    loadChat();
-  })
-  .catch(() => {
-    $("auth").hidden = false;
-    $("game").hidden = true;
-  });
+async function sendAdminAction(payload) {
+    const password = document.getElementById('admin-pass').value;
+    const res = await fetch('/api/admin/action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password, ...payload })
+    });
+    const data = await res.json();
+    if (data.error) {
+        alert(data.error);
+        return null;
+    }
+    if (data.message) showMessage(`[ADMIN] ${data.message}`);
+    refreshState();
+    return data;
+}
+
+async function adminLoadPlayers() {
+    const data = await sendAdminAction({ action: 'getAllPlayers' });
+    if (data && data.players) {
+        const listDiv = document.getElementById('admin-players-list');
+        listDiv.innerHTML = '<strong>Registrovaní hráči:</strong> ' + 
+            data.players.map(p => `${p.username} ($${p.cash}, Rep: ${p.respect})`).join(' | ');
+    }
+}
+
+function adminGiveCash() {
+    const targetUser = document.getElementById('admin-target').value;
+    const amount = document.getElementById('admin-amount').value;
+    sendAdminAction({ action: 'giveCash', targetUser, amount });
+}
+
+function adminToggleHappyHour() {
+    sendAdminAction({ action: 'toggleHappyHour' });
+}
+
+function adminSetAnnouncement() {
+    const announcement = document.getElementById('admin-announcement-input').value;
+    sendAdminAction({ action: 'setAnnouncement', announcement });
+}
