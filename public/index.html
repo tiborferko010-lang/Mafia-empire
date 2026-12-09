@@ -3,134 +3,387 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Podsvetie - Mafiánska Klikačka</title>
+    <title>PODSVETIE — Moderná Mafiánska Hra</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <!-- Prihlasovacia obrazovka -->
-    <div id="login-screen" class="container center-box">
-        <h1>🩸 PODSVETIE</h1>
-        <p>Vstúp do sveta zločinu, rešpektu a peňazí.</p>
-        <input type="text" id="username-input" placeholder="Zadaj svoje mafiánske meno..." maxlength="16">
-        <button id="login-btn" class="btn-primary">Vstúpiť do hry</button>
+    <div id="login-screen" class="auth-wrapper">
+        <div class="auth-card">
+            <div class="auth-badge">SYNDICATE EDITION</div>
+            <h1>PODSVETIE</h1>
+            <p class="auth-subtitle">Buduj rešpekt, ovládni ulice a vybuduj mafiánske impérium.</p>
+            <div class="input-group">
+                <label for="username-input">Meno postavy</label>
+                <input type="text" id="username-input" placeholder="Napr. DonVito" maxlength="16" autocomplete="off">
+            </div>
+            <button id="login-btn" class="btn btn-crimson full">Vstúpiť do podsvetia</button>
+        </div>
     </div>
 
-    <!-- Hlavná hra -->
-    <div id="game-screen" class="container hidden">
-        <header>
-            <div class="logo">🩸 PODSVETIE</div>
-            <div class="announcement" id="global-announcement">Načítavam...</div>
-            <button id="toggle-admin-btn" class="btn-small">⚙️ Admin</button>
+    <!-- Hlavné herné rozhranie -->
+    <div id="game-screen" class="app-shell hidden">
+        <!-- Horný banner a navigácia -->
+        <header class="topbar">
+            <div class="topbar-brand">
+                <span class="brand-dot"></span>
+                <div>
+                    <div class="brand-title">PODSVETIE</div>
+                    <div class="brand-sub" id="global-announcement">Načítavam správy z podsvetia...</div>
+                </div>
+            </div>
+
+            <nav class="topbar-nav">
+                <button class="nav-pill active" data-section="crimes">Hlavná stránka</button>
+                <button class="nav-pill" data-section="leaderboard">Rodina & Rebríček</button>
+                <button class="nav-pill" data-section="shop">Čierny trh</button>
+                <button class="nav-pill nav-admin" id="toggle-admin-btn">Admin Panel</button>
+            </nav>
+
+            <div class="topbar-right">
+                <span class="status-pill" id="jail-badge">Slobodný</span>
+                <button id="logout-btn" class="btn btn-ghost btn-sm">Odhlásiť</button>
+            </div>
         </header>
 
-        <!-- Štatistiky hráča -->
-        <section class="stats-bar">
-            <div class="stat"><span>Boss:</span> <strong id="stat-name">-</strong></div>
-            <div class="stat"><span>Peniaze:</span> <strong id="stat-cash" class="money">$0</strong></div>
-            <div class="stat"><span>Rešpekt:</span> <strong id="stat-respect">0</strong></div>
-            <div class="stat"><span>Energia:</span> <strong id="stat-energy">100/100</strong></div>
-            <div class="stat"><span>Sila zbraní:</span> <strong id="stat-power">1</strong></div>
-        </section>
+        <!-- Informačný pás -->
+        <div id="message-box" class="alert-banner">
+            Vitaj v meste. Vyber si akciu z menu alebo zaútoč na súpera v rebríčku.
+        </div>
 
-        <!-- Notifikácie / Výsledky akcií -->
-        <div id="message-box" class="message-box">Vyber si zločin a začni zarábať.</div>
+        <!-- Trojstĺpcové mafiánske rozloženie -->
+        <div class="layout-grid">
+            <!-- ĽAVÝ STĹPEC: Menu -->
+            <aside class="sidebar-left">
+                <div class="panel menu-panel">
+                    <div class="panel-header">
+                        <span>KRIMINALITA</span>
+                        <span class="tag-live">AKCIE</span>
+                    </div>
+                    <ul class="menu-list">
+                        <li>
+                            <button class="menu-link active" data-section="crimes">
+                                <span>Zločiny (Klikačka)</span>
+                                <span class="badge-count" id="menu-energy-badge">100</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button class="menu-link" data-section="shop">
+                                <span>Zbrane a výbava</span>
+                                <span class="badge-muted">Obchod</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button class="menu-link" data-section="leaderboard">
+                                <span>Súboje a rebríček</span>
+                                <span class="badge-danger">PvP</span>
+                            </button>
+                        </li>
+                    </ul>
+                </div>
 
-        <!-- Herné sekcie -->
-        <main class="grid">
-            <!-- Zločiny -->
-            <div class="card">
-                <h2>🔫 Zločiny (Klikačka)</h2>
-                <div class="action-item">
-                    <div>
-                        <strong>Vrecková krádež</strong>
-                        <p>Energia: 10 | Zisk: $50 - $120 | Riziko: Nízke</p>
+                <div class="panel menu-panel">
+                    <div class="panel-header">
+                        <span>MIESTO & SYSTÉM</span>
                     </div>
-                    <button onclick="commitCrime('pickpocket')" class="btn-action">Vykonať</button>
+                    <ul class="menu-list">
+                        <li>
+                            <button class="menu-link" onclick="switchSection('crimes')">
+                                <span>Čakacie doby</span>
+                                <span class="badge-muted">Live</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button class="menu-link" onclick="switchSection('leaderboard')">
+                                <span>Rebríček kmotrov</span>
+                                <span class="badge-muted">TOP 10</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button class="menu-link" onclick="toggleAdminSection()">
+                                <span>Admin Dashboard</span>
+                                <span class="badge-gold">SYS</span>
+                            </button>
+                        </li>
+                    </ul>
                 </div>
-                <div class="action-item">
-                    <div>
-                        <strong>Krádež luxusného auta</strong>
-                        <p>Energia: 25 | Zisk: $250 - $600 | Riziko: Stredné</p>
-                    </div>
-                    <button onclick="commitCrime('carTheft')" class="btn-action">Vykonať</button>
-                </div>
-                <div class="action-item">
-                    <div>
-                        <strong>Prepadnutie banky</strong>
-                        <p>Energia: 50 | Zisk: $1200 - $3000 | Riziko: Vysoké</p>
-                    </div>
-                    <button onclick="commitCrime('bankHeist')" class="btn-action">Vykonať</button>
-                </div>
-            </div>
+            </aside>
 
-            <!-- Čierny trh -->
-            <div class="card">
-                <h2>💼 Čierny trh</h2>
-                <div class="action-item">
-                    <div>
-                        <strong>Vyskakovací nôž (+1 Sila)</strong>
-                        <p>Zvyšuje šancu na úspech zločinu</p>
+            <!-- STREDNÝ STĹPEC: Čakacie doby, Karta postavy + Aktívna sekcia -->
+            <main class="main-center">
+                <!-- ČAKACIE DOBY (ako v klasike, ale modernejšie) -->
+                <section class="panel">
+                    <div class="panel-header">
+                        <h2>Čakacie doby</h2>
+                        <span class="panel-hint">Prehľad aktívnych obmedzení a regenerácie</span>
                     </div>
-                    <button onclick="buyItem('knife')" class="btn-buy">$300</button>
-                </div>
-                <div class="action-item">
-                    <div>
-                        <strong>Glock 19 (+3 Sila)</strong>
-                        <p>Spoľahlivá zbraň do ulíc</p>
+                    <div class="cooldown-grid">
+                        <div class="cooldown-item">
+                            <span class="cd-label">Stav väzenia</span>
+                            <span class="cd-value mono" id="cd-jail">00:00:00</span>
+                        </div>
+                        <div class="cooldown-item">
+                            <span class="cd-label">Regenerácia energie (+5 / 10s)</span>
+                            <span class="cd-value mono" id="cd-energy-regen">00:00:10</span>
+                        </div>
+                        <div class="cooldown-item">
+                            <span class="cd-label">Aktuálny bonus</span>
+                            <span class="cd-value mono" id="cd-bonus">1.0x Normál</span>
+                        </div>
+                        <div class="cooldown-item">
+                            <span class="cd-label">Stav účtu</span>
+                            <span class="cd-value ok">Aktívny</span>
+                        </div>
                     </div>
-                    <button onclick="buyItem('pistol')" class="btn-buy">$1 500</button>
-                </div>
-                <div class="action-item">
-                    <div>
-                        <strong>Thompson Samopal (+8 Sila)</strong>
-                        <p>Klasika starých mafiánov</p>
-                    </div>
-                    <button onclick="buyItem('tommygun')" class="btn-buy">$5 000</button>
-                </div>
-            </div>
+                </section>
 
-            <!-- Rebríček -->
-            <div class="card full-width">
-                <h2>🏆 Rebríček Kmotrov</h2>
-                <table id="leaderboard-table">
-                    <thead>
-                        <tr>
-                            <th>#</th>
-                            <th>Meno</th>
-                            <th>Rešpekt</th>
-                            <th>Peniaze</th>
-                            <th>Sila</th>
-                        </tr>
-                    </thead>
-                    <tbody></tbody>
-                </table>
-            </div>
-        </main>
+                <!-- OSOBNÉ ÚDAJE / KARTA POSTAVY -->
+                <section class="panel">
+                    <div class="panel-header">
+                        <h2>Osobné údaje</h2>
+                        <span class="panel-hint">Profil a štatistiky bossa</span>
+                    </div>
+                    <div class="profile-card">
+                        <div class="profile-avatar">
+                            <div class="avatar-frame">
+                                <span id="avatar-initials">DV</span>
+                            </div>
+                            <div class="profile-rank-pill" id="stat-rank">Začiatočník</div>
+                        </div>
 
-        <!-- Tajný Admin Dashboard -->
-        <section id="admin-panel" class="card admin-card hidden">
-            <h2>🛡️ Admin Dashboard</h2>
-            <div class="admin-controls">
-                <input type="password" id="admin-pass" placeholder="Admin heslo (boss123)">
-                <button onclick="adminLoadPlayers()" class="btn-small">Načítať dáta</button>
-            </div>
-            
-            <div class="admin-grid">
-                <div>
-                    <h4>Poslať peniaze hráčovi</h4>
-                    <input type="text" id="admin-target" placeholder="Meno hráča">
-                    <input type="number" id="admin-amount" placeholder="Suma ($)" value="1000">
-                    <button onclick="adminGiveCash()" class="btn-primary">Pridať peniaze</button>
+                        <div class="profile-details">
+                            <div class="profile-row">
+                                <span class="label">Používateľské meno</span>
+                                <strong id="stat-name">-</strong>
+                            </div>
+
+                            <div class="profile-row">
+                                <span class="label">Energia</span>
+                                <div class="bar-wrap">
+                                    <div class="progress-track">
+                                        <div class="progress-fill green" id="bar-energy" style="width: 100%;"></div>
+                                    </div>
+                                    <span class="mono small" id="stat-energy">100/100</span>
+                                </div>
+                            </div>
+
+                            <div class="profile-row">
+                                <span class="label">Postup (Rešpekt)</span>
+                                <div class="bar-wrap">
+                                    <div class="progress-track">
+                                        <div class="progress-fill gold" id="bar-respect" style="width: 10%;"></div>
+                                    </div>
+                                    <span class="mono small" id="stat-respect-pct">0%</span>
+                                </div>
+                            </div>
+
+                            <div class="metrics-mini-grid">
+                                <div class="mini-stat">
+                                    <span>Hotovosť</span>
+                                    <strong class="mono money" id="stat-cash">$0</strong>
+                                </div>
+                                <div class="mini-stat">
+                                    <span>Rešpekt</span>
+                                    <strong class="mono" id="stat-respect">0</strong>
+                                </div>
+                                <div class="mini-stat">
+                                    <span>Sila zbraní</span>
+                                    <strong class="mono gold-text" id="stat-power">1</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SEKCIA 1: ZLOČINY -->
+                <section id="section-crimes" class="panel game-section">
+                    <div class="panel-header">
+                        <h2>Kriminalita — Zločiny</h2>
+                        <span class="panel-hint">Kliknutím vykonáš akciu a získaš hotovosť + rešpekt</span>
+                    </div>
+
+                    <div class="action-cards">
+                        <div class="action-card">
+                            <div class="action-info">
+                                <div class="action-title">Vrecková krádež</div>
+                                <div class="action-meta">
+                                    <span>Energia: <strong>10</strong></span>
+                                    <span>Zisk: <strong class="money">$50 – $120</strong></span>
+                                    <span>Rešpekt: <strong>+5</strong></span>
+                                    <span>Väzenie: <strong>15s</strong></span>
+                                </div>
+                            </div>
+                            <button onclick="commitCrime('pickpocket')" class="btn btn-crimson">Vykonať</button>
+                        </div>
+
+                        <div class="action-card">
+                            <div class="action-info">
+                                <div class="action-title">Krádež luxusného auta</div>
+                                <div class="action-meta">
+                                    <span>Energia: <strong>25</strong></span>
+                                    <span>Zisk: <strong class="money">$250 – $600</strong></span>
+                                    <span>Rešpekt: <strong>+18</strong></span>
+                                    <span>Väzenie: <strong>30s</strong></span>
+                                </div>
+                            </div>
+                            <button onclick="commitCrime('carTheft')" class="btn btn-crimson">Vykonať</button>
+                        </div>
+
+                        <div class="action-card">
+                            <div class="action-info">
+                                <div class="action-title">Prepadnutie banky</div>
+                                <div class="action-meta">
+                                    <span>Energia: <strong>50</strong></span>
+                                    <span>Zisk: <strong class="money">$1 200 – $3 000</strong></span>
+                                    <span>Rešpekt: <strong>+50</strong></span>
+                                    <span>Väzenie: <strong>60s</strong></span>
+                                </div>
+                            </div>
+                            <button onclick="commitCrime('bankHeist')" class="btn btn-crimson">Vykonať</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SEKCIA 2: ČIERNY TRH -->
+                <section id="section-shop" class="panel game-section hidden">
+                    <div class="panel-header">
+                        <h2>Čierny trh</h2>
+                        <span class="panel-hint">Silnejšie zbrane zvyšujú šancu na zločin aj PvP útok</span>
+                    </div>
+
+                    <div class="action-cards">
+                        <div class="action-card">
+                            <div class="action-info">
+                                <div class="action-title">Vyskakovací nôž <span class="tag-power">+1 Sila</span></div>
+                                <div class="action-desc">Nenápadná čepeľ do uličiek a rýchle akcie.</div>
+                            </div>
+                            <button onclick="buyItem('knife')" class="btn btn-gold">$300</button>
+                        </div>
+
+                        <div class="action-card">
+                            <div class="action-info">
+                                <div class="action-title">Glock 19 <span class="tag-power">+3 Sila</span></div>
+                                <div class="action-desc">Spoľahlivá pištoľ pre každého ambiciózneho mafiána.</div>
+                            </div>
+                            <button onclick="buyItem('pistol')" class="btn btn-gold">$1 500</button>
+                        </div>
+
+                        <div class="action-card">
+                            <div class="action-info">
+                                <div class="action-title">Thompson Samopal <span class="tag-power">+8 Sila</span></div>
+                                <div class="action-desc">Klasická palebná sila starých mafiánskych rodín.</div>
+                            </div>
+                            <button onclick="buyItem('tommygun')" class="btn btn-gold">$5 000</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SEKCIA 3: REBRÍČEK & PVP -->
+                <section id="section-leaderboard" class="panel game-section hidden">
+                    <div class="panel-header">
+                        <h2>Rebríček kmotrov & PvP</h2>
+                        <span class="panel-hint">Útok stojí 20 energie • Výhra ukradne 15% hotovosti</span>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table id="leaderboard-table">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Meno</th>
+                                    <th>Rešpekt</th>
+                                    <th>Hotovosť</th>
+                                    <th>Sila</th>
+                                    <th>Akcia</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- SEKCIA 4: ADMIN DASHBOARD -->
+                <section id="admin-panel" class="panel admin-panel hidden">
+                    <div class="panel-header">
+                        <h2>Admin Dashboard</h2>
+                        <span class="badge-gold">SPRÁVA HRY</span>
+                    </div>
+
+                    <div class="admin-auth-row">
+                        <input type="password" id="admin-pass" placeholder="Zadaj admin heslo...">
+                        <button onclick="adminLoadPlayers()" class="btn btn-ghost">Načítať hráčov z DB</button>
+                    </div>
+
+                    <div class="admin-columns">
+                        <div class="admin-box">
+                            <h3>Poslať hotovosť hráčovi</h3>
+                            <input type="text" id="admin-target" placeholder="Presné meno hráča">
+                            <input type="number" id="admin-amount" placeholder="Suma ($)" value="1000">
+                            <button onclick="adminGiveCash()" class="btn btn-crimson full">Pričítať peniaze</button>
+                        </div>
+
+                        <div class="admin-box">
+                            <h3>Globálne nastavenia sveta</h3>
+                            <button onclick="adminToggleHappyHour()" class="btn btn-gold full mb-10">Prepnúť Happy Hour (2x)</button>
+                            <input type="text" id="admin-announcement-input" placeholder="Text nového oznamu...">
+                            <button onclick="adminSetAnnouncement()" class="btn btn-ghost full">Uložiť oznam</button>
+                        </div>
+                    </div>
+
+                    <div id="admin-players-list" class="admin-players-box"></div>
+                </section>
+            </main>
+
+            <!-- PRAVÝ STĹPEC: Stav hry -->
+            <aside class="sidebar-right">
+                <div class="panel status-panel">
+                    <div class="panel-header">
+                        <span>STAV HRY</span>
+                        <span class="tag-live">ONLINE</span>
+                    </div>
+                    <ul class="status-list">
+                        <li>
+                            <span>Rešpekt</span>
+                            <strong class="mono" id="side-respect">0</strong>
+                        </li>
+                        <li>
+                            <span>Hotovosť</span>
+                            <strong class="mono money" id="side-cash">$0</strong>
+                        </li>
+                        <li>
+                            <span>Sila zbraní</span>
+                            <strong class="mono gold-text" id="side-power">1</strong>
+                        </li>
+                        <li>
+                            <span>Energia</span>
+                            <strong class="mono" id="side-energy">100/100</strong>
+                        </li>
+                        <li>
+                            <span>Mesto</span>
+                            <strong>Nové Podsvetie</strong>
+                        </li>
+                        <li>
+                            <span>Hodnosť</span>
+                            <strong id="side-rank">Začiatočník</strong>
+                        </li>
+                    </ul>
                 </div>
-                <div>
-                    <h4>Globálne nastavenia</h4>
-                    <button onclick="adminToggleHappyHour()" class="btn-action">Prepnúť Happy Hour (2x Zisk)</button>
-                    <input type="text" id="admin-announcement-input" placeholder="Nový globálny oznam...">
-                    <button onclick="adminSetAnnouncement()" class="btn-small">Uložiť oznam</button>
+
+                <div class="panel status-panel">
+                    <div class="panel-header">
+                        <span>RÝCHLE SKRATKY</span>
+                    </div>
+                    <div class="quick-actions">
+                        <button onclick="switchSection('crimes')" class="btn btn-ghost full">Rýchly zločin</button>
+                        <button onclick="switchSection('shop')" class="btn btn-ghost full">Kúpiť zbraň</button>
+                        <button onclick="switchSection('leaderboard')" class="btn btn-ghost full">Nájsť cieľ na PvP</button>
+                    </div>
                 </div>
-            </div>
-            <div id="admin-players-list" class="admin-list"></div>
-        </section>
+            </aside>
+        </div>
     </div>
 
     <script src="app.js"></script>
