@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#11100f">
+  <meta name="theme-color" content="#101016">
   <title>Mafia Empire</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,198 +12,268 @@
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="/">
-      <span class="brand-mark">M</span>
-      <span>MAFIA <b>EMPIRE</b></span>
-    </a>
-    <div class="server-status"><span></span> SERVER ONLINE</div>
-    <button id="logout" class="logout-button" hidden>Odhlásiť sa</button>
-  </header>
+<header class="topbar">
+  <a class="brand" href="/">
+    <span class="brand-mark">M</span>
+    <span>MAFIA <b>EMPIRE</b></span>
+  </a>
+  <div class="server-status"><i></i> SERVER ONLINE</div>
+  <button id="logout" class="logout-button" hidden>Odhlásiť sa</button>
+</header>
 
-  <main>
-    <section id="auth" class="auth-wrap">
-      <div class="auth-art">
-        <div class="art-label">WELCOME TO THE UNDERWORLD</div>
-        <h1>MESTO, KDE<br><em>VLÁDNEŠ TY.</em></h1>
-        <p>Vybuduj svoje impérium. Získaj rešpekt. Ovládni podsvetie.</p>
+<main class="page">
+
+  <section id="auth" class="auth-wrap">
+    <div class="auth-art">
+      <div class="art-label">WELCOME TO THE UNDERWORLD</div>
+      <h1>MESTO, KDE<br><em>VLÁDNEŠ TY.</em></h1>
+      <p>Vybuduj svoje impérium. Získaj rešpekt. Ovládni podsvetie.</p>
+      <div class="auth-emblem">M</div>
+    </div>
+
+    <div class="auth-card">
+      <div class="eyebrow">MAFIA EMPIRE / ACCOUNT</div>
+      <h2>Vstúp do mesta</h2>
+      <p class="muted">Prihlás sa alebo si vytvor nový účet.</p>
+      <div class="tabs">
+        <button class="tab active" data-mode="login">Prihlásenie</button>
+        <button class="tab" data-mode="register">Registrácia</button>
       </div>
+      <form id="authForm">
+        <label for="username">MENO HRÁČA</label>
+        <input id="username" name="username" minlength="3" maxlength="18" autocomplete="username" placeholder="Tvoje meno" required>
+        <label for="password">HESLO</label>
+        <input id="password" name="password" type="password" minlength="6" maxlength="100" autocomplete="current-password" placeholder="Tvoje heslo" required>
+        <div id="authNotice" class="notice" role="alert"></div>
+        <button id="authSubmit" class="primary-button" type="submit">VSTÚPIŤ DO MESTA <span>↗</span></button>
+      </form>
+      <div class="auth-foot">VSTUPUJEŠ NA VLASTNÉ RIZIKO</div>
+    </div>
+  </section>
 
-      <div class="auth-card">
-        <div class="eyebrow">MAFIA EMPIRE / ACCOUNT</div>
-        <h2>Vstúp do mesta</h2>
-        <p class="muted">Prihlás sa alebo si vytvor nový účet.</p>
+  <section id="game" hidden>
+    <nav class="main-nav">
+      <a class="nav-link active" href="#home">Hlavná stránka</a>
+      <a class="nav-link" href="#city">Mapa mesta</a>
+      <a class="nav-link" href="#team">Tím</a>
+      <a class="nav-link" href="#businesses">Podniky</a>
+      <a class="nav-link" href="#chatPanel">Chat</a>
+      <a class="nav-link" href="#rules">Pravidlá</a>
+    </nav>
 
-        <div class="tabs">
-          <button class="tab active" data-mode="login">Prihlásenie</button>
-          <button class="tab" data-mode="register">Registrácia</button>
-        </div>
-
-        <form id="authForm">
-          <label for="username">Meno hráča</label>
-          <input id="username" name="username" minlength="3" maxlength="18" autocomplete="username" placeholder="Tvoje meno" required>
-
-          <label for="password">Heslo</label>
-          <input id="password" name="password" type="password" minlength="6" maxlength="100" autocomplete="current-password" placeholder="Tvoje heslo" required>
-
-          <div id="authNotice" class="notice" role="alert"></div>
-          <button id="authSubmit" class="primary-button" type="submit">VSTÚPIŤ DO MESTA <span>↗</span></button>
-        </form>
-        <div class="auth-foot">VSTUPUJEŠ NA VLASTNÉ RIZIKO.</div>
+    <section class="welcome-row" id="home">
+      <div>
+        <div class="eyebrow">VITAJ SPÄŤ V PODSVETÍ</div>
+        <h1 id="welcomeName">DON</h1>
+        <p class="muted">Tvoje impérium čaká na ďalšie rozhodnutie.</p>
       </div>
+      <div class="rank-chip">MAFIA EMPIRE <span>●</span></div>
     </section>
 
-    <section id="game" hidden>
-      <nav class="main-nav">
-        <a class="nav-link active" href="#home">Hlavná stránka</a>
-        <a class="nav-link" href="#city">Mapa mesta</a>
-        <a class="nav-link" href="#team">Tím</a>
-        <a class="nav-link" href="#rules">Pravidlá</a>
-      </nav>
+    <div class="game-layout">
 
-      <div class="welcome-row" id="home">
-        <div>
-          <div class="eyebrow">VITAJ SPÄŤ V PODSVETÍ</div>
-          <h1 id="welcomeName">DON</h1>
-          <p class="muted">Mesto čaká na tvoje ďalšie rozhodnutie.</p>
-        </div>
-        <div class="rank-chip">MAFIA EMPIRE <span>●</span></div>
-      </div>
+      <aside class="side-column">
+        <section class="side-panel red-panel">
+          <h3>KRIMINALITA</h3>
+          <a href="#missions">⚔ Uličné misie</a>
+          <a href="#missions">⌖ Organizovaný zločin</a>
+          <a href="#missions">▣ Krádeže</a>
+          <a href="#missions">♜ Útoky</a>
+          <a href="#missions">◆ Ochrana</a>
+          <a href="#missions">▤ Väzenie</a>
+        </section>
 
-      <div class="dashboard">
-        <aside class="sidebar">
-          <div class="side-heading">HLAVNÉ MENU</div>
-          <a class="side-link active" href="#home">⌂ <span>Prehľad</span></a>
-          <a class="side-link" href="#city">♜ <span>Mesto</span></a>
-          <a class="side-link" href="#bankPanel">€ <span>Banka</span></a>
-          <a class="side-link" href="#missions">⚔ <span>Akcie</span></a>
-          <a class="side-link" href="#chatPanel">▤ <span>Chat</span></a>
-          <div class="side-divider"></div>
-          <div class="side-heading">TVOJE POSTAVENIE</div>
+        <section class="side-panel">
+          <h3>SUSEDSTVO</h3>
+          <a href="#city">⌖ Mapa mesta</a>
+          <a href="#businesses">♛ Podniky</a>
+          <a href="#team">♟ Rodina</a>
+          <a href="#leaderboardPanel">★ Rebríček</a>
+        </section>
+
+        <section class="side-panel">
+          <h3>TVÔJ PROFIL</h3>
           <div class="side-stat"><span>Úroveň</span><b id="level">1</b></div>
           <div class="side-stat"><span>Skúsenosti</span><b id="xp">0 XP</b></div>
           <div class="side-stat"><span>Hľadanosť</span><b id="wanted">0%</b></div>
           <div id="jailStatus" class="jail-status"></div>
-        </aside>
+        </section>
+      </aside>
 
-        <div class="main-column">
-          <section class="hero-panel" id="city">
-            <div class="hero-content">
-              <div class="eyebrow">DISTRICT 01 / YOUR CITY</div>
-              <h2>Ulica má<br><em>svoje pravidlá.</em></h2>
-              <p>Každý deň je nová príležitosť vybudovať si meno.</p>
-              <a class="hero-link" href="#missions">Pustiť sa do akcie <span>→</span></a>
+      <div class="main-column">
+
+        <section class="city-banner" id="city">
+          <div class="banner-content">
+            <div class="eyebrow">DISTRICT 01 / YOUR CITY</div>
+            <h2>Ulica má<br><em>svoje pravidlá.</em></h2>
+            <p>Každý deň je nová príležitosť vybudovať si meno.</p>
+            <a href="#missions" class="hero-link">Pustiť sa do akcie →</a>
+          </div>
+          <div class="city-symbol">ME</div>
+        </section>
+
+        <section class="stats-grid">
+          <article class="stat-card">
+            <div class="stat-icon">€</div>
+            <div class="stat-label">HOTOVOSŤ</div>
+            <div class="stat-value" id="cash">0 €</div>
+            <div class="stat-note">Peniaze pri sebe</div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-icon">▣</div>
+            <div class="stat-label">BANKA</div>
+            <div class="stat-value" id="bank">0 €</div>
+            <div class="stat-note">Bezpečne uložené</div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-icon">♛</div>
+            <div class="stat-label">ÚROVEŇ</div>
+            <div class="stat-value" id="levelCard">1</div>
+            <div class="stat-note">Tvoje postavenie</div>
+          </article>
+        </section>
+
+        <section class="panel" id="missions">
+          <div class="section-heading">
+            <div>
+              <div class="eyebrow">UNDERWORLD ACTIVITIES</div>
+              <h2>Kriminalita a akcie</h2>
             </div>
-            <div class="hero-stamp">NO<br>RULES<br><span>NO MERCY</span></div>
-          </section>
-
-          <section class="stats-grid">
-            <article class="stat-card">
-              <div class="stat-icon">€</div>
-              <div class="stat-label">HOTOVOSŤ</div>
-              <div class="stat-value" id="cash">0 €</div>
-              <div class="stat-note">Peniaze pri sebe</div>
-            </article>
-            <article class="stat-card">
-              <div class="stat-icon">▣</div>
-              <div class="stat-label">BANKA</div>
-              <div class="stat-value" id="bank">0 €</div>
-              <div class="stat-note">Bezpečne uložené</div>
-            </article>
-            <article class="stat-card">
-              <div class="stat-icon">♛</div>
-              <div class="stat-label">ÚROVEŇ</div>
-              <div class="stat-value" id="levelCard">1</div>
-              <div class="stat-note">Tvoje postavenie</div>
-            </article>
-          </section>
-
-          <section class="panel" id="missions">
-            <div class="section-heading">
+            <span class="live-tag">AKTÍVNE</span>
+          </div>
+          <div class="action-grid">
+            <article class="action-card">
+              <div class="action-symbol">⚔</div>
               <div>
-                <div class="eyebrow">UNDERWORLD ACTIVITIES</div>
-                <h2>Rýchle akcie</h2>
-              </div>
-              <span class="live-tag">DOSTUPNÉ</span>
-            </div>
-            <div class="action-grid">
-              <article class="action-card">
-                <div class="action-symbol">⚔</div>
                 <h3>Uličná misia</h3>
                 <p>Získaj hotovosť a skúsenosti plnením úloh.</p>
                 <button id="mission" class="small-button">Spustiť misiu</button>
-              </article>
-              <article class="action-card">
-                <div class="action-symbol">⌑</div>
+              </div>
+            </article>
+            <article class="action-card">
+              <div class="action-symbol">⌑</div>
+              <div>
                 <h3>Útek z polície</h3>
                 <p>Skús znížiť svoju hľadanosť. Riskuješ väzenie.</p>
                 <button id="jail" class="small-button secondary-button">Skúsiť útek</button>
-              </article>
-            </div>
-          </section>
+              </div>
+            </article>
+          </div>
+        </section>
 
-          <section class="panel" id="bankPanel">
+        <section class="panel" id="bankPanel">
+          <div class="section-heading">
+            <div>
+              <div class="eyebrow">FINANCIAL DISTRICT</div>
+              <h2>Mestská banka</h2>
+            </div>
+            <span class="live-tag">EUR €</span>
+          </div>
+          <p class="muted">Presuň peniaze medzi hotovosťou a bankovým účtom.</p>
+          <div class="bank-controls">
+            <input id="amount" type="number" min="1" step="1" placeholder="Suma v €">
+            <button id="deposit" class="small-button">Vložiť</button>
+            <button id="withdraw" class="small-button secondary-button">Vybrať</button>
+          </div>
+        </section>
+
+        <section class="panel" id="businesses">
+          <div class="section-heading">
+            <div>
+              <div class="eyebrow">BUSINESS EMPIRE</div>
+              <h2>Podniky a majetok</h2>
+            </div>
+            <span class="live-tag">PRIPRAVUJEME</span>
+          </div>
+          <div class="module-grid">
+            <div class="module-tile"><span>♜</span><b>Kasíno</b><small>Správa podniku</small></div>
+            <div class="module-tile"><span>⚒</span><b>Továreň</b><small>Výroba a zásoby</small></div>
+            <div class="module-tile"><span>▣</span><b>Obchod</b><small>Nákup a predaj</small></div>
+          </div>
+        </section>
+
+        <div class="lower-grid">
+          <section class="panel" id="leaderboardPanel">
             <div class="section-heading">
               <div>
-                <div class="eyebrow">FINANCIAL DISTRICT</div>
-                <h2>Mestská banka</h2>
+                <div class="eyebrow">TOP PLAYERS</div>
+                <h2>Rebríček hráčov</h2>
               </div>
-              <span class="live-tag">EUR €</span>
             </div>
-            <p class="muted">Presuň peniaze medzi hotovosťou a bankovým účtom.</p>
-            <div class="bank-controls">
-              <input id="amount" type="number" min="1" step="1" placeholder="Suma v €">
-              <button id="deposit" class="small-button">Vložiť</button>
-              <button id="withdraw" class="small-button secondary-button">Vybrať</button>
-            </div>
+            <div id="leaderboard" class="leaderboard">Načítavam hráčov...</div>
           </section>
 
-          <div class="lower-grid">
-            <section class="panel" id="leaderboardPanel">
-              <div class="section-heading">
-                <div>
-                  <div class="eyebrow">TOP PLAYERS</div>
-                  <h2>Rebríček hráčov</h2>
-                </div>
+          <section class="panel chat-panel" id="chatPanel">
+            <div class="section-heading">
+              <div>
+                <div class="eyebrow">CITY FREQUENCY</div>
+                <h2>Mestský chat</h2>
               </div>
-              <div id="leaderboard" class="leaderboard">Načítavam hráčov...</div>
-            </section>
-
-            <section class="panel chat-panel" id="chatPanel">
-              <div class="section-heading">
-                <div>
-                  <div class="eyebrow">CITY FREQUENCY</div>
-                  <h2>Mestský chat</h2>
-                </div>
-                <span class="live-tag">LIVE</span>
-              </div>
-              <div id="messages" class="messages"></div>
-              <form id="chatForm" class="chat-form">
-                <input id="chatInput" maxlength="300" placeholder="Napíš správu..." autocomplete="off">
-                <button type="submit" aria-label="Odoslať správu">➤</button>
-              </form>
-            </section>
-          </div>
-
-          <section class="panel info-panel" id="team">
-            <div class="eyebrow">MAFIA EMPIRE</div>
-            <h2>Tvoje impérium sa ešte len buduje.</h2>
-            <p class="muted">Tím, krajiny, podniky a ďalšie herné funkcie budeme pridávať v ďalších častiach.</p>
-          </section>
-
-          <section class="panel info-panel" id="rules">
-            <div class="eyebrow">GAME RULES</div>
-            <h2>Pravidlá mesta</h2>
-            <p class="muted">Hraj férovo, chráň svoje konto a nikdy nikomu neposkytuj svoje heslo.</p>
+              <span class="live-tag">LIVE</span>
+            </div>
+            <div id="messages" class="messages"></div>
+            <form id="chatForm" class="chat-form">
+              <input id="chatInput" maxlength="300" placeholder="Napíš správu..." autocomplete="off">
+              <button type="submit" aria-label="Odoslať správu">➤</button>
+            </form>
           </section>
         </div>
+
+        <section class="panel info-panel" id="team">
+          <div class="eyebrow">MAFIA FAMILY</div>
+          <h2>Tím a mafiánska rodina</h2>
+          <p class="muted">Správa rodiny, členovia a tímové oprávnenia budú v ďalšej etape.</p>
+        </section>
+
+        <section class="panel info-panel" id="rules">
+          <div class="eyebrow">GAME RULES</div>
+          <h2>Pravidlá mesta</h2>
+          <p class="muted">Hraj férovo, chráň svoje konto a nikdy nikomu neposkytuj svoje heslo.</p>
+        </section>
+
       </div>
-    </section>
-  </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+      <aside class="side-column right-column">
+        <section class="side-panel green-panel">
+          <h3>KREDITY</h3>
+          <div class="credit-number">💎 <b id="credits">0</b></div>
+          <a href="#creditsPanel">Kúpiť kredity</a>
+          <a href="#creditsPanel">Kreditný obchod</a>
+          <a href="#creditsPanel">Zmenáreň</a>
+        </section>
 
-  <script src="/socket.io/socket.io.js"></script>
-  <script src="/app.js"></script>
+        <section class="side-panel gold-panel">
+          <h3>STAV HRY</h3>
+          <div class="side-stat"><span>Hotovosť</span><b id="sideCash">0 €</b></div>
+          <div class="side-stat"><span>Banka</span><b id="sideBank">0 €</b></div>
+          <div class="side-stat"><span>Hodnosť</span><b id="playerRank">Nováčik</b></div>
+          <div class="side-stat"><span>Krajina</span><b id="playerCountry">Nezaradený</b></div>
+        </section>
+
+        <section class="side-panel blue-panel">
+          <h3>OSOBNÉ</h3>
+          <a href="#home">Životopis hráča</a>
+          <a href="#home">Môj majetok</a>
+          <a href="#home">Nastavenia</a>
+          <a href="#home">Štatistiky</a>
+        </section>
+
+        <section class="side-panel owner-panel" id="ownerPanel" hidden>
+          <h3>👑 OWNER</h3>
+          <p>Majiteľský panel</p>
+          <a href="#ownerPanel">Správa hráčov</a>
+          <a href="#ownerPanel">Ekonomika hry</a>
+          <a href="#ownerPanel">Nastavenia servera</a>
+        </section>
+      </aside>
+
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/app.js"></script>
 </body>
 </html>
