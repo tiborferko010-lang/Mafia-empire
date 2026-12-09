@@ -1,18 +1,18 @@
-# 🩸 Podsvetie - Mafiánska Online Klikačka
+# PODSVETIE — Mafiánska Online Hra
 
-Jednoduchá multiplayerová textová mafiánska klikačka postavená na Node.js, Express a čistom JavaScripte s integrovaným Admin Dashboardom.
+Multiplayerová webová hra postavená na Node.js, Express a Supabase s tímovými rolami (Majiteľ, Administrátor, Moderátor, Hráč).
 
-## Štruktúra projektu
-- `server.js` - Backend server, herná logika, API a správa hráčov
-- `package.json` - Závislosti projektu
-- `public/index.html` - Používateľské rozhranie a Admin Dashboard
-- `public/style.css` - Vzhľad hry
-- `public/app.js` - Klientská komunikácia so serverom
+## Štruktúra súborov
+- `server.js` — Backend API, herná logika, prihlasovanie, PvP a správa rolí
+- `package.json` — Závislosti projektu
+- `public/index.html` — Rozhranie hry a Admin Dashboard
+- `public/style.css` — Vzhľad a farebné odznaky tímu
+- `public/app.js` — Klientska logika a živé odpočty
 
-## Spustenie lokálne
-1. Nainštaluj závislosti: `npm install`
-2. Spusti server: `npm start`
-3. Otvor v prehliadači: `http://localhost:3000`
-
-## Admin Dashboard
-Klikni na tlačidlo **Admin** v pravom hornom rohu hry. Predvolené heslo je nastavené v súbore `server.js` pod premennou `ADMIN_PASSWORD` (`boss123`).
+## Premenné prostredia (napr. na Render.com)
+- `SUPABASE_URL` — URL projektu zo Supabase
+- `SUPABASE_KEY` — `anon public` kľúč zo Supabase
+- `OWNER_USERNAME` — tvoje herné meno pre automatickú rolu Majiteľa
+- `OWNER_PASSWORD` — heslo Majiteľa pre Admin panel
+- `ADMIN_PASSWORD` — heslo Administrátora
+- `MOD_PASSWORD` — heslo Moderátora
