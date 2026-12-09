@@ -1,20 +1,286 @@
-let mode="login", player=null;
-const $=id=>document.getElementById(id);
-const money=n=>"$"+Number(n).toLocaleString("sk-SK");
-async function api(url,body){const r=await fetch(url,{method:body?"POST":"GET",headers:body?{"Content-Type":"application/json"}:{},body:body?JSON.stringify(body):undefined});const d=await r.json();if(!r.ok)throw Error(d.error||"Nastala chyba.");return d}
-function toast(s){$("toast").textContent=s;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2800)}
-function render(p){player=p;$("auth").hidden=true;$("game").hidden=false;$("welcomeName").innerHTML="DON, <em>"+esc(p.username.toUpperCase())+"</em>";$("cash").textContent=money(p.cash);$("bank").textContent=money(p.bank);$("level").textContent=p.level;$("xp").textContent=p.xp+" XP";$("energy").textContent=p.energy+"%";$("wanted").textContent=p.wanted+"%";$("jailStatus").textContent=p.jail_until>Date.now()?"Vo väzení do "+new Date(p.jail_until).toLocaleTimeString("sk-SK"):"";loadBoard()}
-function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));$("authSubmit").innerHTML=mode==="login"?'VSTÚPIŤ DO MESTA <span>↗</span>':'VYTVORIŤ ÚČET <span>↗</span>';});
-$("authForm").onsubmit=async e=>{e.preventDefault();$("authNotice").textContent="";try{const d=await api("/api/"+(mode==="login"?"login":"register"),{username:$("username").value,password:$("password").value});render(d.player);loadChat()}catch(err){$("authNotice").textContent=err.message}};
-$("logout").onclick=async()=>{await api("/api/logout",{}).catch(()=>{});location.reload()};
-$("mission").onclick=async()=>{try{const d=await api("/api/action/mission",{});render(d.player);toast(d.result)}catch(e){toast(e.message)}};
-async function bank(direction){try{const d=await api("/api/bank",{direction,amount:$("amount").value});render(d.player);toast("Transakcia prebehla úspešne.")}catch(e){toast(e.message)}}
-$("deposit").onclick=()=>bank("deposit");$("withdraw").onclick=()=>bank("withdraw");
-$("jail").onclick=async()=>{try{const d=await api("/api/action/jail",{});render(d.player);toast(d.result)}catch(e){toast(e.message)}};
-async function loadBoard(){try{const d=await api("/api/leaderboard");$("leaderboard").innerHTML=d.players.map((p,i)=>`<div class="leader-row"><span class="rank">#${i+1}</span><b>${esc(p.username)}</b><span>LVL ${p.level}</span><span>${p.xp} XP</span></div>`).join("")||"Zatiaľ tu nikto nie je."}catch{}}
-function addMessage(m){const el=document.createElement("div");el.className="message";el.innerHTML=`<b>${esc(m.username)}</b>${esc(m.message)}<time>${new Date(m.created_at).toLocaleTimeString("sk-SK",{hour:"2-digit",minute:"2-digit"})}</time>`;$("messages").appendChild(el);$("messages").scrollTop=$("messages").scrollHeight}
-async function loadChat(){try{const d=await api("/api/chat");$("messages").innerHTML="";d.messages.forEach(addMessage)}catch{}}
-$("chatForm").onsubmit=async e=>{e.preventDefault();const message=$("chatInput").value.trim();if(!message)return;try{await api("/api/chat",{message});$("chatInput").value=""}catch(err){toast(err.message)}};
-const socket=io();socket.on("chat:message",addMessage);
-api("/api/me").then(d=>{render(d.player);loadChat()}).catch(()=>{});
+
+let mode = "login";
+let player = null;
+
+const $ = id => document.getElementById(id);
+
+const money = n =>
+  Number(n || 0).toLocaleString("sk-SK", {
+    maximumFractionDigits: 0
+  }) + " €";
+
+async function api(url, body) {
+  const response = await fetch(url, {
+    method: body !== undefined ? "POST" : "GET",
+    headers: body !== undefined
+      ? { "Content-Type": "application/json" }
+      : {},
+    body: body !== undefined ? JSON.stringify(body) : undefined
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.error || "Nastala chyba.");
+  }
+
+  return data;
+}
+
+function toast(message) {
+  const element = $("toast");
+  if (!element) return;
+
+  element.textContent = message;
+  element.classList.add("show");
+
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => {
+    element.classList.remove("show");
+  }, 2800);
+}
+
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+function setText(id, value) {
+  const element = $(id);
+  if (element) element.textContent = value;
+}
+
+function render(p) {
+  if (!p) return;
+
+  player = p;
+
+  $("auth").hidden = true;
+  $("game").hidden = false;
+
+  if ($("logout")) $("logout").hidden = false;
+
+  $("welcomeName").innerHTML =
+    'DON, <em>' + esc(p.username.toUpperCase()) + '</em>';
+
+  setText("cash", money(p.cash));
+  setText("bank", money(p.bank));
+  setText("sideCash", money(p.cash));
+  setText("sideBank", money(p.bank));
+
+  setText("level", p.level ?? 1);
+  setText("levelCard", p.level ?? 1);
+  setText("xp", (p.xp ?? 0) + " XP");
+  setText("wanted", (p.wanted ?? 0) + "%");
+
+  setText("credits", p.credits ?? 0);
+  setText("playerRank", p.rank || "Nováčik");
+  setText("playerCountry", p.country || "Nezaradený");
+
+  const jail = $("jailStatus");
+
+  if (jail) {
+    jail.textContent = p.jail_until > Date.now()
+      ? "Vo väzení do " +
+        new Date(p.jail_until).toLocaleTimeString("sk-SK")
+      : "";
+  }
+
+  // Majiteľský panel sa zobrazí iba na základe
+  // oprávnenia potvrdeného serverom.
+  const ownerPanel = $("ownerPanel");
+
+  if (ownerPanel) {
+    ownerPanel.hidden = !(p.role === "owner" || p.is_owner === true);
+  }
+
+  loadBoard();
+}
+
+document.querySelectorAll(".tab").forEach(button => {
+  button.onclick = () => {
+    mode = button.dataset.mode;
+
+    document.querySelectorAll(".tab").forEach(tab => {
+      tab.classList.toggle("active", tab === button);
+    });
+
+    $("authSubmit").innerHTML =
+      mode === "login"
+        ? 'VSTÚPIŤ DO MESTA <span>↗</span>'
+        : 'VYTVORIŤ ÚČET <span>↗</span>';
+  };
+});
+
+$("authForm").onsubmit = async event => {
+  event.preventDefault();
+  $("authNotice").textContent = "";
+
+  try {
+    const data = await api(
+      "/api/" + (mode === "login" ? "login" : "register"),
+      {
+        username: $("username").value.trim(),
+        password: $("password").value
+      }
+    );
+
+    render(data.player);
+    loadChat();
+    toast("Vitaj v Mafia Empire!");
+  } catch (error) {
+    $("authNotice").textContent = error.message;
+  }
+};
+
+$("logout").onclick = async () => {
+  try {
+    await api("/api/logout", {});
+  } catch (error) {
+    console.error(error);
+  }
+
+  location.reload();
+};
+
+$("mission").onclick = async () => {
+  try {
+    const data = await api("/api/action/mission", {});
+    render(data.player);
+    toast(data.result || "Misia dokončená.");
+  } catch (error) {
+    toast(error.message);
+  }
+};
+
+async function bank(direction) {
+  const amount = $("amount").value;
+
+  if (!amount || Number(amount) <= 0) {
+    toast("Zadaj platnú sumu.");
+    return;
+  }
+
+  try {
+    const data = await api("/api/bank", {
+      direction,
+      amount
+    });
+
+    render(data.player);
+    $("amount").value = "";
+    toast("Banková transakcia prebehla úspešne.");
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
+$("deposit").onclick = () => bank("deposit");
+$("withdraw").onclick = () => bank("withdraw");
+
+$("jail").onclick = async () => {
+  try {
+    const data = await api("/api/action/jail", {});
+    render(data.player);
+    toast(data.result || "Akcia dokončená.");
+  } catch (error) {
+    toast(error.message);
+  }
+};
+
+async function loadBoard() {
+  try {
+    const data = await api("/api/leaderboard");
+    const board = $("leaderboard");
+
+    if (!board) return;
+
+    board.innerHTML = data.players.map((p, index) => `
+      <div class="leader-row">
+        <span class="rank">#${index + 1}</span>
+        <b>${esc(p.username)}</b>
+        <span>LVL ${esc(p.level)}</span>
+        <span>${esc(p.xp)} XP</span>
+      </div>
+    `).join("") || "Zatiaľ tu nikto nie je.";
+
+  } catch (error) {
+    console.error("Rebríček sa nepodarilo načítať:", error);
+  }
+}
+
+function addMessage(message) {
+  const container = $("messages");
+  if (!container) return;
+
+  const element = document.createElement("div");
+  element.className = "message";
+
+  const username = document.createElement("b");
+  username.textContent = message.username;
+
+  const content = document.createElement("span");
+  content.textContent = message.message;
+
+  const time = document.createElement("time");
+  time.textContent = new Date(message.created_at).toLocaleTimeString(
+    "sk-SK",
+    { hour: "2-digit", minute: "2-digit" }
+  );
+
+  element.append(username, content, time);
+  container.appendChild(element);
+
+  container.scrollTop = container.scrollHeight;
+}
+
+async function loadChat() {
+  try {
+    const data = await api("/api/chat");
+    const container = $("messages");
+
+    if (!container) return;
+
+    container.innerHTML = "";
+    data.messages.forEach(addMessage);
+
+  } catch (error) {
+    console.error("Chat sa nepodarilo načítať:", error);
+  }
+}
+
+$("chatForm").onsubmit = async event => {
+  event.preventDefault();
+
+  const input = $("chatInput");
+  const message = input.value.trim();
+
+  if (!message) return;
+
+  try {
+    await api("/api/chat", { message });
+    input.value = "";
+  } catch (error) {
+    toast(error.message);
+  }
+};
+
+const socket = typeof io === "function" ? io() : null;
+
+if (socket) {
+  socket.on("chat:message", addMessage);
+}
+
+api("/api/me")
+  .then(data => {
+    render(data.player);
+    loadChat();
+  })
+  .catch(() => {
+    // Hráč nie je prihlásený.
+  });
