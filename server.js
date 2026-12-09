@@ -49,10 +49,36 @@ CREATE TABLE IF NOT EXISTS gang_members (
  user_id INTEGER PRIMARY KEY,
  gang_id INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS admin_logs (
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ owner_id INTEGER NOT NULL,
+ target_id INTEGER NOT NULL,
+ action TEXT NOT NULL,
+ details TEXT NOT NULL,
+ created_at INTEGER NOT NULL
+);
 `);
 
+function ensureColumn(table, column, definition) {
+ const columns = db.prepare(`PRAGMA table_info(${table})`).all();
+ if (!columns.some(c => c.name === column)) {
+  db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+ }
+}
+
+// Bezpečné doplnenie nových polí do existujúcej databázy.
+ensureColumn("users", "role", "TEXT NOT NULL DEFAULT 'PLAYER'");
+ensureColumn("users", "credits", "INTEGER NOT NULL DEFAULT 0");
+ensureColumn("users", "strength", "INTEGER NOT NULL DEFAULT 10");
+ensureColumn("users", "health", "INTEGER NOT NULL DEFAULT 100");
+ensureColumn("users", "ammo", "INTEGER NOT NULL DEFAULT 0");
+ensureColumn("users", "rank", "TEXT NOT NULL DEFAULT 'Nováčik'");
+ensureColumn("users", "vip", "INTEGER NOT NULL DEFAULT 0");
+ensureColumn("users", "is_banned", "INTEGER NOT NULL DEFAULT 0");
+
 const sessionMiddleware = session({
- secret: process.env.SESSION_SECRET || "mafia-empire-change-this-secret",
+ secret: process.env.SESSION_SECRET || "CHANGE-THIS-SESSION-SECRET-IN-RENDER",
  resave: false,
  saveUninitialized: false,
  cookie: {
@@ -70,7 +96,9 @@ io.engine.use(sessionMiddleware);
 
 function getPlayer(id) {
  return db.prepare(`
-  SELECT id, username, cash, bank, level, xp, wanted, jail_until
+  SELECT id, username, cash, bank, level, xp, wanted,
+   jail_until, role, credits, strength, health, ammo,
+   rank, vip, is_banned
   FROM users WHERE id = ?
  `).get(id);
 }
@@ -78,6 +106,19 @@ function getPlayer(id) {
 function requireLogin(req, res, next) {
  if (!req.session.userId) {
   return res.status(401).json({ error: "Najprv sa prihlás." });
+ }
+ next();
+}
+
+function requireOwner(req, res, next) {
+ const user = db.prepare(
+  "SELECT role FROM users WHERE id = ?"
+ ).get(req.session.userId);
+
+ if (!user || user.role !== "OWNER") {
+  return res.status(403).json({
+   error: "Na túto funkciu nemáš oprávnenie."
+  });
  }
  next();
 }
@@ -102,6 +143,40 @@ function addXP(id, amount) {
  ).run(xp, level, id);
 }
 
+// Vytvorenie majiteľského účtu z Render Environment.
+// Heslo sa nikdy nevypisuje do logov.
+async function setupOwner() {
+ const password = process.env.OWNER_PASSWORD;
+
+ if (!password || password.length < 12) {
+  console.error("CHÝBA OWNER_PASSWORD alebo má menej ako 12 znakov. Účet Fero nebol vytvorený.");
+  return;
+ }
+
+ const existing = db.prepare(
+  "SELECT id, role FROM users WHERE username = ? COLLATE NOCASE"
+ ).get("Fero");
+
+ if (existing) {
+  if (existing.role !== "OWNER") {
+   console.error("Účet Fero už existuje, ale nie je OWNER. Automaticky ho nepreberám.");
+  } else {
+   console.log("Majiteľský účet Fero je pripravený.");
+  }
+  return;
+ }
+
+ const hash = await bcrypt.hash(password, 12);
+
+ db.prepare(`
+  INSERT INTO users
+   (username, password_hash, role, rank, created_at)
+  VALUES ('Fero', ?, 'OWNER', 'Majiteľ', ?)
+ `).run(hash, Date.now());
+
+ console.log("Majiteľský účet Fero bol vytvorený.");
+}
+
 app.post("/api/register", async (req, res) => {
  try {
   const username = String(req.body.username || "").trim();
@@ -110,6 +185,12 @@ app.post("/api/register", async (req, res) => {
   if (!/^[a-zA-Z0-9_]{3,18}$/.test(username)) {
    return res.status(400).json({
     error: "Meno musí mať 3 až 18 znakov."
+   });
+  }
+
+  if (username.toLowerCase() === "fero") {
+   return res.status(403).json({
+    error: "Toto používateľské meno je rezervované."
    });
   }
 
@@ -158,11 +239,15 @@ app.post("/api/login", async (req, res) => {
   const password = String(req.body.password || "");
 
   const user = db.prepare(
-   "SELECT * FROM users WHERE username = ?"
+   "SELECT * FROM users WHERE username = ? COLLATE NOCASE"
   ).get(username);
 
   if (!user || !(await bcrypt.compare(password, user.password_hash))) {
    return res.status(401).json({ error: "Nesprávne meno alebo heslo." });
+  }
+
+  if (user.is_banned) {
+   return res.status(403).json({ error: "Tento účet je zablokovaný." });
   }
 
   req.session.regenerate(err => {
@@ -203,6 +288,7 @@ app.get("/api/leaderboard", (req, res) => {
  const players = db.prepare(`
   SELECT username, level, xp
   FROM users
+  WHERE is_banned = 0
   ORDER BY level DESC, xp DESC
   LIMIT 20
  `).all();
@@ -309,6 +395,131 @@ app.post("/api/bank", requireLogin, (req, res) => {
  res.json({ player: getPlayer(id) });
 });
 
+// MAJITEĽSKÝ PANEL: zoznam hráčov.
+app.get("/api/admin/players", requireLogin, requireOwner, (req, res) => {
+ const players = db.prepare(`
+  SELECT id, username, cash, bank, credits, level, xp,
+   strength, health, ammo, rank, vip, role, is_banned
+  FROM users
+  ORDER BY id DESC
+ `).all();
+
+ res.json({ players });
+});
+
+// MAJITEĽSKÝ PANEL: úprava vlastností hráča.
+app.post("/api/admin/player/:id", requireLogin, requireOwner, (req, res) => {
+ const targetId = Number(req.params.id);
+
+ if (!Number.isSafeInteger(targetId) || targetId < 1) {
+  return res.status(400).json({ error: "Neplatné ID hráča." });
+ }
+
+ const target = db.prepare(
+  "SELECT id, username, role FROM users WHERE id = ?"
+ ).get(targetId);
+
+ if (!target) {
+  return res.status(404).json({ error: "Hráč sa nenašiel." });
+ }
+
+ if (target.role === "OWNER") {
+  return res.status(403).json({
+   error: "Majiteľský účet nemožno upravovať cez tento panel."
+  });
+ }
+
+ const fields = {
+  cash: { min: 0, max: 1000000000 },
+  bank: { min: 0, max: 1000000000 },
+  credits: { min: 0, max: 1000000000 },
+  level: { min: 1, max: 100000 },
+  xp: { min: 0, max: 1000000000 },
+  strength: { min: 0, max: 1000000 },
+  health: { min: 0, max: 1000000 },
+  ammo: { min: 0, max: 1000000 },
+  vip: { min: 0, max: 1 },
+  is_banned: { min: 0, max: 1 }
+ };
+
+ const updates = [];
+ const values = [];
+
+ for (const [field, limits] of Object.entries(fields)) {
+  if (req.body[field] === undefined) continue;
+
+  const value = Number(req.body[field]);
+
+  if (!Number.isSafeInteger(value) || value < limits.min || value > limits.max) {
+   return res.status(400).json({ error: "Neplatná hodnota: " + field });
+  }
+
+  updates.push(`${field} = ?`);
+  values.push(value);
+ }
+
+ if (req.body.rank !== undefined) {
+  const rank = String(req.body.rank).trim();
+
+  if (!rank || rank.length > 40) {
+   return res.status(400).json({ error: "Neplatná hodnosť." });
+  }
+
+  updates.push("rank = ?");
+  values.push(rank);
+ }
+
+ if (req.body.role !== undefined) {
+  const role = String(req.body.role);
+
+  if (!["PLAYER", "MODERATOR"].includes(role)) {
+   return res.status(400).json({ error: "Neplatná rola." });
+  }
+
+  updates.push("role = ?");
+  values.push(role);
+ }
+
+ if (!updates.length) {
+  return res.status(400).json({ error: "Nezadali sa žiadne zmeny." });
+ }
+
+ values.push(targetId);
+
+ db.prepare(`
+  UPDATE users SET ${updates.join(", ")}
+  WHERE id = ?
+ `).run(...values);
+
+ const details = JSON.stringify(req.body);
+
+ db.prepare(`
+  INSERT INTO admin_logs (owner_id, target_id, action, details, created_at)
+  VALUES (?, ?, ?, ?, ?)
+ `).run(req.session.userId, targetId, "Úprava hráča", details, Date.now());
+
+ res.json({
+  ok: true,
+  player: getPlayer(targetId)
+ });
+});
+
+// História zásahov majiteľa.
+app.get("/api/admin/logs", requireLogin, requireOwner, (req, res) => {
+ const logs = db.prepare(`
+  SELECT admin_logs.*, 
+   owner.username AS owner_name,
+   target.username AS target_name
+  FROM admin_logs
+  LEFT JOIN users AS owner ON owner.id = admin_logs.owner_id
+  LEFT JOIN users AS target ON target.id = admin_logs.target_id
+  ORDER BY admin_logs.id DESC
+  LIMIT 100
+ `).all();
+
+ res.json({ logs });
+});
+
 app.get("/api/chat", requireLogin, (req, res) => {
  const messages = db.prepare(`
   SELECT username, message, created_at
@@ -358,6 +569,12 @@ app.get("/health", (req, res) => {
 
 const PORT = process.env.PORT || 10000;
 
-server.listen(PORT, "0.0.0.0", () => {
- console.log("Mafia Empire beží na porte " + PORT);
-});
+setupOwner()
+ .catch(error => {
+  console.error("Chyba pri príprave majiteľského účtu:", error);
+ })
+ .finally(() => {
+  server.listen(PORT, "0.0.0.0", () => {
+   console.log("Mafia Empire beží na porte " + PORT);
+  });
+ });
