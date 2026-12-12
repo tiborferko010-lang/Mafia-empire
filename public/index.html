@@ -184,16 +184,20 @@
 </section>
 
 
-<div class="page-nav">
-  <button class="active" data-page="home">Domov</button><button data-page="timers">Mesto · Čakacie doby</button><button data-page="crimes">Kriminalita</button><button data-page="shop">Obchod</button><button data-page="cars">Autá</button><button data-page="boxing">Box / Súboje</button><button data-page="shooting">Strelnica</button><button data-page="world">Svet</button><button data-page="exchange">Zmenáreň</button><button data-page="profile">Profil</button><button data-page="owner" id="ownerNav" hidden>Majiteľ</button><button data-page="bank">Banka</button><button data-page="police">Polícia</button>
-</div>
-<section class="page-panel active" data-page-panel="home">
+<aside class="game-sidebar" aria-label="Herná navigácia">
+  <div class="sidebar-group"><span class="sidebar-title">MESTO</span><button data-page="timers">⏱ Čakacie doby</button><button data-page="home">Domov a chat</button></div>
+  <div class="sidebar-group"><span class="sidebar-title">KRIMINALITA</span><button data-page="crimes">♠ Zločiny a lúpeže</button><button data-page="shooting">🎯 Strelnica</button><button data-page="cars">🚗 Krádeže áut</button><button data-page="boxing">🥊 Súboje a box</button><button data-page="world">✈ Svet a pašovanie</button></div>
+  <div class="sidebar-group"><span class="sidebar-title">EKONOMIKA</span><button data-page="shop">Obchod</button><button data-page="exchange">Zmenáreň</button><button data-page="bank">Banka</button></div>
+  <div class="sidebar-group"><span class="sidebar-title">HRÁČ</span><button data-page="profile">Profil</button><button data-page="police">Polícia a väzenie</button></div>
+</aside>
+<button class="owner-float" data-page="owner" id="ownerNav" hidden>♛ Majiteľský panel</button>
+<section class="page-panel" data-page-panel="home">
   <div class="home-grid">
     <div class="chat card"><div class="section-head"><div><p class="eyebrow">ŽIVÉ SPOJENIE</p><h3>MESTSKÝ CHAT</h3></div><span class="live-dot"></span></div><div id="messages" class="messages"></div><form id="chatForm"><input id="chatInput" maxlength="240" placeholder="Napíš správu..."><button class="send" aria-label="Odoslať">➤</button></form></div>
     <div class="timer-card card"><p class="eyebrow">ČAS V PODSVETÍ</p><div id="gameClock" class="game-clock">00:00:00</div><p>Čas servera a diania v meste</p><div class="timer-divider"></div><div class="timer-stats"><span>ONLINE HRÁČI</span><b id="online">LIVE</b></div></div>
   </div>
 </section>
-<section class="page-panel" data-page-panel="timers">
+<section class="page-panel active" data-page-panel="timers">
   <section class="game-section"><div class="section-head"><div><p class="eyebrow">MESTO</p><h3>ČAKACIE DOBY</h3></div><span class="tag">ODPOČÍTAVANIE DO ĎALŠEJ AKCIE</span></div><p class="owner-help">Tu vidíš, kedy môžeš znovu vykonať jednotlivé činnosti. Časovače sa obnovujú automaticky.</p><div id="timerGrid" class="timer-grid"></div></section>
 </section>
 <section class="page-panel" data-page-panel="crimes">
