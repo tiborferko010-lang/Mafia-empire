@@ -756,11 +756,11 @@ app.post('/api/group-robbery/join', auth, async (req,res)=>{
       const share=Math.floor(total/participants.length);
       for(const name of participants){
         const member=crew.find(p=>p.username===name);
-        const patch=success?{cash:Number((await loadPlayer(name))?.cash||0)+share,xp:Number(member?.xp||0)+30,level:Math.max(1,Math.floor((Number(member?.xp||0)+30)/1000)+1)}:{jail_until:now+Number(settings.group_robbery.fail_jail_seconds||300)*1000};
+        const xpReward=40;\n        const patch=success?{cash:Number((await loadPlayer(name))?.cash||0)+share,xp:Number(member?.xp||0)+xpReward,level:Math.max(1,Math.floor((Number(member?.xp||0)+xpReward)/1000)+1)}:{jail_until:now+Number(settings.group_robbery.fail_jail_seconds||300)*1000};
         const {error:updateError}=await supabase.from('players').update(patch).eq('username',name);
         if(updateError)throw updateError;
       }
-      const result={success,chance:Math.round(chance),total,share,participants,finishedAt:now};
+      const target=['Večerka','Banka','Klenotníctvo','Kasíno','Čerpacia stanica'][Math.floor(Math.random()*5)];\n      const result={success,chance:Math.round(chance),total,share,xp:success?40:0,target,participants,finishedAt:now};
       const {error:roomError}=await supabase.from('group_robbery_rooms').update({status:'completed',result,finished_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',room.id).eq('status','ready');
       if(roomError)throw roomError;
       await writeAudit(req.username,'group_robbery_completed',null,result);
