@@ -363,24 +363,16 @@ api("/api/me")
 
 
 async function loadCars() {
-  const box = $("carGrid");
-  if (box) box.innerHTML = '<p class="owner-help">Vyhľadaj hráča a otvor jeho profil. Tam môžeš skúsiť ukradnúť jeho auto. Vlastné autá sa tu nekupujú.</p>';
+ const box=$("carGrid");if(!box||!player)return;
+ try {
+  const data=await api("/api/car-thefts"),cooldown=Number(data.remaining||0);
+  box.innerHTML=(data.thefts||[]).map(item=>'<article class="crime-card '+(item.unlocked?'':'locked')+'"><div class="crime-top"><span class="crime-symbol">🚗</span><span class="crime-risk">ÚSPECH '+esc(item.success_chance)+'%</span></div><span class="eyebrow">OD ÚROVNE '+esc(item.level)+'</span><h4>'+esc(item.name)+'</h4><p>'+esc(item.description)+'</p><div class="crime-reward"><span>MOŽNÁ ODMENA</span><b>'+money(item.rewardMin)+' – '+money(item.rewardMax)+'</b></div><div class="crime-reward"><span>ODOMKNUTIE</span><b>Úroveň '+esc(item.level)+'</b></div><button class="primary small" data-car-theft="'+esc(item.key)+'" '+(item.unlocked&&!item.in_jail&&cooldown<=0?'':'disabled')+'>'+(item.in_jail?'VO VÄZENÍ':!item.unlocked?'ZAMKNUTÉ':cooldown>0?'ČAKAJ '+formatCountdown(cooldown):'UKRADNÚŤ AUTO →')+'</button></article>').join("");
+ } catch(error){box.textContent=error.message;}
 }
-async function searchCarTheftTargets() {
-  const query = $("carTheftSearchInput")?.value.trim() || "";
-  const box = $("carTheftSearchResults");
-  if (!box) return;
-  if (query.length < 2) { box.textContent = "Zadaj aspoň 2 znaky mena hráča."; return; }
-  try {
-    const data = await api("/api/players/search?q=" + encodeURIComponent(query));
-    box.innerHTML = (data.players || []).map(p => '<div class="leader-row"><b>' + esc(p.username) + '</b><span>ÚROVEŇ ' + esc(p.level || 1) + '</span><button class="gold-btn" type="button" data-car-target="' + esc(p.username) + '">OTVORIŤ PROFIL</button></div>').join("") || "Nenašli sa žiadni hráči.";
-  } catch(e) { box.textContent = e.message; }
-}
-if ($("carTheftSearchButton")) $("carTheftSearchButton").onclick = searchCarTheftTargets;
-if ($("carTheftSearchInput")) $("carTheftSearchInput").addEventListener("keydown", e => { if (e.key === "Enter") searchCarTheftTargets(); });
-if ($("carTheftSearchResults")) $("carTheftSearchResults").addEventListener("click", e => {
-  const username = e.target.closest("[data-car-target]")?.dataset.carTarget;
-  if (username) openPlayerProfile(username);
+if($("carGrid"))$("carGrid").addEventListener("click",async event=>{
+ const key=event.target.closest("[data-car-theft]")?.dataset.carTheft;if(!key)return;event.target.disabled=true;
+ try{const data=await api("/api/car-thefts/commit",{theft_key:key});render(data.player);toast(data.result);loadCars();loadTimers();}
+ catch(error){toast(error.message);loadCars();}
 });
 
 let ownerPlayers = [];
@@ -763,6 +755,7 @@ function activatePage(page) {
   document.querySelectorAll("[data-page-panel]").forEach(panel => panel.classList.toggle("active", panel.dataset.pagePanel === page));
   if (page === "timers") loadTimers();
   if (page === "crimes") loadCrimes();
+  if (page === "cars") loadCars();
   if (page === "boxing") loadBoxing();
   if (page === "shooting") loadShooting();
   if (page === "world") loadWorld();
@@ -772,7 +765,7 @@ document.querySelectorAll("[data-page]").forEach(button => button.addEventListen
 if ($("timerGrid")) $("timerGrid").addEventListener("click", event => {
   const key = event.target.closest("[data-timer-action]")?.dataset.timerAction;
   if (key === "crime") activatePage("crimes");
-  else if (key === "car") { activatePage("cars"); setTimeout(() => $("carTheftSearchInput")?.focus(), 40); }
+  else if (key === "car") activatePage("cars");
   else if (key === "attack") activatePage("profile");
   else if (key === "shooting") activatePage("shooting");
   else if (key === "boxing") activatePage("boxing");
