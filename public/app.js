@@ -494,21 +494,39 @@ if ($("ownerResetPlayer")) $("ownerResetPlayer").onclick = async () => {
     fillOwnerFields();
   } catch(e) { $("ownerNotice").textContent = e.message; }
 };
+function renderGroupRobberyResult(result){
+  const box=$("groupRobberyLastResult");if(!box)return;
+  if(!result){box.innerHTML="";return;}
+  const members=Array.isArray(result.participants)?result.participants:[];
+  const success=!!result.success;
+  box.innerHTML='<div class="group-result-timeline">'
+    +'<div class="group-result-step"><span class="group-result-icon">✓</span><b>Všetci účastníci sú pripravení</b></div>'
+    +'<div class="group-result-step"><span class="group-result-icon">🚨</span><b>Skupinová lúpež začína</b></div>'
+    +'<div class="group-result-step"><span class="group-result-icon">🎯</span><span>Cieľ… <strong>'+esc(result.target||"Neznámy cieľ")+'</strong></span></div>'
+    +'<div class="group-result-step '+(success?"is-success":"is-failed")+'"><span class="group-result-icon">'+(success?"✓":"✕")+'</span><b>'+(success?"Skupinová lúpež sa vydarila!":"Skupinová lúpež sa nepodarila!")+'</b></div>'
+    +'<div class="group-result-reward">'+(success?'Tvoj podiel z koristi: <strong>'+Number(result.share||0).toLocaleString("sk-SK")+' €</strong>. <strong>+'+Number(result.xp||40)+' XP</strong>':'Polícia skupinu zatkla. Trest odňatia slobody.')+'</div>'
+    +'<div class="group-result-meta">Šanca skupiny na úspech bola <strong>'+Number(result.chance||0)+' %</strong>. Členovia: '+members.map(esc).join(", ")+'.</div>'
+    +'</div>';
+}
 async function loadGroupRobbery(){
   if(!player||!$("groupRobberyRooms"))return;
   try{
     const d=await api("/api/group-robbery");
     setText("groupRobberyDaily",d.used+" / "+d.limit);
     $("groupRobberyRooms").innerHTML=(d.rooms||[]).map(r=>'<div class="leader-row"><b>Skupina #'+esc(r.id)+'</b><span>'+esc(r.participants.length)+' / '+esc(d.minPlayers)+' hráči</span><span>'+esc(r.country)+'</span></div>').join("")||'<p class="owner-help">Zatiaľ sa nepripravuje žiadna skupinová lúpež v tvojej krajine.</p>';
-    if(d.lastResult?.result){const r=d.lastResult.result;setText("groupRobberyLastResult",r.success?"Posledná lúpež: úspech, odmena "+Number(r.share||0).toLocaleString("sk-SK")+" € na hráča.":"Posledná lúpež: neúspech, skupina bola zatknutá.");}else setText("groupRobberyLastResult","");
+    if(d.lastResult?.result)renderGroupRobberyResult(d.lastResult.result);else renderGroupRobberyResult(null);
     $("groupRobberyJoin").disabled=d.used>=d.limit;
   }catch(e){$("groupRobberyRooms").textContent=e.message;}
 }
 setInterval(()=>{if(document.querySelector('[data-page-panel="crimes"]')?.classList.contains("active"))loadGroupRobbery();},15000);
 if($("groupRobberyJoin"))$("groupRobberyJoin").onclick=async()=>{
   $("groupRobberyJoin").disabled=true;
-  try{const d=await api("/api/group-robbery/join",{});setText("groupRobberyNotice",d.result);toast(d.result);await loadGroupRobbery();await loadTimers();}
-  catch(e){setText("groupRobberyNotice",e.message);loadGroupRobbery();}
+  try{
+    const d=await api("/api/group-robbery/join",{});
+    setText("groupRobberyNotice",d.result);
+    if(d.room?.result?.participants)renderGroupRobberyResult(d.room.result);
+    toast(d.result);await loadGroupRobbery();await loadTimers();
+  }catch(e){setText("groupRobberyNotice",e.message);loadGroupRobbery();}
 };
 
 async function loadMissions(){const box=$("missionGrid");if(!box||!player)return;try{const d=await api("/api/missions");box.innerHTML=(d.missions||[]).map(m=>'<article class="crime-card '+(m.unlocked?'':'locked')+'"><div class="crime-top"><span class="crime-symbol">📜</span><span class="crime-risk">ÚSPECH '+esc(m.successChance)+'%</span></div><span class="eyebrow">OD ÚROVNE '+esc(m.level)+'</span><h4>'+esc(m.name)+'</h4><p>'+esc(m.description)+'</p><div class="crime-reward"><span>ODMENA</span><b>'+money(m.rewardMin)+' – '+money(m.rewardMax)+'</b></div><div class="crime-reward"><span>PRI NEÚSPECHU</span><b>Väzenie '+esc(m.jail)+' s</b></div><button class="primary small" data-mission="'+esc(m.key)+'" '+(m.unlocked&&!m.in_jail&&d.remaining<=0?'':'disabled')+'>'+(m.in_jail?'VO VÄZENÍ':!m.unlocked?'ZAMKNUTÉ':d.remaining>0?'ČAKAJ '+formatCountdown(d.remaining):'ZAČAŤ MISIU →')+'</button></article>').join('')||'<p class="owner-help">Momentálne nie sú dostupné žiadne misie.</p>';}catch(e){box.textContent=e.message;}}
