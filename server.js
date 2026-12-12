@@ -1503,6 +1503,8 @@ app.patch('/api/owner/settings', auth, ownerOnly, async (req, res) => {
       for (const key of Object.keys(current.timers)) if (input.timers[key] !== undefined)
         next.timers[key] = numberField(input.timers, key, 0, 86400);
     }
+    if(input.garage){next.garage={...current.garage};for(const key of ['repair_per_percent','sale_percent','max_cars'])if(input.garage[key]!==undefined)next.garage[key]=numberField(input.garage,key,1,1000000);if(input.garage.cars!==undefined){if(!Array.isArray(input.garage.cars)||input.garage.cars.length<1||input.garage.cars.length>12)throw new Error('Garáž musí mať 1 až 12 modelov áut.');next.garage.cars=input.garage.cars.map(c=>({model:String(c.model||'').slice(0,24),name:String(c.name||'').trim().slice(0,60),price:numberField(c,'price',1,1000000000),speed:numberField(c,'speed',1,20)}));if(next.garage.cars.some(c=>!c.model||!c.name))throw new Error('Každé auto musí mať názov a model.');}}
+    if(input.racing){next.racing={...current.racing};for(const key of ['reward_min','reward_max','xp_min','xp_max','track_length','minimum_seconds'])if(input.racing[key]!==undefined)next.racing[key]=numberField(input.racing,key,1,10000000);if(next.racing.reward_max<next.racing.reward_min||next.racing.xp_max<next.racing.xp_min)throw new Error('Skontroluj rozsah odmien za preteky.');}
     if (input.vip) {
       next.vip = { ...current.vip };
       for (const key of ['bank_actions','junkyard_hours','garage_slots']) if (input.vip[key] !== undefined)
