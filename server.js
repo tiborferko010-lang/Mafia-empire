@@ -103,7 +103,8 @@ async function auth(req, res, next) {
 
 const DEFAULT_GAME_SETTINGS = {
   registration_rewards: { cash: 1000000, bank: 3000000, credits: 0, ammo: 100, vip_days: 3 },
-  exchange_prices: { health: 20, rename: 500, vip2: 50, vip15: 300, vip30: 500, bank1m: 60, bank5m: 275, bank15m: 700, bankActions5: 10, bankActions30: 30, stone: 100, protection12: 20, protection24: 30, protection48: 50, ammo500: 200, ammo5000: 1500 },
+  exchange_prices: { health: 20, rename: 500, vip2: 50, vip15: 300, vip30: 500, bank1m: 60, bank5m: 275, bank15m: 700, bankActions5: 10, bankActions30: 30, stone: 100, protection12: 20, protection24: 30, protection48: 50, ammo500: 200, ammo5000: 1500, doubleAttack: 760 },
+  shooting: { session_seconds: 30, xp_per_level: 100, points_min: 1, points_max: 3, civilian_penalty: 3 },
   rewards: { mission_cash_min: 70, mission_cash_max: 180, mission_xp_min: 12, mission_xp_max: 25 },
   crime_catalog: [
     { key:'candy', name:'Ukradnúť dieťaťu sladkosti', level:1, baseChance:67, rewardMin:20, rewardMax:55, jail:90, wanted:1, enabled:true },
@@ -127,6 +128,7 @@ async function getGameSettings() {
     exchange_prices: { ...DEFAULT_GAME_SETTINGS.exchange_prices, ...(stored.exchange_prices || {}) },
     rewards: { ...DEFAULT_GAME_SETTINGS.rewards, ...(stored.rewards || {}) },
     crime_catalog: Array.isArray(stored.crime_catalog) ? stored.crime_catalog : DEFAULT_GAME_SETTINGS.crime_catalog,
+    shooting: { ...DEFAULT_GAME_SETTINGS.shooting, ...(stored.shooting || {}) },
     timers: { ...DEFAULT_GAME_SETTINGS.timers, ...(stored.timers || {}) },
     vip: { ...DEFAULT_GAME_SETTINGS.vip, ...(stored.vip || {}) }
   };
@@ -156,7 +158,9 @@ function publicPlayer(row) {
     credits: Number(row.credits || 0),
     country: row.country || 'Nezaradený',
     rank: rankForXp(xp),
-    jail_until: Number(row.jail_until || 0)
+    jail_until: Number(row.jail_until || 0),
+    shooting_skill: Number(row.shooting_skill || 0), shooting_xp: Number(row.shooting_xp || 0),
+    double_attack_charges: Number(row.double_attack_charges || 0)
   };
 }
 
@@ -383,6 +387,7 @@ app.get('/api/timers', auth, async (req, res) => {
       { key:'crime', icon:'🕵️', name:'Zločin', readyAt:Number(row.next_crime_at || 0) },
       { key:'car', icon:'🚗', name:'Krádež auta', readyAt:Number(row.next_car_theft_at || 0) },
       { key:'attack', icon:'🎯', name:'Útok na hráča', readyAt:Number(row.next_attack_at || 0) },
+      { key:'shooting', icon:'🎯', name:'Strelecká skúška', readyAt:Number(row.next_shooting_at || 0) },
       { key:'boxing', icon:'🥊', name:'Boxerský klub', readyAt:Number(row.next_boxing_at || 0) },
       { key:'mission', icon:'📋', name:'Misie', readyAt:Number(row.next_mission_at || 0) }
     ].map(t => ({ ...t, remaining:Math.max(0, Math.ceil((t.readyAt-now)/1000)), ready:t.readyAt <= now }));
@@ -525,6 +530,51 @@ const COUNTRIES = [
   { name: 'Japonsko', fee: 4200 }
 ];
 
+app.get('/api/shooting', auth, async (req, res) => {
+  try {
+    const row=await loadPlayer(req.username); if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});
+    const settings=await getGameSettings();
+    res.json({skill:Number(row.shooting_skill||0),xp:Number(row.shooting_xp||0),xpToNext:Number(settings.shooting.xp_per_level||100),ammo:Number(row.ammo||0),sessionUntil:Number(row.shooting_session_until||0),nextAt:Number(row.next_shooting_at||0),serverNow:Date.now()});
+  } catch(error){res.status(500).json({error:'Strelnicu sa nepodarilo načítať.'});}
+});
+app.post('/api/shooting/start', auth, async (req,res)=>{
+  try{
+    const row=await loadPlayer(req.username);if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});
+    const now=Date.now();
+    if(Number(row.jail_until||0)>now)return res.status(400).json({error:'Vo väzení nemôžeš strieľať.'});
+    if(Number(row.shooting_session_until||0)>now)return res.status(409).json({error:'Strelecká skúška už prebieha.'});
+    if(Number(row.next_shooting_at||0)>now)return res.status(429).json({error:'Na ďalšiu streľbu ešte čakáš.'});
+    if(Number(row.ammo||0)<1)return res.status(400).json({error:'Nemáš žiadne náboje.'});
+    const settings=await getGameSettings(), duration=Math.max(10,Math.min(120,Number(settings.shooting.session_seconds||30)))*1000;
+    const cooldown=Math.max(0,Number(settings.timers.shooting_seconds||390))*1000;
+    const until=now+duration;
+    const {data,error}=await supabase.from('players').update({shooting_session_until:until,next_shooting_at:until+cooldown}).eq('username',req.username).select('*').single();
+    if(error)throw error;
+    await writeAudit(req.username,'shooting_started',req.username,{durationSeconds:duration/1000});
+    res.json({player:publicPlayer(data),sessionUntil:until,result:'Strelecká skúška sa začala. Máš '+duration/1000+' sekúnd.'});
+  }catch(error){res.status(400).json({error:error.message||'Streľbu sa nepodarilo spustiť.'});}
+});
+app.post('/api/shooting/fire', auth, async (req,res)=>{
+  try{
+    const row=await loadPlayer(req.username);if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});
+    const now=Date.now();
+    if(Number(row.jail_until||0)>now)return res.status(400).json({error:'Vo väzení nemôžeš strieľať.'});
+    if(Number(row.shooting_session_until||0)<=now)return res.status(400).json({error:'Strelecká skúška nie je aktívna.'});
+    if(Number(row.ammo||0)<1)return res.status(400).json({error:'Došli ti náboje.'});
+    const settings=await getGameSettings(), civilian=Math.random()<0.12;
+    const min=Number(settings.shooting.points_min||1), max=Number(settings.shooting.points_max||3);
+    const points=civilian?-Number(settings.shooting.civilian_penalty||3):Math.floor(min+Math.random()*(max-min+1));
+    const earned=civilian?0:Math.max(1,points), threshold=Math.max(1,Number(settings.shooting.xp_per_level||100));
+    let xp=Number(row.shooting_xp||0)+earned, skill=Number(row.shooting_skill||0);
+    while(skill<100&&xp>=threshold){xp-=threshold;skill++;}
+    if(skill>=100)xp=Math.min(xp,threshold-1);
+    const patch={ammo:Number(row.ammo||0)-1,shooting_xp:xp,shooting_skill:skill};
+    const {data,error}=await supabase.from('players').update(patch).eq('username',req.username).select('*').single();
+    if(error)throw error;
+    res.json({player:publicPlayer(data),civilian,points,skill,xp,ammo:patch.ammo,remaining:Math.max(0,Math.ceil((Number(row.shooting_session_until)-now)/1000)),result:civilian?'Civilista! −'+Math.abs(points)+' bodov.':'Zásah! +'+points+' bodov.'});
+  }catch(error){res.status(400).json({error:error.message||'Výstrel sa nepodaril.'});}
+});
+
 app.get('/api/boxing', auth, async (_req, res) => {
   try {
     const { data, error } = await supabase.from('players')
@@ -621,7 +671,8 @@ const CREDIT_ITEMS = [
   { key: 'protection24', name: '24 hodín ochrany', description: 'Počas ochrany na teba nikto nemôže zaútočiť.', price: 30, protectionHours: 24 },
   { key: 'protection48', name: '48 hodín ochrany', description: 'Počas ochrany na teba nikto nemôže zaútočiť.', price: 50, protectionHours: 48 },
   { key: 'ammo500', name: '500 nábojov', description: 'Pridá 500 nábojov do zásoby.', price: 200, ammo: 500 },
-  { key: 'ammo5000', name: '5 000 nábojov', description: 'Pridá 5 000 nábojov do zásoby.', price: 1500, ammo: 5000 }
+  { key: 'ammo5000', name: '5 000 nábojov', description: 'Pridá 5 000 nábojov do zásoby.', price: 1500, ammo: 5000 },
+  { key: 'doubleAttack', name: 'Dvojitý útok', description: 'Najbližší útok spôsobí dvojnásobný zásah. Jednorazové použitie.', price: 760, doubleAttack: 1 }
 ];
 
 app.get('/api/exchange', auth, async (_req, res) => {
@@ -663,6 +714,7 @@ app.post('/api/exchange/buy', auth, async (req, res) => {
     }
     if (item.stones) patch.miracle_stones = Number(row.miracle_stones || 0) + item.stones;
     if (item.ammo) patch.ammo = Number(row.ammo || 0) + item.ammo;
+    if (item.doubleAttack) patch.double_attack_charges = Number(row.double_attack_charges || 0) + item.doubleAttack;
     if (item.protectionHours) patch.protection_until = Math.max(Date.now(), Number(row.protection_until || 0)) + item.protectionHours * 3600000;
     if (item.vipDays) {
       const wasVip = Number(row.vip_until || 0) > Date.now();
@@ -902,13 +954,16 @@ app.post('/api/player/action', auth, async (req, res) => {
       const defensePower = Number(target.strength || 1) + Number(target.weapon_power || 1) * 3;
       const chance = Math.max(8, Math.min(92, 100 * attackPower / (attackPower + defensePower)));
       const success = Math.random() * 100 < chance;
+      const doubleAttack = Number(actor.double_attack_charges || 0) > 0;
+      const damage = doubleAttack ? 40 : 20;
       const actorPatch = { ammo: Number(actor.ammo || 0) - 10, last_attack_at: now, next_attack_at: now + attackCooldown };
+      if (doubleAttack) actorPatch.double_attack_charges = Number(actor.double_attack_charges || 0) - 1;
       if (success) {
         actorPatch.xp = Number(actor.xp || 0) + 20;
         actorPatch.level = Math.max(Number(actor.level || 1), Math.floor(actorPatch.xp / 100) + 1);
         actorPatch.respect = Number(actor.respect || 0) + 5;
         await supabase.from('players').update({
-          health: Math.max(0, Number(target.health ?? 100) - 20),
+          health: Math.max(0, Number(target.health ?? 100) - damage),
           wanted: Math.min(100, Number(target.wanted || 0) + 5)
         }).eq('username', target.username);
       } else {
@@ -919,7 +974,7 @@ app.post('/api/player/action', auth, async (req, res) => {
       await writeAudit(actor.username, 'player_attack', target.username, { success, chance: Math.round(chance), ammo: 10 });
       const updatedActor = await loadPlayer(actor.username);
       return res.json({ player: publicPlayer(updatedActor), success, chance: Math.round(chance),
-        result: success ? 'Útok sa podaril! Získal si 20 XP a 5 rešpektu.' : 'Útok sa nepodaril. Stratil si 5 % zdravia a 10 nábojov.' });
+        result: success ? 'Útok sa podaril! ' + (doubleAttack ? 'Dvojitý zásah: súper stratil 40 % zdravia. ' : 'Súper stratil 20 % zdravia. ') + 'Získal si 20 XP a 5 rešpektu.' : 'Útok sa nepodaril. Stratil si 5 % zdravia a 10 nábojov.' });
     }
     if (action === 'steal_cash') {
       const now = Date.now();
@@ -1229,6 +1284,11 @@ app.patch('/api/owner/settings', auth, ownerOnly, async (req, res) => {
         return { key, name, level:n(c.level,1,1000), baseChance:n(c.baseChance,0,95), rewardMin:n(c.rewardMin,0,100000000), rewardMax:n(c.rewardMax,0,100000000), jail:n(c.jail,0,86400), wanted:n(c.wanted,0,100), enabled:c.enabled !== false };
       });
       if (next.crime_catalog.some(c=>c.rewardMax<c.rewardMin)) throw new Error('Maximálna odmena zločinu musí byť aspoň minimálna.');
+    }
+    if (input.shooting) {
+      next.shooting = { ...current.shooting };
+      for (const key of ['session_seconds','xp_per_level','points_min','points_max','civilian_penalty']) if (input.shooting[key] !== undefined) next.shooting[key] = numberField(input.shooting,key,1,10000);
+      if(next.shooting.session_seconds<10||next.shooting.session_seconds>120||next.shooting.points_max<next.shooting.points_min) throw new Error('Skontroluj nastavenia strelnice.');
     }
     if (input.exchange_prices) {
       next.exchange_prices = { ...current.exchange_prices };
