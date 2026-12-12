@@ -855,9 +855,11 @@ if ($("timerGrid")) $("timerGrid").addEventListener("click", event => {
   else if (key === "race") activatePage("cars");
 });
 
+function updateMysteryPackageClock(){const button=$("mysteryPackageOpen");if(!button||!mysteryPackageReadyAt)return;const left=Math.max(0,Math.ceil((mysteryPackageReadyAt-Date.now())/1000));button.disabled=left>0;button.textContent=left>0?"BALÍČEK O "+formatCountdown(left):"OTVORIŤ ZÁHADNÝ BALÍČEK";}
 function updateGameClock() {
   const el = $("gameClock");
   if (el) el.textContent = new Date().toLocaleTimeString("sk-SK", {hour12:false});
+  updateMysteryPackageClock();
 }
 updateGameClock();
 setInterval(updateGameClock, 1000);
