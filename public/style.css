@@ -127,3 +127,17 @@ button:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.5)}
 .player-search input{flex:1;margin:0}
 #playerSearchResults:empty{display:none}
 @media(max-width:600px){.player-search{flex-direction:column;align-items:stretch}.player-search>*{width:100%}}
+
+/* Expanded owner control centre */
+.owner-subnav{position:sticky;top:0;z-index:5}
+.owner-subnav button{font-size:9px}
+.owner-tab h4{margin:22px 0 10px;padding-bottom:8px;border-bottom:1px solid #542323;letter-spacing:1px}
+.owner-tab .owner-fields{margin-top:12px}
+.owner-tab .owner-help{line-height:1.6;margin:8px 0 12px}
+.owner-tab .owner-toolbar{flex-wrap:wrap}
+.owner-tab .owner-toolbar select{max-width:100%}
+.owner-tab .notice{margin-top:12px}
+.vip-star{color:#f2c65d;text-shadow:0 0 10px #dcae4a;font-size:1.1em}
+#ownerMultiList .owner-log-row{border-color:#66502b}
+#ownerResetTab{padding-bottom:10px}
+@media(max-width:600px){.owner-subnav{position:static}.owner-subnav button{flex:1 1 44%}.owner-tab .owner-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
