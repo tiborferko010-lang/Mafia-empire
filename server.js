@@ -118,7 +118,7 @@ const DEFAULT_GAME_SETTINGS = {
     { key:'museum', name:'Ukradnúť umenie z múzea', level:9, baseChance:0, rewardMin:2500, rewardMax:4500, jail:1200, wanted:20, enabled:true },
     { key:'president', name:'Uniesť prezidenta', level:12, baseChance:5, rewardMin:6000, rewardMax:10000, jail:1800, wanted:35, enabled:true }
   ],
-  timers: { attack_seconds: 60, mission_seconds: 0, crime_seconds: 90, surrender_jail_seconds: 600, car_theft_seconds: 180, race_seconds: 180, shooting_seconds: 300, boxing_seconds: 300, hi_lo_seconds: 300, safe_seconds: 300, case_seconds: 1800, truck_robbery_seconds: 900, flight_seconds: 900, gym_seconds: 43200 },
+  timers: { attack_seconds: 60, mission_seconds: 0, crime_seconds: 90, surrender_jail_seconds: 600, car_theft_seconds: 180, race_seconds: 180, shooting_seconds: 390, boxing_seconds: 300, hi_lo_seconds: 300, safe_seconds: 300, case_seconds: 1800, truck_robbery_seconds: 900, flight_seconds: 900, gym_seconds: 43200 },
   vip: { bank_actions: 25, stock_fee: 0.015, construction_speed: 1.15, construction_discount: 0.10, junkyard_hours: 18, garage_slots: 3 }
 };
 async function getGameSettings() {
@@ -1498,7 +1498,7 @@ app.post('/api/owner/reset-game', auth, ownerOnly, async (req, res) => {
       cash: Number(start.cash), bank: Number(start.bank), credits: Number(start.credits || 0), level: 1, xp: 0, respect: 0,
       health: 100, energy: 100, max_energy: 100, ammo: Number(start.ammo), bank_actions: Number(start.vip_days) > 0 ? Number(settings.vip.bank_actions || 25) : 20, bank_actions_bonus: 0, bank_actions_day: new Date().toISOString().slice(0, 10),
       miracle_stones: 0, strength: 1, weapon_power: 1, wanted: 0, jail_until: 0, vip_until: Date.now() + Number(start.vip_days) * 86400000,
-      protection_until: 0, last_attack_at: 0, last_crime_at: 0, last_mission_at: 0, next_attack_at: 0, next_crime_at: 0, next_car_theft_at: 0, next_boxing_at: 0, next_mission_at: 0, shooting_skill: 0, shooting_xp: 0, shooting_session_until: 0, next_shooting_at: 0, double_attack_charges: 0, country: 'Slovensko'
+      protection_until: 0, last_attack_at: 0, last_crime_at: 0, last_mission_at: 0, next_attack_at: 0, next_crime_at: 0, next_car_theft_at: 0, next_boxing_at: 0, next_mission_at: 0, shooting_skill: 0, shooting_xp: 0, shooting_session_until: 0, next_shooting_at: 0, double_attack_charges: 0, group_robbery_count: 0, group_robbery_day: new Date().toISOString().slice(0,10), country: 'Slovensko'
     };
     const { error } = await supabase.from('players').update(patch).neq('role', 'owner');
     if (error) throw error;
