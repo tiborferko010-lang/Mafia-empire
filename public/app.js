@@ -261,8 +261,8 @@ async function searchPlayers() {
 if ($("playerSearchButton")) $("playerSearchButton").onclick = searchPlayers;
 if ($("playerSearchInput")) $("playerSearchInput").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();searchPlayers();}});
 
-function addMessage(message) {
-  const container = $("messages");
+function addMessage(message, targetId = "messages") {
+  const container = $(targetId);
   if (!container) return;
 
   const element = document.createElement("div");
@@ -290,16 +290,38 @@ async function loadChat() {
   try {
     const data = await api("/api/chat");
     const container = $("messages");
-
     if (!container) return;
-
     container.innerHTML = "";
-    data.messages.forEach(addMessage);
-
+    data.messages.forEach(message => addMessage(message, "messages"));
   } catch (error) {
     console.error("Chat sa nepodarilo načítať:", error);
   }
 }
+async function loadMiniChat() {
+  try {
+    const data = await api("/api/chat");
+    const container = $("miniMessages");
+    if (!container) return;
+    container.innerHTML = "";
+    (data.messages || []).slice(-30).forEach(message => addMessage(message, "miniMessages"));
+  } catch (error) {
+    console.error("Mini chat sa nepodarilo načítať:", error);
+  }
+}
+if ($("miniChatForm")) $("miniChatForm").onsubmit = async event => {
+  event.preventDefault();
+  const input = $("miniChatInput");
+  const message = input.value.trim();
+  if (!message) return;
+  try {
+    await api("/api/chat", { message });
+    input.value = "";
+    await loadMiniChat();
+    await loadChat();
+  } catch (error) {
+    toast(error.message);
+  }
+};
 
 $("chatForm").onsubmit = async event => {
   event.preventDefault();
@@ -325,7 +347,7 @@ if (socket) {
 
 // Bez WebSocket servera obnovuj mestský chat pravidelne.
 setInterval(() => {
-  if (player) loadChat();
+  if (player) { loadChat(); loadMiniChat(); }
 }, 7000);
 
 api("/api/me")
@@ -769,6 +791,15 @@ function activatePage(page) {
   if (page === "exchange") loadExchange();
 }
 document.querySelectorAll("[data-page]").forEach(button => button.addEventListener("click", () => activatePage(button.dataset.page)));
+if ($("quickCrime")) $("quickCrime").addEventListener("click", () => activatePage("crimes"));
+if ($("quickCarTheft")) $("quickCarTheft").addEventListener("click", () => {
+  activatePage("profile");
+  setTimeout(() => {
+    const search = $("playerSearchInput");
+    if (search) { search.focus(); search.scrollIntoView({behavior:"smooth",block:"center"}); }
+  }, 50);
+});
+
 function updateGameClock() {
   const el = $("gameClock");
   if (el) el.textContent = new Date().toLocaleTimeString("sk-SK", {hour12:false});
