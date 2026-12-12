@@ -61,3 +61,18 @@ button:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.5)}
 .shop-price{display:block;color:var(--gold);font:20px Georgia;margin:6px 0 12px}
 .profile-card{scroll-margin-top:18px}
 @media(max-width:760px){.crime-grid,.shop-grid{grid-template-columns:1fr}}
+
+.owner-panel{border-color:#842323;box-shadow:0 12px 35px #0008,0 0 0 1px #8f202033}
+.owner-panel .section-head h3,.owner-panel .eyebrow{color:#ff5555}
+.owner-panel .tag{border-color:#8f3030;color:#ff7777}
+.owner-subnav{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0;padding:12px;background:#1a1010;border:1px solid #542323;border-radius:7px}
+.owner-subnav button{border-color:#783030;color:#ffb1b1}
+.owner-tab{padding:10px 0}
+.owner-tab h4{font:18px Georgia;color:#e9d4c8}
+.staff-permissions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.staff-permissions label{display:flex;align-items:center;gap:8px;padding:10px;background:#171212;border:1px solid #3b2525;border-radius:5px;color:#d9c9c4}
+.staff-permissions input{width:auto;margin:0;accent-color:#c52a2a}
+.owner-log-list{display:grid;gap:8px;margin-top:14px;max-height:430px;overflow:auto}
+.owner-log-row{display:grid;gap:5px;padding:12px;background:#171212;border:1px solid #3b2525;border-radius:6px;font-size:12px;overflow-wrap:anywhere}
+.owner-log-row b{color:#ff7777}.owner-log-row span{color:#e8ddd7}.owner-log-row small{color:#a99a92}
+@media(max-width:600px){.staff-permissions{grid-template-columns:1fr}}
