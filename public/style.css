@@ -252,3 +252,13 @@ button:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.5)}
 @media(max-width:700px){.empire-topnav{gap:5px;padding:8px}.empire-topnav button{flex:1 1 calc(50% - 5px);justify-content:center;padding:11px 8px;font-size:9px}.empire-topnav .nav-logout{margin-left:0}.public-content-panel{padding:16px}}
 
 .public-team-card small.team-role-owner{display:inline-block;margin-top:7px;padding:5px 10px;border:1px solid #ff4b5c;border-radius:999px;background:linear-gradient(135deg,#8f1425,#d9273f);color:#fff;font-weight:800;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 0 12px rgba(255,45,65,.28)}
+
+
+/* Plávajúci mini chat dostupný na každej hernej stránke. */
+.mini-chat{position:fixed;right:22px;bottom:20px;z-index:1200;width:min(360px,calc(100vw - 28px));margin:0;padding:14px;background:rgba(18,16,15,.97);border:1px solid #80613d;border-radius:14px;box-shadow:0 12px 42px rgba(0,0,0,.62);backdrop-filter:blur(12px)}
+.mini-chat[hidden]{display:none!important}
+.mini-chat .messages{height:190px;min-height:120px;max-height:34vh;overflow-y:auto}
+.mini-chat form{display:flex;gap:7px;border-top:1px solid var(--line);padding-top:10px;margin-top:8px}
+.mini-chat form input{margin:0;min-width:0;flex:1;padding:11px}
+.mini-chat .send{flex:0 0 42px}
+@media(max-width:600px){.mini-chat{right:10px;bottom:10px;width:calc(100vw - 20px);padding:11px}.mini-chat .messages{height:150px;max-height:28vh}}
