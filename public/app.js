@@ -83,6 +83,11 @@ function render(p) {
   setText("exchangeCredits", p.credits ?? 0);
   setText("wanted", (p.wanted ?? 0) + "%");
   setText("profileWanted", (p.wanted ?? 0) + " %");
+  setText("profileHealth", (p.health ?? 100) + " %");
+  setText("profileAttack", (p.strength ?? 1) + Number(p.weapon_power ?? 1) * 3);
+  setText("profileDefense", (p.strength ?? 1) + Number(p.weapon_power ?? 1) * 4);
+  setText("profileAmmo", p.ammo ?? 0);
+  setText("profileVip", Number(p.vip_until || 0) > Date.now() ? "Áno" : "Nie");
 
   setText("credits", p.credits ?? 0);
   setText("playerRank", p.rank || "Nováčik");
