@@ -152,6 +152,7 @@ async function getGameSettings() {
     garage: { ...DEFAULT_GAME_SETTINGS.garage, ...(stored.garage || {}) },
     racing: { ...DEFAULT_GAME_SETTINGS.racing, ...(stored.racing || {}) },
     pharaoh: { ...DEFAULT_GAME_SETTINGS.pharaoh, ...(stored.pharaoh || {}) },
+    countries: Array.isArray(stored.countries) ? stored.countries : DEFAULT_COUNTRIES,
     player_robbery: { ...DEFAULT_GAME_SETTINGS.player_robbery, ...(stored.player_robbery || {}) },
     player_car_theft: { ...DEFAULT_GAME_SETTINGS.player_car_theft, ...(stored.player_car_theft || {}) },
     jail: { ...DEFAULT_GAME_SETTINGS.jail, ...(stored.jail || {}) },
@@ -414,6 +415,7 @@ app.get('/api/timers', auth, async (req, res) => {
     const systemCarReadyAt = Number(row.next_car_theft_at || 0) > now ? Number(row.next_car_theft_at) : 0;
     const playerCarReadyAt = Number(row.next_player_car_theft_at || 0) > now ? Number(row.next_player_car_theft_at) : 0;
     const timers = [
+      { key:'jail', icon:'🔒', name:'Väzenie', readyAt:Number(row.jail_until || 0) },
       { key:'crime', icon:'🕵️', name:'Zločin', readyAt:Number(row.next_crime_at || 0) },
       { key:'car', icon:'🚗', name:'Krádež áut', readyAt:Math.min(systemCarReadyAt || 0, playerCarReadyAt || 0) },
       { key:'attack', icon:'🎯', name:'Útok na hráča', readyAt:Number(row.next_attack_at || 0) },
@@ -435,7 +437,9 @@ app.get('/api/pharaoh', auth, async (req,res)=>{
  try{
   const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);
   if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});
-  const cfg=settings.pharaoh, since=new Date(Date.now()-Number(cfg.cooldown_days||7)*86400000).toISOString();
+  const cfg=settings.pharaoh, country=row.country||'Slovensko';
+  if(!countryFeatureEnabled(settings,country,'pharaoh')) return res.json({enabled:false,stones:Number(row.miracle_stones||0),used:false,remaining:0,settings:cfg,disabledReason:'Faraón nie je v tejto krajine dostupný.'});
+  const since=new Date(Date.now()-Number(cfg.cooldown_days||7)*86400000).toISOString();
   const {data:last,error}=await supabase.from('game_audit_logs').select('created_at').eq('actor_username',req.username).eq('action','pharaoh_attempt').gte('created_at',since).order('created_at',{ascending:false}).limit(1).maybeSingle();
   if(error)throw error;
   const readyAt=last?new Date(last.created_at).getTime()+Number(cfg.cooldown_days||7)*86400000:0;
@@ -447,7 +451,7 @@ app.post('/api/pharaoh/attack', auth, async(req,res)=>{
   const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);
   if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});
   const cfg=settings.pharaoh,now=Date.now();
-  if(cfg.enabled===false)return res.status(403).json({error:'Faraón je momentálne vypnutý.'});
+  if(cfg.enabled===false || !countryFeatureEnabled(settings,row.country||'Slovensko','pharaoh'))return res.status(403).json({error:'Faraón nie je v tejto krajine dostupný alebo je vypnutý.'});
   if(Number(row.jail_until||0)>now)return res.status(400).json({error:'Z väzenia nemôžeš zaútočiť na Faraóna.'});
   if(Number(row.miracle_stones||0)<1)return res.status(400).json({error:'Potrebuješ zázračný kameň. Kúpiš ho v zmenárni.'});
   const since=new Date(now-Number(cfg.cooldown_days||7)*86400000).toISOString();
@@ -496,6 +500,9 @@ app.post('/api/crimes/commit', auth, async (req, res) => {
     const settings = await getGameSettings();
     const crime = (settings.crime_catalog || DEFAULT_GAME_SETTINGS.crime_catalog).find(item => item.key === String(req.body.crime_key || '') && item.enabled !== false);
     if (!crime) return res.status(400).json({ error: 'Tento zločin neexistuje alebo je vypnutý.' });
+    const countryPlayer = await loadPlayer(req.username);
+    if (!countryPlayer) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
+    if (!countryFeatureEnabled(settings,countryPlayer.country||'Slovensko','crimes')) return res.status(403).json({ error: 'Zločiny sú v tejto krajine vypnuté.' });
     const row = await loadPlayer(req.username);
     if (!row) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
     if (Number(row.jail_until || 0) > Date.now()) return res.status(400).json({ error: 'Si vo väzení. Počkaj na koniec trestu.' });
@@ -692,12 +699,13 @@ app.post('/api/shop/buy', auth, async (req, res) => {
 });
 
 
-const COUNTRIES = [
-  { name: 'Slovensko', fee: 0 }, { name: 'Česko', fee: 500 }, { name: 'Poľsko', fee: 700 },
-  { name: 'Rakúsko', fee: 900 }, { name: 'Nemecko', fee: 1200 }, { name: 'Taliansko', fee: 1600 },
-  { name: 'Francúzsko', fee: 2000 }, { name: 'Španielsko', fee: 2400 }, { name: 'USA', fee: 3500 },
-  { name: 'Japonsko', fee: 4200 }
-];
+const DEFAULT_COUNTRIES = [{"name":"Slovensko","fee":0,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Česko","fee":500,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Poľsko","fee":700,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Rakúsko","fee":900,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Nemecko","fee":1200,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Maďarsko","fee":1100,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Ukrajina","fee":1400,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Rumunsko","fee":1500,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Bulharsko","fee":1600,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Chorvátsko","fee":1700,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Slovinsko","fee":1800,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Taliansko","fee":2000,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Francúzsko","fee":2300,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Španielsko","fee":2500,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Portugalsko","fee":2700,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Grécko","fee":2800,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Turecko","fee":3000,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Egypt","fee":3200,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Maroko","fee":3400,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Tunisko","fee":3500,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Spojené kráľovstvo","fee":3800,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Írsko","fee":4000,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Švajčiarsko","fee":4200,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Holandsko","fee":4300,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Belgicko","fee":4400,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Švédsko","fee":4800,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Nórsko","fee":5000,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Fínsko","fee":5200,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Dánsko","fee":4900,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"USA","fee":6000,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Kanada","fee":6200,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Mexiko","fee":6500,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Brazília","fee":7000,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Argentina","fee":7200,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Japonsko","fee":8000,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Čína","fee":8200,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Južná Kórea","fee":8300,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Thajsko","fee":8500,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"India","fee":8700,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Austrália","fee":9000,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}},{"name":"Nový Zéland","fee":9200,"enabled":true,"features":{"mystery_packages":true,"pharaoh":true,"missions":true,"crimes":true,"player_robbery":true,"car_thefts":true,"group_robbery":true,"racing":true,"shooting":true}}];
+const COUNTRY_FEATURES = ["mystery_packages","pharaoh","missions","crimes","player_robbery","car_thefts","group_robbery","racing","shooting"];
+const COUNTRIES = DEFAULT_COUNTRIES;
+function countryFeatureEnabled(settings, country, feature) {
+  const entry = (settings.countries || DEFAULT_COUNTRIES).find(c => c.name === country);
+  return !!entry && entry.enabled !== false && (!entry.features || entry.features[feature] !== false);
+}
 
 app.get('/api/group-robbery', auth, async (req,res)=>{
   try{
@@ -860,13 +868,16 @@ app.post('/api/boxing/fight', auth, async (req, res) => {
 app.get('/api/world', auth, async (req, res) => {
   try {
     const row = await loadPlayer(req.username);
-    res.json({ country: row?.country || 'Slovensko', countries: COUNTRIES });
+    const settings = await getGameSettings();
+    const countries = (settings.countries || DEFAULT_COUNTRIES).filter(c => c.enabled !== false);
+    res.json({ country: row?.country || 'Slovensko', countries });
   } catch (error) { res.status(500).json({ error: 'Svet sa nepodarilo načítať.' }); }
 });
 
 app.post('/api/world/travel', auth, async (req, res) => {
   try {
-    const country = COUNTRIES.find(item => item.name === String(req.body.country || ''));
+    const settings = await getGameSettings();
+    const country = (settings.countries || DEFAULT_COUNTRIES).find(item => item.name === String(req.body.country || '') && item.enabled !== false);
     if (!country) return res.status(400).json({ error: 'Vybraná krajina neexistuje.' });
     const row = await loadPlayer(req.username);
     if (!row) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
@@ -1554,6 +1565,21 @@ app.patch('/api/owner/settings', auth, ownerOnly, async (req, res) => {
       for (const key of ['attack_ammo_cost','attack_damage','double_attack_damage','attack_min_chance','attack_max_chance','failed_health_loss','attack_xp','attack_respect','max_attacks_per_target_day']) if(input.combat[key]!==undefined) next.combat[key]=numberField(input.combat,key,0,100000);
       if(next.combat.max_attacks_per_target_day>100) throw new Error('Limit útokov na hráča môže byť najviac 100 za 24 hodín.');
       if(next.combat.attack_min_chance>next.combat.attack_max_chance||next.combat.attack_max_chance>100) throw new Error('Skontroluj šance útoku.');
+    }
+    if(input.countries!==undefined){
+      if(!Array.isArray(input.countries)||input.countries.length<1||input.countries.length>100)throw new Error('Zoznam krajín musí obsahovať 1 až 100 krajín.');
+      const seen=new Set();
+      next.countries=input.countries.map(c=>{
+        const name=String(c.name||'').trim().slice(0,60);
+        if(!name||seen.has(name))throw new Error('Každá krajina musí mať jedinečný názov.');
+        seen.add(name);
+        const fee=Number(c.fee);
+        if(!Number.isSafeInteger(fee)||fee<0||fee>100000000)throw new Error('Neplatná cena cestovania pre '+name+'.');
+        const features={};
+        for(const key of COUNTRY_FEATURES)features[key]=!c.features||c.features[key]!==false;
+        return {name,fee,enabled:c.enabled!==false,features};
+      });
+      if(!next.countries.some(c=>c.name==='Slovensko'&&c.enabled))throw new Error('Slovensko musí zostať zapnuté.');
     }
     if(input.pharaoh){next.pharaoh={...current.pharaoh};for(const key of ['stone_cost','success_chance','credits_min','credits_max','cash_min','cash_max','cooldown_days','fail_jail_seconds'])if(input.pharaoh[key]!==undefined)next.pharaoh[key]=numberField(input.pharaoh,key,0,key==='cash_max'?1000000000:1000000);if(input.pharaoh.enabled!==undefined)next.pharaoh.enabled=input.pharaoh.enabled===true;if(input.pharaoh.stone_cost!==undefined)next.exchange_prices.stone=next.pharaoh.stone_cost;if(next.pharaoh.success_chance>100||next.pharaoh.credits_max<next.pharaoh.credits_min||next.pharaoh.cash_max<next.pharaoh.cash_min||next.pharaoh.cooldown_days<1||next.pharaoh.cooldown_days>365)throw new Error('Skontroluj nastavenia Faraóna.');}
     if (input.shooting) {
