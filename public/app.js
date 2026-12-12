@@ -898,6 +898,11 @@ async function loadMysteryPackage(){
   try{
     const d=await api("/api/mystery-package");
     mysteryPackageReadyAt=Number(d.readyAt||0);
+    const rewards=d.rewards||{};
+    setText("mysteryCashRange",money(rewards.cash_min||0)+" – "+money(rewards.cash_max||0));
+    setText("mysteryCreditsRange",(rewards.credits_min||0)+" – "+(rewards.credits_max||0));
+    setText("mysteryAmmoRange",(rewards.ammo_min||0)+" – "+(rewards.ammo_max||0));
+    setText("mysteryCooldownLabel",Math.round(Number(d.cooldownSeconds||21600)/3600)+" HODÍN");
     if(button){button.disabled=mysteryPackageReadyAt>Date.now();button.textContent=button.disabled?"BALÍČEK O "+formatCountdown(Math.ceil((mysteryPackageReadyAt-Date.now())/1000)):"OTVORIŤ ZÁHADNÝ BALÍČEK";}
     setText("mysteryPackageStatus",button?.disabled?"Ďalší balíček bude dostupný po odpočítaní času.":"Balíček je pripravený. Nikdy nevieš, čo v ňom nájdeš!");
   }catch(e){if(button)button.disabled=true;setText("mysteryPackageStatus",e.message);}
@@ -908,8 +913,8 @@ if($("mysteryPackageOpen"))$("mysteryPackageOpen").onclick=async()=>{
     const d=await api("/api/mystery-package/open",{});
     render(d.player);setText("mysteryPackageResult","🎁 "+d.result);toast(d.result);
     mysteryPackageReadyAt=Number(d.readyAt||0);
-    button.textContent="BALÍČEK O "+formatCountdown(21600);
-    setText("mysteryPackageStatus","Ďalší balíček bude dostupný o 6 hodín.");
+    button.textContent="BALÍČEK O "+formatCountdown(Math.ceil((mysteryPackageReadyAt-Date.now())/1000));
+    setText("mysteryPackageStatus","Ďalší balíček bude dostupný po odpočítaní času.");
   }catch(e){setText("mysteryPackageResult",e.message);loadMysteryPackage();}
 };
 async function loadWorld() {
