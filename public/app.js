@@ -471,9 +471,11 @@ async function loadGroupRobbery(){
     const d=await api("/api/group-robbery");
     setText("groupRobberyDaily",d.used+" / "+d.limit);
     $("groupRobberyRooms").innerHTML=(d.rooms||[]).map(r=>'<div class="leader-row"><b>Skupina #'+esc(r.id)+'</b><span>'+esc(r.participants.length)+' / '+esc(d.minPlayers)+' hráči</span><span>'+esc(r.country)+'</span></div>').join("")||'<p class="owner-help">Zatiaľ sa nepripravuje žiadna skupinová lúpež v tvojej krajine.</p>';
+    if(d.lastResult?.result){const r=d.lastResult.result;setText("groupRobberyLastResult",r.success?"Posledná lúpež: úspech, odmena "+Number(r.share||0).toLocaleString("sk-SK")+" € na hráča.":"Posledná lúpež: neúspech, skupina bola zatknutá.");}else setText("groupRobberyLastResult","");
     $("groupRobberyJoin").disabled=d.used>=d.limit;
   }catch(e){$("groupRobberyRooms").textContent=e.message;}
 }
+setInterval(()=>{if(document.querySelector('[data-page-panel="crimes"]')?.classList.contains("active"))loadGroupRobbery();},15000);
 if($("groupRobberyJoin"))$("groupRobberyJoin").onclick=async()=>{
   $("groupRobberyJoin").disabled=true;
   try{const d=await api("/api/group-robbery/join",{});setText("groupRobberyNotice",d.result);toast(d.result);await loadGroupRobbery();await loadTimers();}
