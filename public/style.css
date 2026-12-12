@@ -141,3 +141,8 @@ button:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.5)}
 #ownerMultiList .owner-log-row{border-color:#66502b}
 #ownerResetTab{padding-bottom:10px}
 @media(max-width:600px){.owner-subnav{position:static}.owner-subnav button{flex:1 1 44%}.owner-tab .owner-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.timer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.timer-row{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:12px;padding:15px 18px;border-radius:7px}
+.timer-icon{font-size:23px}.timer-row b{font:16px Georgia}.timer-row strong{font:700 15px monospace;letter-spacing:1px}.timer-row .waiting{color:#e2b66e}.timer-row .ready{color:#75d18c}
+@media(max-width:600px){.timer-grid{grid-template-columns:1fr}.timer-row{padding:13px}}
