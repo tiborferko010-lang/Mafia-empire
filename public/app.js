@@ -884,6 +884,7 @@ function activatePage(page) {
   if (page === "timers") loadTimers();
   if (["public-team","public-rules","public-info"].includes(page)) loadPublicSiteContent();
   if (page === "crimes") loadCrimes();
+  if (page === "pharaoh") loadPharaoh();
   if (page === "group-robbery") loadGroupRobbery();
   if (page === "pharaoh") loadPharaoh();
   if (page === "missions") loadMissions();
