@@ -379,6 +379,57 @@ app.post('/api/chat', auth, async (req, res) => {
   }
 });
 
+
+async function ownerOnly(req, res, next) {
+  try {
+    const { data, error } = await supabase.from('players').select('role').eq('username', req.username).maybeSingle();
+    if (error) throw error;
+    if (!data || data.role !== 'owner') return res.status(403).json({ error: 'Na túto funkciu nemáš oprávnenie.' });
+    next();
+  } catch (error) {
+    console.error('Overenie majiteľa:', error.message);
+    res.status(500).json({ error: 'Oprávnenie sa nepodarilo overiť.' });
+  }
+}
+
+app.get('/api/owner/players', auth, ownerOnly, async (_req, res) => {
+  try {
+    const { data, error } = await supabase.from('players')
+      .select('username, role, cash, bank, credits, level, xp, wanted, jail_until, country')
+      .order('username', { ascending: true }).limit(200);
+    if (error) throw error;
+    res.json({ players: data || [] });
+  } catch (error) {
+    console.error('Majiteľ - hráči:', error.message);
+    res.status(500).json({ error: 'Zoznam hráčov sa nepodarilo načítať.' });
+  }
+});
+
+app.patch('/api/owner/player', auth, ownerOnly, async (req, res) => {
+  try {
+    const username = String(req.body.username || '').trim();
+    const allowed = ['cash', 'bank', 'credits', 'level', 'xp', 'wanted', 'jail_until'];
+    const patch = {};
+    for (const key of allowed) {
+      if (req.body[key] === undefined) continue;
+      const value = Number(req.body[key]);
+      if (!Number.isSafeInteger(value) || value < 0 || value > 1000000000) {
+        return res.status(400).json({ error: 'Neplatná hodnota pre ' + key + '.' });
+      }
+      patch[key] = value;
+    }
+    if (!username || !Object.keys(patch).length) return res.status(400).json({ error: 'Vyber hráča a aspoň jednu hodnotu.' });
+    const { data, error } = await supabase.from('players').update(patch).eq('username', username)
+      .select('username, role, cash, bank, credits, level, xp, wanted, jail_until, country').maybeSingle();
+    if (error) throw error;
+    if (!data) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
+    res.json({ player: data });
+  } catch (error) {
+    console.error('Majiteľ - úprava hráča:', error.message);
+    res.status(500).json({ error: 'Zmenu hráča sa nepodarilo uložiť.' });
+  }
+});
+
 app.get('/health', (_req, res) => res.json({ ok: true }));
 
 app.use((error, _req, res, _next) => {
