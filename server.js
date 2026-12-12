@@ -691,6 +691,95 @@ app.get('/api/profile', auth, async (req, res) => {
   }
 });
 
+app.get('/api/player/:username', auth, async (req, res) => {
+  try {
+    const username = String(req.params.username || '').trim();
+    const row = await loadPlayer(username);
+    if (!row) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
+    const xp = Number(row.xp || 0);
+    const rankIndex = RANKS.reduce((n, item, i) => xp >= item.xp ? i : n, 0);
+    res.json({ profile: {
+      username: row.username, role: row.role || 'player', rank: rankForXp(xp), rankIndex,
+      level: Math.max(1, Number(row.level || 1), Math.floor(xp / 100) + 1), xp,
+      health: Number(row.health ?? 100), cash: Number(row.cash || 0), bank: Number(row.bank || 0),
+      respect: Number(row.respect || 0), credits: Number(row.credits || 0),
+      country: row.country || 'Slovensko', strength: Number(row.strength || 1),
+      weapon_power: Number(row.weapon_power || 1), ammo: Number(row.ammo || 0),
+      vip: Number(row.vip_until || 0) > Date.now(), protection_until: Number(row.protection_until || 0)
+    }});
+  } catch (error) {
+    console.error('Profil hráča:', error.message);
+    res.status(500).json({ error: 'Profil hráča sa nepodarilo načítať.' });
+  }
+});
+
+app.post('/api/player/action', auth, async (req, res) => {
+  try {
+    const username = String(req.body.username || '').trim();
+    const action = String(req.body.action || '');
+    const amount = Math.floor(Number(req.body.amount || 0));
+    if (!username || username.toLowerCase() === req.username.toLowerCase()) return res.status(400).json({ error: 'Vyber iného hráča.' });
+    const [actor, target] = await Promise.all([loadPlayer(req.username), loadPlayer(username)]);
+    if (!actor || !target) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
+    const actorRank = RANKS.reduce((n, item, i) => Number(actor.xp || 0) >= item.xp ? i : n, 0);
+    const targetRank = RANKS.reduce((n, item, i) => Number(target.xp || 0) >= item.xp ? i : n, 0);
+    const respectLimit = 100 + actorRank * 50;
+    if (action === 'attack') {
+      const now = Date.now();
+      if (target.role === 'owner') return res.status(403).json({ error: 'Majiteľ hry je chránený pred útokmi.' });
+      if (Number(actor.protection_until || 0) > now || Number(target.protection_until || 0) > now) return res.status(400).json({ error: 'Aktívna ochrana bráni útoku.' });
+      if (Number(actor.jail_until || 0) > now || Number(target.jail_until || 0) > now) return res.status(400).json({ error: 'Hráč vo väzení nemôže bojovať ani byť napadnutý.' });
+      if ((actor.country || '') !== (target.country || '')) return res.status(400).json({ error: 'Musíte byť v rovnakej krajine.' });
+      if (targetRank > actorRank + 3) return res.status(403).json({ error: 'Tento hráč má príliš vysokú hodnosť.' });
+      if (Number(actor.health ?? 100) < 20) return res.status(400).json({ error: 'Máš príliš málo zdravia.' });
+      if (Number(actor.ammo || 0) < 10) return res.status(400).json({ error: 'Na útok potrebuješ 10 nábojov.' });
+      if (now - Number(actor.last_attack_at || 0) < 60000) return res.status(429).json({ error: 'Ďalší útok môžeš vykonať o chvíľu.' });
+      const attackPower = Number(actor.strength || 1) + Number(actor.weapon_power || 1) * 3;
+      const defensePower = Number(target.strength || 1) + Number(target.weapon_power || 1) * 3;
+      const chance = Math.max(8, Math.min(92, 100 * attackPower / (attackPower + defensePower)));
+      const success = Math.random() * 100 < chance;
+      const actorPatch = { ammo: Number(actor.ammo || 0) - 10, last_attack_at: now };
+      if (success) {
+        actorPatch.xp = Number(actor.xp || 0) + 20;
+        actorPatch.level = Math.max(Number(actor.level || 1), Math.floor(actorPatch.xp / 100) + 1);
+        actorPatch.respect = Number(actor.respect || 0) + 5;
+        await supabase.from('players').update({
+          health: Math.max(0, Number(target.health ?? 100) - 20),
+          wanted: Math.min(100, Number(target.wanted || 0) + 5)
+        }).eq('username', target.username);
+      } else {
+        actorPatch.health = Math.max(1, Number(actor.health ?? 100) - 5);
+      }
+      const { error } = await supabase.from('players').update(actorPatch).eq('username', actor.username);
+      if (error) throw error;
+      await writeAudit(actor.username, 'player_attack', target.username, { success, chance: Math.round(chance), ammo: 10 });
+      const updatedActor = await loadPlayer(actor.username);
+      return res.json({ player: publicPlayer(updatedActor), success, chance: Math.round(chance),
+        result: success ? 'Útok sa podaril! Získal si 20 XP a 5 rešpektu.' : 'Útok sa nepodaril. Stratil si 5 % zdravia a 10 nábojov.' });
+    }
+    if (!Number.isSafeInteger(amount) || amount < 1) return res.status(400).json({ error: 'Zadaj platnú sumu.' });
+    if (action === 'cash') {
+      if (amount > Number(actor.cash || 0)) return res.status(400).json({ error: 'Nemáš dostatok hotovosti.' });
+      await supabase.from('players').update({ cash: Number(actor.cash) - amount }).eq('username', actor.username);
+      await supabase.from('players').update({ cash: Number(target.cash || 0) + amount }).eq('username', target.username);
+    } else if (action === 'respect') {
+      if (amount > respectLimit || amount > Number(actor.respect || 0)) return res.status(400).json({ error: 'Suma rešpektu prekračuje tvoj limit podľa hodnosti alebo zásobu.' });
+      await supabase.from('players').update({ respect: Number(actor.respect) - amount }).eq('username', actor.username);
+      await supabase.from('players').update({ respect: Number(target.respect || 0) + amount }).eq('username', target.username);
+    } else if (action === 'remove_respect') {
+      if (amount > respectLimit || amount > Number(target.respect || 0)) return res.status(400).json({ error: 'Môžeš odobrať najviac ' + respectLimit + ' rešpektu podľa svojej hodnosti.' });
+      await supabase.from('players').update({ respect: Number(target.respect || 0) - amount }).eq('username', target.username);
+    } else {
+      return res.status(400).json({ error: 'Neznáma akcia.' });
+    }
+    await writeAudit(actor.username, 'player_' + action, target.username, { amount });
+    res.json({ result: action === 'cash' ? 'Peniaze boli odoslané.' : action === 'respect' ? 'Rešpekt bol odoslaný.' : 'Rešpekt bol odobratý.' });
+  } catch (error) {
+    console.error('Akcia hráča:', error.message);
+    res.status(500).json({ error: 'Akciu sa nepodarilo vykonať.' });
+  }
+});
+
 app.get('/api/leaderboard', async (_req, res) => {
   try {
     const { data, error } = await supabase.from('players')
@@ -751,7 +840,7 @@ async function ownerOnly(req, res, next) {
 app.get('/api/owner/players', auth, ownerOnly, async (_req, res) => {
   try {
     const { data, error } = await supabase.from('players')
-      .select('username, role, cash, bank, credits, level, xp, wanted, jail_until, country')
+      .select('username, role, cash, bank, credits, level, xp, wanted, jail_until, country, health, ammo, strength, weapon_power, respect, vip_until, miracle_stones, protection_until, bank_actions')
       .order('username', { ascending: true }).limit(200);
     if (error) throw error;
     res.json({ players: data || [] });
@@ -764,7 +853,7 @@ app.get('/api/owner/players', auth, ownerOnly, async (_req, res) => {
 app.patch('/api/owner/player', auth, ownerOnly, async (req, res) => {
   try {
     const username = String(req.body.username || '').trim();
-    const allowed = ['cash', 'bank', 'credits', 'level', 'xp', 'wanted', 'jail_until'];
+    const allowed = ['cash', 'bank', 'credits', 'level', 'xp', 'wanted', 'jail_until', 'health', 'ammo', 'strength', 'weapon_power', 'respect', 'vip_until', 'miracle_stones', 'protection_until', 'bank_actions'];
     const patch = {};
     for (const key of allowed) {
       if (req.body[key] === undefined) continue;
@@ -787,6 +876,29 @@ app.patch('/api/owner/player', auth, ownerOnly, async (req, res) => {
   }
 });
 
+
+app.post('/api/owner/reset-player', auth, ownerOnly, async (req, res) => {
+  try {
+    const username = String(req.body.username || '').trim();
+    if (!username) return res.status(400).json({ error: 'Vyber hráča.' });
+    const target = await loadPlayer(username);
+    if (!target) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
+    if (target.role === 'owner') return res.status(403).json({ error: 'Účet majiteľa nemožno resetovať.' });
+    const patch = {
+      cash: 1000000, bank: 3000000, credits: 0, level: 1, xp: 0, respect: 0,
+      health: 100, ammo: 100, bank_actions: 20, miracle_stones: 0,
+      strength: 1, weapon_power: 1, wanted: 0, jail_until: 0, vip_until: 0,
+      protection_until: 0, last_attack_at: 0, country: 'Slovensko'
+    };
+    const { error } = await supabase.from('players').update(patch).eq('username', username);
+    if (error) throw error;
+    await writeAudit(req.username, 'player_reset', username, patch);
+    res.json({ success: true, result: 'Účet hráča bol resetovaný na základné hodnoty.' });
+  } catch (error) {
+    console.error('Reset hráča:', error.message);
+    res.status(500).json({ error: 'Reset hráča sa nepodaril.' });
+  }
+});
 
 app.get('/api/owner/team', auth, ownerOnly, async (_req, res) => {
   try {
