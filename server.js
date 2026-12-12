@@ -8,6 +8,7 @@ const { createClient } = require('@supabase/supabase-js');
 
 const app = express();
 app.disable('x-powered-by');
+app.set('trust proxy', 1);
 app.use(express.json({ limit: '32kb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -64,7 +65,7 @@ function setSessionCookie(res, token) {
   const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
   res.setHeader('Set-Cookie',
     COOKIE_NAME + '=' + encodeURIComponent(token) +
-    '; HttpOnly; Path=/; SameSite=Lax; Max-Age=604800' + secure
+    '; HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000' + secure
   );
 }
 
@@ -75,17 +76,45 @@ function clearSessionCookie(res) {
   );
 }
 
-function auth(req, res, next) {
+async function auth(req, res, next) {
   const token = readCookies(req)[COOKIE_NAME];
   if (!token) return res.status(401).json({ error: 'Nie si prihlásený.' });
   try {
     const payload = jwt.verify(token, JWT_SECRET);
     req.username = payload.username;
+    const { data: account, error } = await supabase.from('players').select('is_banned, ban_until, ban_reason').eq('username', req.username).maybeSingle();
+    if (error) throw error;
+    if (!account) { clearSessionCookie(res); return res.status(401).json({ error: 'Hráčsky účet sa nenašiel.' }); }
+    if (account.is_banned && (!Number(account.ban_until || 0) || Number(account.ban_until) > Date.now())) {
+      clearSessionCookie(res);
+      return res.status(403).json({ error: 'Tento účet je zablokovaný. Dôvod: ' + (account.ban_reason || 'Bez uvedenia dôvodu') });
+    }
+    if (account.is_banned) await supabase.from('players').update({ is_banned: false, ban_until: 0, ban_reason: '' }).eq('username', req.username);
+    setSessionCookie(res, jwt.sign({ username: req.username }, JWT_SECRET, { expiresIn: '30d' }));
     next();
-  } catch {
-    clearSessionCookie(res);
-    return res.status(401).json({ error: 'Prihlásenie vypršalo. Prihlás sa znova.' });
+  } catch (error) {
+    if (error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError') { clearSessionCookie(res); return res.status(401).json({ error: 'Prihlásenie vypršalo. Prihlás sa znova.' }); }
+    console.error('Overenie relácie:', error.message);
+    return res.status(503).json({ error: 'Prihlásenie sa dočasne nepodarilo overiť.' });
   }
+}
+
+const DEFAULT_GAME_SETTINGS = {
+  registration_rewards: { cash: 1000000, bank: 3000000, credits: 0, ammo: 100, vip_days: 3 },
+  exchange_prices: { health: 20, rename: 500, vip2: 50, vip15: 300, vip30: 500, bank1m: 60, bank5m: 275, bank15m: 700, bankActions5: 10, bankActions30: 30, stone: 100, protection12: 20, protection24: 30, protection48: 50, ammo500: 200, ammo5000: 1500 },
+  timers: { attack_seconds: 60, mission_seconds: 0, crime_seconds: 0 },
+  vip: { bank_actions: 25, stock_fee: 0.015, construction_speed: 1.15, construction_discount: 0.10, junkyard_hours: 18, garage_slots: 3 }
+};
+async function getGameSettings() {
+  const { data, error } = await supabase.from('config').select('settings').eq('id', 1).maybeSingle();
+  if (error) throw error;
+  const stored = data?.settings || {};
+  return { ...DEFAULT_GAME_SETTINGS, ...stored,
+    registration_rewards: { ...DEFAULT_GAME_SETTINGS.registration_rewards, ...(stored.registration_rewards || {}) },
+    exchange_prices: { ...DEFAULT_GAME_SETTINGS.exchange_prices, ...(stored.exchange_prices || {}) },
+    timers: { ...DEFAULT_GAME_SETTINGS.timers, ...(stored.timers || {}) },
+    vip: { ...DEFAULT_GAME_SETTINGS.vip, ...(stored.vip || {}) }
+  };
 }
 
 function publicPlayer(row) {
@@ -94,6 +123,7 @@ function publicPlayer(row) {
     username: row.username,
     role: row.role || 'player',
     is_owner: row.role === 'owner',
+    is_vip: Number(row.vip_until || 0) > Date.now(),
     health: Number(row.health ?? 100),
     ammo: Number(row.ammo || 0),
     bank_actions: Number(row.bank_actions ?? 20),
@@ -213,12 +243,14 @@ app.post('/api/register', async (req, res) => {
     const ownerName = String(process.env.OWNER_USERNAME || '').trim().toLowerCase();
     const role = ownerName && username.toLowerCase() === ownerName ? 'owner' : 'player';
     const now = Date.now();
+    const settings = await getGameSettings();
+    const start = settings.registration_rewards;
 
     const { data: created, error } = await supabase.from('players').insert({
       username, email, password_hash, role,
-      cash: 1000000, bank: 3000000, respect: 0, energy: 100, max_energy: 100,
-      health: 100, ammo: 100, bank_actions: 20, miracle_stones: 0, protection_until: 0,
-      weapon_power: 1, strength: 1, vip_until: Date.now() + 3 * 86400000,
+      cash: Number(start.cash), bank: Number(start.bank), credits: Number(start.credits || 0), respect: 0, energy: 100, max_energy: 100,
+      health: 100, ammo: Number(start.ammo), bank_actions: 20, miracle_stones: 0, protection_until: 0, registration_ip: req.ip || null,
+      weapon_power: 1, strength: 1, vip_until: Date.now() + Number(start.vip_days) * 86400000,
       jail_until: 0, last_energy_update: now,
       level: 1, xp: 0, wanted: 0, credits: 0, country: 'Slovensko',
       last_active: new Date().toISOString()
@@ -228,7 +260,7 @@ app.post('/api/register', async (req, res) => {
       if (error.code === '23505') return res.status(409).json({ error: 'Toto mafiánske meno už niekto používa.' });
       throw error;
     }
-    const token = jwt.sign({ username: created.username }, JWT_SECRET, { expiresIn: '7d' });
+    const token = jwt.sign({ username: created.username }, JWT_SECRET, { expiresIn: '30d' });
     setSessionCookie(res, token);
     res.status(201).json({ player: publicPlayer(created) });
   } catch (error) {
@@ -521,12 +553,17 @@ const CREDIT_ITEMS = [
   { key: 'ammo5000', name: '5 000 nábojov', description: 'Pridá 5 000 nábojov do zásoby.', price: 1500, ammo: 5000 }
 ];
 
-app.get('/api/exchange', auth, (_req, res) => res.json({ items: CREDIT_ITEMS }));
+app.get('/api/exchange', auth, async (_req, res) => {
+  try { const settings = await getGameSettings(); res.json({ items: CREDIT_ITEMS.map(item => ({ ...item, price: Number(settings.exchange_prices[item.key] ?? item.price) })) }); }
+  catch (error) { res.status(500).json({ error: 'Zmenáreň sa nepodarilo načítať.' }); }
+});
 
 app.post('/api/exchange/buy', auth, async (req, res) => {
   try {
-    const item = CREDIT_ITEMS.find(entry => entry.key === String(req.body.item || ''));
-    if (!item) return res.status(400).json({ error: 'Táto ponuka neexistuje.' });
+    const settings = await getGameSettings();
+    const baseItem = CREDIT_ITEMS.find(entry => entry.key === String(req.body.item || ''));
+    if (!baseItem) return res.status(400).json({ error: 'Táto ponuka neexistuje.' });
+    const item = { ...baseItem, price: Number(settings.exchange_prices[baseItem.key] ?? baseItem.price) };
     const row = await loadPlayer(req.username);
     if (!row) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
     if (Number(row.credits || 0) < item.price) return res.status(400).json({ error: 'Nemáš dostatok kreditov.' });
@@ -548,7 +585,8 @@ app.post('/api/exchange/buy', auth, async (req, res) => {
     if (item.bankActions) {
       patch.bank_actions_bonus = Number(row.bank_actions_bonus || 0) + item.bankActions;
       const today = new Date().toISOString().slice(0, 10);
-      const currentActions = String(row.bank_actions_day || today) === today ? Number(row.bank_actions ?? 20) : 20 + Number(row.bank_actions_bonus || 0);
+      const baseActions = Number(row.vip_until || 0) > Date.now() ? Number(settings.vip.bank_actions || 25) : 20;
+      const currentActions = String(row.bank_actions_day || today) === today ? Number(row.bank_actions ?? baseActions) : baseActions + Number(row.bank_actions_bonus || 0);
       patch.bank_actions = currentActions + item.bankActions;
       patch.bank_actions_day = today;
     }
@@ -571,9 +609,12 @@ app.post('/api/bank', auth, async (req, res) => {
     const row = await loadPlayer(req.username);
     if (!row) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
     const today = new Date().toISOString().slice(0, 10);
+    const vip = Number(row.vip_until || 0) > Date.now();
+    const settings = await getGameSettings();
+    const baseActions = vip ? Number(settings.vip.bank_actions || 25) : 20;
     const availableBankActions = String(row.bank_actions_day || today) === today
-      ? Number(row.bank_actions ?? 20)
-      : 20 + Number(row.bank_actions_bonus || 0);
+      ? Number(row.bank_actions ?? baseActions)
+      : baseActions + Number(row.bank_actions_bonus || 0);
     if (availableBankActions <= 0) return res.status(400).json({ error: 'Vyčerpal si dnešné bankové operácie. Dokúpiť ich môžeš v zmenárni.' });
     if (direction === 'deposit' && Number(row.cash) < amount) return res.status(400).json({ error: 'Nemáš toľko hotovosti.' });
     if (direction === 'withdraw' && Number(row.bank) < amount) return res.status(400).json({ error: 'Na účte nemáš toľko peňazí.' });
@@ -856,6 +897,8 @@ app.post('/api/chat', auth, async (req, res) => {
   try {
     const message = String(req.body.message || '').trim();
     if (!message || message.length > 240) return res.status(400).json({ error: 'Správa musí mať 1 až 240 znakov.' });
+    const sender = await loadPlayer(req.username);
+    if (Number(sender?.muted_until || 0) > Date.now()) return res.status(403).json({ error: 'Máš umlčaný chat do ' + new Date(sender.muted_until).toLocaleString('sk-SK') + '. Dôvod: ' + (sender.mute_reason || 'Bez uvedenia dôvodu') });
     const { data, error } = await supabase.from('chat_messages')
       .insert({ username: req.username, message }).select('id, username, message, created_at').single();
     if (error) throw error;
@@ -883,7 +926,7 @@ async function ownerOnly(req, res, next) {
 app.get('/api/owner/players', auth, ownerOnly, async (_req, res) => {
   try {
     const { data, error } = await supabase.from('players')
-      .select('username, role, cash, bank, credits, level, xp, wanted, jail_until, country, health, ammo, strength, weapon_power, respect, vip_until, miracle_stones, protection_until, bank_actions, bank_actions_bonus')
+      .select('username, role, cash, bank, credits, level, xp, wanted, jail_until, country, health, ammo, strength, weapon_power, respect, vip_until, miracle_stones, protection_until, bank_actions, bank_actions_bonus, is_banned, ban_until, ban_reason, muted_until, mute_reason, registration_ip, created_at, last_active')
       .order('username', { ascending: true }).limit(200);
     if (error) throw error;
     res.json({ players: data || [] });
@@ -914,7 +957,7 @@ app.patch('/api/owner/player', auth, ownerOnly, async (req, res) => {
     }
     if (!username || !Object.keys(patch).length) return res.status(400).json({ error: 'Vyber hráča a aspoň jednu hodnotu.' });
     const { data, error } = await supabase.from('players').update(patch).eq('username', username)
-      .select('username, role, cash, bank, credits, level, xp, wanted, jail_until, country, health, ammo, strength, weapon_power, respect, vip_until, miracle_stones, protection_until, bank_actions, bank_actions_bonus').maybeSingle();
+      .select('username, role, cash, bank, credits, level, xp, wanted, jail_until, country, health, ammo, strength, weapon_power, respect, vip_until, miracle_stones, protection_until, bank_actions, bank_actions_bonus, is_banned, ban_until, ban_reason, muted_until, mute_reason, registration_ip, created_at, last_active').maybeSingle();
     if (error) throw error;
     if (!data) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
     await writeAudit(req.username, 'player_update', username, patch);
