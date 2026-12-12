@@ -120,7 +120,9 @@ const DEFAULT_GAME_SETTINGS = {
     { key:'president', name:'Uniesť prezidenta', level:12, baseChance:5, rewardMin:6000, rewardMax:10000, jail:1800, wanted:35, enabled:true }
   ],
   timers: { attack_seconds: 60, mission_seconds: 1800, crime_seconds: 90, surrender_jail_seconds: 600, car_theft_seconds: 180, race_seconds: 180, shooting_seconds: 390, boxing_seconds: 300, hi_lo_seconds: 300, safe_seconds: 300, case_seconds: 1800, truck_robbery_seconds: 900, flight_seconds: 900, gym_seconds: 43200 },
-  vip: { bank_actions: 25, stock_fee: 0.015, construction_speed: 1.15, construction_discount: 0.10, junkyard_hours: 18, garage_slots: 3 },\n  garage: { cars: [{model:'compact',name:'Mestský kompakt',price:18000,speed:5},{model:'sedan',name:'Rodinný sedan',price:32000,speed:6},{model:'sport',name:'Športové kupé',price:85000,speed:8},{model:'supercar',name:'Superšport',price:180000,speed:10}], repair_per_percent:120, sale_percent:65, max_cars:5 },\n  racing: { reward_min:500, reward_max:2500, xp_min:8, xp_max:22, track_length:1000, minimum_seconds:12 }
+  vip: { bank_actions: 25, stock_fee: 0.015, construction_speed: 1.15, construction_discount: 0.10, junkyard_hours: 18, garage_slots: 3 },
+  garage: { cars: [{model:'compact',name:'Mestský kompakt',price:18000,speed:5},{model:'sedan',name:'Rodinný sedan',price:32000,speed:6},{model:'sport',name:'Športové kupé',price:85000,speed:8},{model:'supercar',name:'Superšport',price:180000,speed:10}], repair_per_percent:120, sale_percent:65, max_cars:5 },
+  racing: { reward_min:500, reward_max:2500, xp_min:8, xp_max:22, track_length:1000, minimum_seconds:12 }
 };
 async function getGameSettings() {
   const { data, error } = await supabase.from('config').select('settings').eq('id', 1).maybeSingle();
@@ -136,7 +138,9 @@ async function getGameSettings() {
     combat: { ...DEFAULT_GAME_SETTINGS.combat, ...(stored.combat || {}) },
     group_robbery: { ...DEFAULT_GAME_SETTINGS.group_robbery, ...(stored.group_robbery || {}) },
     timers: { ...DEFAULT_GAME_SETTINGS.timers, ...(stored.timers || {}) },
-    vip: { ...DEFAULT_GAME_SETTINGS.vip, ...(stored.vip || {}) },\n    garage: { ...DEFAULT_GAME_SETTINGS.garage, ...(stored.garage || {}) },\n    racing: { ...DEFAULT_GAME_SETTINGS.racing, ...(stored.racing || {}) }
+    vip: { ...DEFAULT_GAME_SETTINGS.vip, ...(stored.vip || {}) },
+    garage: { ...DEFAULT_GAME_SETTINGS.garage, ...(stored.garage || {}) },
+    racing: { ...DEFAULT_GAME_SETTINGS.racing, ...(stored.racing || {}) }
   };
 }
 
@@ -394,7 +398,8 @@ app.get('/api/timers', auth, async (req, res) => {
       { key:'crime', icon:'🕵️', name:'Zločin', readyAt:Number(row.next_crime_at || 0) },
       { key:'car', icon:'🚗', name:'Krádež auta', readyAt:Number(row.next_car_theft_at || 0) },
       { key:'attack', icon:'🎯', name:'Útok na hráča', readyAt:Number(row.next_attack_at || 0) },
-      { key:'shooting', icon:'🎯', name:'Strelnica', readyAt:Number(row.next_shooting_at || 0) },\n      { key:'race', icon:'🏁', name:'Preteky', readyAt:Number(row.next_race_at || 0) },
+      { key:'shooting', icon:'🎯', name:'Strelnica', readyAt:Number(row.next_shooting_at || 0) },
+      { key:'race', icon:'🏁', name:'Preteky', readyAt:Number(row.next_race_at || 0) },
       { key:'boxing', icon:'🥊', name:'Boxerský klub', readyAt:Number(row.next_boxing_at || 0) },
       { key:'mission', icon:'📋', name:'Misie', readyAt:Number(row.next_mission_at || 0) }
     ].map(t => ({ ...t, remaining:Math.max(0, Math.ceil((t.readyAt-now)/1000)), ready:t.readyAt <= now }));
@@ -552,7 +557,8 @@ app.post('/api/racing/start',auth,async(req,res)=>{
 app.post('/api/racing/finish',auth,async(req,res)=>{
  try{const row=await loadPlayer(req.username);if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});const started=Number(row.race_session_started_at||0),now=Date.now(),elapsed=(now-started)/1000;if(!started||elapsed<8)return res.status(400).json({error:'Preteky ešte neboli dokončené.'});const settings=await getGameSettings(),claimed=Math.max(0,Math.min(Number(settings.racing.track_length||1000),Number(req.body.distance||0))),maxDistance=elapsed*26;if(claimed>maxDistance+80)return res.status(400).json({error:'Neplatný výsledok pretekov.'});if(claimed<Number(settings.racing.track_length||1000)*0.85)return res.status(400).json({error:'Ešte nie si v cieli.'});const [carResult]=await Promise.all([supabase.from('garage_cars').select('*').eq('owner_username',req.username).order('condition',{ascending:false}).limit(1)]);if(carResult.error)throw carResult.error;const car=carResult.data?.[0];if(!car)return res.status(400).json({error:'Nemáš auto.'});const reward=Math.floor(Number(settings.racing.reward_min)+Math.random()*(Number(settings.racing.reward_max)-Number(settings.racing.reward_min)+1)),xp=Math.floor(Number(settings.racing.xp_min)+Math.random()*(Number(settings.racing.xp_max)-Number(settings.racing.xp_min)+1)),newXp=Number(row.xp||0)+xp;const damage=Math.min(25,Math.max(3,Math.floor(elapsed/12)));const [{data:updated,error:e1},{error:e2}]=await Promise.all([supabase.from('players').update({cash:Number(row.cash||0)+reward,xp:newXp,level:Math.max(Number(row.level||1),Math.floor(newXp/1000)+1),race_wins:Number(row.race_wins||0)+1,race_distance:Number(row.race_distance||0)+Math.floor(claimed),race_session_started_at:0}).eq('username',req.username).select('*').single(),supabase.from('garage_cars').update({condition:Math.max(0,Number(car.condition)-damage)}).eq('id',car.id)]);if(e1||e2)throw e1||e2;await writeAudit(req.username,'race_completed',req.username,{reward,xp,distance:claimed,damage});res.json({player:publicPlayer(updated),result:'Cieľ! Získal si '+reward.toLocaleString('sk-SK')+' € a '+xp+' XP. Auto utrpelo '+damage+' % poškodenia.'});}catch(e){res.status(400).json({error:e.message||'Preteky sa nepodarilo ukončiť.'});}
 });
-\nconst WEAPON_SHOP = [
+
+const WEAPON_SHOP = [
   { level: 2, name: 'Vystužený boxer', price: 1200, power: 2, description: 'Základná ochrana v pouličných konfliktoch.' },
   { level: 3, name: 'Teleskopický obušok', price: 3500, power: 3, description: 'Spoľahlivá výbava pre mestské akcie.' },
   { level: 4, name: 'Profesionálna výbava', price: 8000, power: 4, description: 'Silnejšia výbava pre skúsených hráčov.' },
