@@ -865,7 +865,7 @@ async function ownerOnly(req, res, next) {
 app.get('/api/owner/players', auth, ownerOnly, async (_req, res) => {
   try {
     const { data, error } = await supabase.from('players')
-      .select('username, role, cash, bank, credits, level, xp, wanted, jail_until, country, health, ammo, strength, weapon_power, respect, vip_until, miracle_stones, protection_until, bank_actions')
+      .select('username, role, cash, bank, credits, level, xp, wanted, jail_until, country, health, ammo, strength, weapon_power, respect, vip_until, miracle_stones, protection_until, bank_actions, bank_actions_bonus')
       .order('username', { ascending: true }).limit(200);
     if (error) throw error;
     res.json({ players: data || [] });
@@ -878,7 +878,7 @@ app.get('/api/owner/players', auth, ownerOnly, async (_req, res) => {
 app.patch('/api/owner/player', auth, ownerOnly, async (req, res) => {
   try {
     const username = String(req.body.username || '').trim();
-    const allowed = ['cash', 'bank', 'credits', 'level', 'xp', 'wanted', 'jail_until', 'health', 'ammo', 'strength', 'weapon_power', 'respect', 'vip_until', 'miracle_stones', 'protection_until', 'bank_actions'];
+    const allowed = ['cash', 'bank', 'credits', 'level', 'xp', 'wanted', 'jail_until', 'health', 'ammo', 'strength', 'weapon_power', 'respect', 'vip_until', 'miracle_stones', 'protection_until', 'bank_actions', 'bank_actions_bonus'];
     const patch = {};
     for (const key of allowed) {
       if (req.body[key] === undefined) continue;
@@ -888,6 +888,11 @@ app.patch('/api/owner/player', auth, ownerOnly, async (req, res) => {
         return res.status(400).json({ error: 'Neplatná hodnota pre ' + key + '.' });
       }
       patch[key] = value;
+    }
+    if (req.body.country !== undefined) {
+      const country = String(req.body.country || '').trim();
+      if (!country || country.length > 40) return res.status(400).json({ error: 'Neplatná krajina.' });
+      patch.country = country;
     }
     if (!username || !Object.keys(patch).length) return res.status(400).json({ error: 'Vyber hráča a aspoň jednu hodnotu.' });
     const { data, error } = await supabase.from('players').update(patch).eq('username', username)
