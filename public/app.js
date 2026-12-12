@@ -102,6 +102,7 @@ function render(p) {
   }
 
   loadBoard();
+  loadCars();
   if (p.role === "owner" || p.is_owner === true) loadOwnerPlayers();
 }
 
@@ -302,6 +303,52 @@ api("/api/me")
     // Hráč nie je prihlásený.
   });
 
+
+
+async function loadCars() {
+  const container = $("carGrid");
+  if (!container || !player) return;
+  try {
+    const data = await api("/api/cars");
+    renderCars(data.cars || []);
+  } catch (error) {
+    container.textContent = error.message;
+  }
+}
+function renderCars(cars) {
+  const container = $("carGrid");
+  if (!container) return;
+  container.innerHTML = cars.map(car => `
+    <article class="car-card ${car.active ? "active" : ""}">
+      <div class="car-art">${car.key === "compact" ? "🚗" : car.key === "sedan" ? "🚘" : car.key === "suv" ? "🚙" : car.key === "sports" ? "🏎️" : "🚖"}</div>
+      <div class="car-info">
+        <span class="eyebrow">${esc(car.type)}</span>
+        <h4>${esc(car.name)}</h4>
+        <p>${esc(car.description)}</p>
+        <div class="car-meta"><span>Výkon <b>${esc(car.power)} HP</b></span><strong>${money(car.price)}</strong></div>
+        ${car.active ? '<span class="car-status">AKTÍVNE VOZIDLO</span>' : car.owned ? '<button class="gold-btn" data-select-car="' + esc(car.key) + '">POUŽIŤ VOZIDLO</button>' : '<button class="primary small" data-buy-car="' + esc(car.key) + '">KÚPIŤ VOZIDLO</button>'}
+      </div>
+    </article>
+  `).join("");
+}
+if ($("carGrid")) $("carGrid").addEventListener("click", async event => {
+  const buyKey = event.target.closest("[data-buy-car]")?.dataset.buyCar;
+  const selectKey = event.target.closest("[data-select-car]")?.dataset.selectCar;
+  try {
+    if (buyKey) {
+      const data = await api("/api/cars/buy", { car_key: buyKey });
+      if (data.player) render(data.player);
+      renderCars(data.cars || []);
+      toast(data.result || "Vozidlo kúpené.");
+    } else if (selectKey) {
+      const data = await api("/api/cars/select", { car_key: selectKey });
+      renderCars(data.cars || []);
+      toast(data.result || "Vozidlo vybrané.");
+    }
+  } catch (error) {
+    toast(error.message);
+  }
+});
 
 let ownerPlayers = [];
 async function loadOwnerPlayers() {
