@@ -110,10 +110,15 @@ document.querySelectorAll(".tab").forEach(button => {
       tab.classList.toggle("active", tab === button);
     });
 
-    $("authSubmit").innerHTML =
-      mode === "login"
-        ? 'VSTÚPIŤ DO MESTA <span>↗</span>'
-        : 'VYTVORIŤ ÚČET <span>↗</span>';
+    const registering = mode === "register";
+    $("emailLabel").hidden = !registering;
+    $("confirmPasswordLabel").hidden = !registering;
+    $("email").required = registering;
+    $("confirmPassword").required = registering;
+    $("password").setAttribute("autocomplete", registering ? "new-password" : "current-password");
+    $("authSubmit").innerHTML = registering
+      ? 'VYTVORIŤ ÚČET <span>↗</span>'
+      : 'VSTÚPIŤ DO MESTA <span>↗</span>';
   };
 });
 
@@ -122,12 +127,15 @@ $("authForm").onsubmit = async event => {
   $("authNotice").textContent = "";
 
   try {
+    const password = $("password").value;
+    if (mode === "register" && password !== $("confirmPassword").value) {
+      throw new Error("Zadané heslá sa nezhodujú.");
+    }
     const data = await api(
       "/api/" + (mode === "login" ? "login" : "register"),
-      {
-        username: $("username").value.trim(),
-        password: $("password").value
-      }
+      mode === "login"
+        ? { identifier: $("username").value.trim(), password }
+        : { username: $("username").value.trim(), email: $("email").value.trim(), password }
     );
 
     render(data.player);
