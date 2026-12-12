@@ -103,6 +103,9 @@ function render(p) {
 
   loadBoard();
   loadCars();
+  loadCrimes();
+  loadShop();
+  loadProfile();
   if (p.role === "owner" || p.is_owner === true) loadOwnerPlayers();
 }
 
@@ -398,3 +401,72 @@ if ($("ownerSave")) $("ownerSave").onclick = async () => {
     fillOwnerFields();
   } catch (error) { $("ownerNotice").textContent = error.message; }
 };
+
+async function loadCrimes() {
+  const box = $("crimeGrid");
+  if (!box || !player) return;
+  try {
+    const data = await api("/api/crimes");
+    box.innerHTML = (data.crimes || []).map(crime => `
+      <article class="crime-card ${crime.unlocked ? "" : "locked"}">
+        <div class="crime-top"><span class="crime-symbol">♠</span><span class="crime-risk">RIZIKO ${esc(crime.risk)}%</span></div>
+        <span class="eyebrow">OD ÚROVNE ${esc(crime.level)}</span>
+        <h4>${esc(crime.name)}</h4><p>${esc(crime.description)}</p>
+        <div class="crime-reward"><span>MOŽNÁ ODMENA</span><b>${esc(crime.reward)} €</b></div>
+        <button class="primary small" data-crime="${esc(crime.key)}" ${crime.unlocked && !crime.in_jail ? "" : "disabled"}>${crime.in_jail ? "VO VÄZENÍ" : crime.unlocked ? "SPÁCHAŤ ZLOČIN →" : "ZAMKNUTÉ"}</button>
+      </article>
+    `).join("");
+  } catch (error) { box.textContent = error.message; }
+}
+if ($("crimeGrid")) $("crimeGrid").addEventListener("click", async event => {
+  const key = event.target.closest("[data-crime]")?.dataset.crime;
+  if (!key) return;
+  event.target.disabled = true;
+  try {
+    const data = await api("/api/crimes/commit", { crime_key: key });
+    render(data.player);
+    toast(data.result);
+    loadCrimes();
+  } catch (error) {
+    toast(error.message);
+    loadCrimes();
+  }
+});
+async function loadShop() {
+  const box = $("shopGrid");
+  if (!box || !player) return;
+  try {
+    const data = await api("/api/shop");
+    box.innerHTML = (data.items || []).map(item => `
+      <article class="shop-card ${item.owned ? "owned" : ""}">
+        <div class="shop-icon">⚒</div><span class="eyebrow">STUPEŇ ${esc(item.level)}</span>
+        <h4>${esc(item.name)}</h4><p>${esc(item.description)}</p>
+        <div class="shop-power">SILA VÝBAVY <b>${esc(item.power)}</b></div>
+        <strong class="shop-price">${money(item.price)}</strong>
+        <button class="gold-btn" data-shop-buy="${esc(item.power)}" ${item.owned || item.current !== item.power - 1 ? "disabled" : ""}>${item.owned ? "ZAKÚPENÉ" : item.current !== item.power - 1 ? "KÚP PREDCHÁDZAJÚCU" : "KÚPIŤ VÝBAVU"}</button>
+      </article>
+    `).join("");
+  } catch (error) { box.textContent = error.message; }
+}
+if ($("shopGrid")) $("shopGrid").addEventListener("click", async event => {
+  const power = Number(event.target.closest("[data-shop-buy]")?.dataset.shopBuy);
+  if (!power) return;
+  event.target.disabled = true;
+  try {
+    const data = await api("/api/shop/buy", { power });
+    render(data.player);
+    toast(data.result);
+    loadShop();
+  } catch (error) { toast(error.message); loadShop(); }
+});
+async function loadProfile() {
+  if (!player) return;
+  try {
+    const data = await api("/api/profile");
+    const p = data.profile;
+    setText("profileWeapon", p.weapon_power);
+    setText("profileCars", p.cars);
+    setText("profileXp", Number(p.xp).toLocaleString("sk-SK"));
+    setText("profileJoined", p.joined ? new Date(p.joined).toLocaleDateString("sk-SK") : "—");
+  } catch (error) { console.error("Profil:", error); }
+}
