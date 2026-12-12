@@ -541,7 +541,9 @@ app.get('/api/group-robbery', auth, async (req,res)=>{
     const used=String(row.group_robbery_day||today)===today?Number(row.group_robbery_count||0):0;
     const {data:rooms,error}=await supabase.from('group_robbery_rooms').select('id,country,participants,status,created_at,result').eq('country',row.country||'Slovensko').eq('status','waiting').order('created_at',{ascending:true}).limit(10);
     if(error)throw error;
-    res.json({used,limit:Number(settings.group_robbery.daily_limit||7),minPlayers:Number(settings.group_robbery.min_players||3),rooms:rooms||[],country:row.country||'Slovensko'});
+    const {data:lastRoom,error:lastError}=await supabase.from('group_robbery_rooms').select('id,result,finished_at').eq('status','completed').contains('participants',[req.username]).order('finished_at',{ascending:false}).limit(1).maybeSingle();
+    if(lastError)throw lastError;
+    res.json({used,limit:Number(settings.group_robbery.daily_limit||7),minPlayers:Number(settings.group_robbery.min_players||3),rooms:rooms||[],lastResult:lastRoom||null,country:row.country||'Slovensko'});
   }catch(error){res.status(500).json({error:'Skupinové lúpeže sa nepodarilo načítať.'});}
 });
 app.post('/api/group-robbery/join', auth, async (req,res)=>{
@@ -572,7 +574,7 @@ app.post('/api/group-robbery/join', auth, async (req,res)=>{
       const share=Math.floor(total/participants.length);
       for(const name of participants){
         const member=crew.find(p=>p.username===name);
-        const patch=success?{cash:Number((await loadPlayer(name))?.cash||0)+share,xp:Number(member?.xp||0)+30}:{jail_until:now+Number(settings.group_robbery.fail_jail_seconds||300)*1000};
+        const patch=success?{cash:Number((await loadPlayer(name))?.cash||0)+share,xp:Number(member?.xp||0)+30,level:Math.max(1,Math.floor((Number(member?.xp||0)+30)/100)+1)}:{jail_until:now+Number(settings.group_robbery.fail_jail_seconds||300)*1000};
         const {error:updateError}=await supabase.from('players').update(patch).eq('username',name);
         if(updateError)throw updateError;
       }
