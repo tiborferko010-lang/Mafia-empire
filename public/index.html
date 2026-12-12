@@ -58,6 +58,9 @@
       <label>NÁBOJE<input id="setRegAmmo" type="number" min="0"></label>
       <label>VIP DNI<input id="setRegVip" type="number" min="0"></label>
     </div>
+    <h4>NASTAVENIE ZLOČINOV</h4>
+    <p class="owner-help">Majiteľ môže upraviť názov, odomknutie podľa úrovne, šancu, odmenu, trest a vypnutie zločinu. Uprav JSON a ulož nastavenia.</p>
+    <textarea id="crimeCatalogJson" rows="14" spellcheck="false" style="width:100%;margin:10px 0;padding:14px;background:#0b0b0b;border:1px solid #59422a;color:var(--text);font:12px monospace"></textarea>
     <h4>ODMĚNY ZA MISIU</h4>
     <div class="owner-fields">
       <label>MIN. HOTOVOSŤ €<input id="setMissionCashMin" type="number" min="0"></label>
@@ -156,7 +159,7 @@
   </div>
   <div id="ownerResetTab" class="owner-tab" hidden>
     <h4>NEVRATNÉ OPERÁCIE</h4>
-    <p class="owner-help">Reset hry vráti všetkých hráčov okrem majiteľa na štartovacie hodnoty, vymaže súboje a odstráni ban/mute. Účty a heslá zostanú. Reset chatu vymaže všetky správy.</p>
+    <p class="owner-help">Reset vráti herné profily hráčov okrem majiteľa na začiatočnícke hodnoty. Účty, heslá, nastavenia hry, cenníky, časy, chat, autá a história zostanú zachované.</p>
     <div class="owner-toolbar">
       <button class="danger-btn" id="ownerResetChat" type="button">VYMAZAŤ CELÝ CHAT</button>
       <button class="danger-btn" id="ownerResetGame" type="button">RESETOVAŤ CELÚ HRU</button>
@@ -181,7 +184,7 @@
 
 
 <div class="page-nav">
-  <button class="active" data-page="home">Domov</button><button data-page="crimes">Zločiny</button><button data-page="shop">Obchod</button><button data-page="cars">Autá</button><button data-page="boxing">Box / Súboje</button><button data-page="world">Svet</button><button data-page="exchange">Zmenáreň</button><button data-page="profile">Profil</button><button data-page="owner" id="ownerNav" hidden>Majiteľ</button><button data-page="bank">Banka</button><button data-page="police">Polícia</button>
+  <button class="active" data-page="home">Domov</button><button data-page="timers">Mesto · Čakacie doby</button><button data-page="crimes">Kriminalita</button><button data-page="shop">Obchod</button><button data-page="cars">Autá</button><button data-page="boxing">Box / Súboje</button><button data-page="world">Svet</button><button data-page="exchange">Zmenáreň</button><button data-page="profile">Profil</button><button data-page="owner" id="ownerNav" hidden>Majiteľ</button><button data-page="bank">Banka</button><button data-page="police">Polícia</button>
 </div>
 <section class="page-panel active" data-page-panel="home">
   <div class="home-grid">
@@ -189,8 +192,11 @@
     <div class="timer-card card"><p class="eyebrow">ČAS V PODSVETÍ</p><div id="gameClock" class="game-clock">00:00:00</div><p>Čas servera a diania v meste</p><div class="timer-divider"></div><div class="timer-stats"><span>ONLINE HRÁČI</span><b id="online">LIVE</b></div></div>
   </div>
 </section>
+<section class="page-panel" data-page-panel="timers">
+  <section class="game-section"><div class="section-head"><div><p class="eyebrow">MESTO</p><h3>ČAKACIE DOBY</h3></div><span class="tag">ODPOČÍTAVANIE DO ĎALŠEJ AKCIE</span></div><p class="owner-help">Tu vidíš, kedy môžeš znovu vykonať jednotlivé činnosti. Časovače sa obnovujú automaticky.</p><div id="timerGrid" class="timer-grid"></div></section>
+</section>
 <section class="page-panel" data-page-panel="crimes">
-  <section id="crimeSection" class="game-section"><div class="section-head"><div><p class="eyebrow">PODSVETIE V AKCII</p><h3>KATALÓG ZLOČINOV</h3></div><span class="tag">KAŽDÝ ZLOČIN MÁ RIZIKO</span></div><div id="crimeGrid" class="crime-grid"></div></section>
+  <section id="crimeSection" class="game-section"><div class="section-head"><div><p class="eyebrow">KRIMINALITA</p><h3>ZLOČINY A LÚPEŽE</h3></div><span class="tag">ÚSPECH NIE JE ZARUČENÝ</span></div><p class="owner-help">Vyber si zločin. Pri neúspechu ťa môže chytiť polícia a poslať do väzenia. Vyššia úspešnosť skracuje prípadný trest.</p><div id="crimeGrid" class="crime-grid"></div></section>
 </section>
 <section class="page-panel" data-page-panel="shop"><section id="shopSection" class="game-section"><div class="section-head"><div><p class="eyebrow">VÝBAVA A VYLEPŠENIA</p><h3>MAFIÁNSKY OBCHOD</h3></div><span class="tag">PLATBA HOTOVOSŤOU</span></div><div id="shopGrid" class="shop-grid"></div></section></section>
 <section class="page-panel" data-page-panel="cars"><section id="garageSection" class="garage-section"><div class="section-head"><div><p class="eyebrow">TVOJ VOZOVÝ PARK</p><h3>GARÁŽ A AUTÁ</h3></div><span class="tag">GARÁŽ</span></div><div id="carGrid" class="car-grid"></div></section></section>
@@ -216,6 +222,7 @@
       <button class="gold-btn" id="playerGiveCash" type="button">DAROVAŤ PENIAZE</button>
       <button class="gold-btn" id="playerGiveRespect" type="button">DAROVAŤ REŠPEKT</button>
       <button class="ghost" id="playerRemoveRespect" type="button">ODOBRAŤ REŠPEKT</button>
+      <button class="danger-btn" id="playerStealCash" type="button">OKRADNÚŤ HRÁČA</button>
     </div>
     <p id="playerActionNotice" class="notice"></p>
   </div>
@@ -224,4 +231,4 @@
 <section class="page-panel" data-page-panel="police"><div class="section-head"><div><p class="eyebrow">POLÍCIA</p><h3>VÄZENIE A HĽADANOSŤ</h3></div></div><div class="action-card card"><div class="action-icon">⚖</div><div class="action-copy"><p>Hľadanosť: <b id="wanted">0%</b>. Pozor na príliš veľký rozruch.</p><button class="ghost" id="jail">STAV POLÍCIE</button><small id="jailStatus"></small></div></div></section>
 </section>
 <footer><span>MAFIA EMPIRE © 2026</span><span>VLASTNÉ PODSVETIE. VLASTNÉ PRAVIDLÁ.</span></footer>
-</main><div id="toast" class="toast"></div><script src="/app.js?v=20261212-fix1"></script></body></html>
+</main><div id="toast" class="toast"></div><script src="/app.js?v=20261212-citycrime1"></script></body></html>
