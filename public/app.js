@@ -65,6 +65,7 @@ function render(p) {
 
   $("auth").hidden = true;
   $("game").hidden = false;
+  activatePage("timers");
 
   if ($("logout")) $("logout").hidden = false;
 
@@ -757,9 +758,8 @@ setInterval(()=>{
   renderTimers();
 },1000);
 
-document.querySelectorAll("[data-page]").forEach(button => button.addEventListener("click", () => {
-  const page = button.dataset.page;
-  document.querySelectorAll("[data-page]").forEach(item => item.classList.toggle("active", item === button));
+function activatePage(page) {
+  document.querySelectorAll("[data-page]").forEach(item => item.classList.toggle("active", item.dataset.page === page));
   document.querySelectorAll("[data-page-panel]").forEach(panel => panel.classList.toggle("active", panel.dataset.pagePanel === page));
   if (page === "timers") loadTimers();
   if (page === "crimes") loadCrimes();
@@ -767,7 +767,8 @@ document.querySelectorAll("[data-page]").forEach(button => button.addEventListen
   if (page === "shooting") loadShooting();
   if (page === "world") loadWorld();
   if (page === "exchange") loadExchange();
-}));
+}
+document.querySelectorAll("[data-page]").forEach(button => button.addEventListener("click", () => activatePage(button.dataset.page)));
 function updateGameClock() {
   const el = $("gameClock");
   if (el) el.textContent = new Date().toLocaleTimeString("sk-SK", {hour12:false});
