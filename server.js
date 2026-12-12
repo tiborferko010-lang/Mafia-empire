@@ -697,7 +697,7 @@ app.post('/api/shooting/fire', auth, async (req,res)=>{
     if(Number(row.jail_until||0)>now)return res.status(400).json({error:'Vo väzení nemôžeš strieľať.'});
     if(Number(row.shooting_session_until||0)<=now)return res.status(400).json({error:'Strelecká skúška nie je aktívna.'});
     if(Number(row.ammo||0)<1)return res.status(400).json({error:'Došli ti náboje.'});
-    const settings=await getGameSettings(), civilian=Math.random()<0.12;
+    const settings=await getGameSettings(), civilian=false;
     const min=Number(settings.shooting.points_min||1), max=Number(settings.shooting.points_max||3);
     const points=civilian?-Number(settings.shooting.civilian_penalty||3):Math.floor(min+Math.random()*(max-min+1));
     const earned=civilian?0:Math.max(1,points), threshold=Math.max(1,Number(settings.shooting.xp_per_level||100));
