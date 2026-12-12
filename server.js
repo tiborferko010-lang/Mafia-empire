@@ -567,7 +567,7 @@ app.post('/api/bank', auth, async (req, res) => {
 
     const patch = direction === 'deposit'
       ? { cash: Number(row.cash) - amount, bank: Number(row.bank) + amount, bank_actions: availableBankActions - 1, bank_actions_day: today }
-      : { cash: Number(row.cash) + amount, bank: Number(row.bank) - amount, bank_actions: Number(row.bank_actions ?? 20) - 1 };
+      : { cash: Number(row.cash) + amount, bank: Number(row.bank) - amount, bank_actions: availableBankActions - 1, bank_actions_day: today };
     const { data: updated, error } = await supabase.from('players').update(patch).eq('username', req.username).select('*').single();
     if (error) throw error;
     await writeAudit(req.username, 'bank_transfer', req.username, { direction, amount });
