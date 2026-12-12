@@ -27,3 +27,18 @@
 .primary:active,.gold-btn:active,.ghost:active{transform:translateY(1px)}
 .owner-panel{border-radius:8px}
 @media(max-width:760px){.game-nav{gap:4px}.game-nav a{padding:9px 10px;font-size:10px}.profile-card{margin-top:8px}.action-card{min-height:unset}.messages{height:260px}}
+
+.game-nav{align-items:center}
+.garage-section{margin:0 0 34px;scroll-margin-top:16px}
+.car-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.car-card{display:flex;gap:14px;padding:16px;background:linear-gradient(140deg,#1b1714,#101010);border:1px solid var(--line);border-radius:8px;min-width:0}
+.car-card.active{border-color:var(--gold);box-shadow:0 0 0 1px #c9a45b22}
+.car-art{display:grid;place-items:center;flex:none;width:76px;height:76px;background:radial-gradient(circle,#38251b,#111);border:1px solid #49372a;border-radius:8px;font-size:36px}
+.car-info{min-width:0;flex:1}
+.car-info h4{font:17px Georgia;margin:2px 0 7px}
+.car-info p{font-size:11px;line-height:1.5;color:var(--muted);margin:0 0 10px}
+.car-meta{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:10px;font-size:10px;color:var(--muted)}
+.car-meta b{color:var(--text)}
+.car-meta strong{color:var(--gold);font-size:12px}
+.car-status{display:inline-block;font-size:9px;letter-spacing:1px;color:var(--gold);font-weight:800;padding:8px 0}
+@media(max-width:760px){.car-grid{grid-template-columns:1fr}.car-card{padding:12px}.car-art{width:64px;height:64px;font-size:30px}}
