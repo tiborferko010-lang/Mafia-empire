@@ -532,7 +532,13 @@ app.post('/api/exchange/buy', auth, async (req, res) => {
     const patch = { credits: Number(row.credits) - item.price };
     if (item.health) patch.health = item.health;
     if (item.bank) patch.bank = Number(row.bank || 0) + item.bank;
-    if (item.bankActions) patch.bank_actions = Number(row.bank_actions || 0) + item.bankActions;
+    if (item.bankActions) {
+      patch.bank_actions_bonus = Number(row.bank_actions_bonus || 0) + item.bankActions;
+      const today = new Date().toISOString().slice(0, 10);
+      const currentActions = String(row.bank_actions_day || today) === today ? Number(row.bank_actions ?? 20) : 20 + Number(row.bank_actions_bonus || 0);
+      patch.bank_actions = currentActions + item.bankActions;
+      patch.bank_actions_day = today;
+    }
     if (item.stones) patch.miracle_stones = Number(row.miracle_stones || 0) + item.stones;
     if (item.ammo) patch.ammo = Number(row.ammo || 0) + item.ammo;
     if (item.protectionHours) patch.protection_until = Math.max(Date.now(), Number(row.protection_until || 0)) + item.protectionHours * 3600000;
@@ -551,12 +557,16 @@ app.post('/api/bank', auth, async (req, res) => {
     if (!amount || !['deposit', 'withdraw'].includes(direction)) return res.status(400).json({ error: 'Zadaj platnú sumu a operáciu.' });
     const row = await loadPlayer(req.username);
     if (!row) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
-    if (Number(row.bank_actions ?? 20) <= 0) return res.status(400).json({ error: 'Vyčerpal si dnešné bankové operácie. Dokúpiť ich môžeš v zmenárni.' });
+    const today = new Date().toISOString().slice(0, 10);
+    const availableBankActions = String(row.bank_actions_day || today) === today
+      ? Number(row.bank_actions ?? 20)
+      : 20 + Number(row.bank_actions_bonus || 0);
+    if (availableBankActions <= 0) return res.status(400).json({ error: 'Vyčerpal si dnešné bankové operácie. Dokúpiť ich môžeš v zmenárni.' });
     if (direction === 'deposit' && Number(row.cash) < amount) return res.status(400).json({ error: 'Nemáš toľko hotovosti.' });
     if (direction === 'withdraw' && Number(row.bank) < amount) return res.status(400).json({ error: 'Na účte nemáš toľko peňazí.' });
 
     const patch = direction === 'deposit'
-      ? { cash: Number(row.cash) - amount, bank: Number(row.bank) + amount, bank_actions: Number(row.bank_actions ?? 20) - 1 }
+      ? { cash: Number(row.cash) - amount, bank: Number(row.bank) + amount, bank_actions: availableBankActions - 1, bank_actions_day: today }
       : { cash: Number(row.cash) + amount, bank: Number(row.bank) - amount, bank_actions: Number(row.bank_actions ?? 20) - 1 };
     const { data: updated, error } = await supabase.from('players').update(patch).eq('username', req.username).select('*').single();
     if (error) throw error;
