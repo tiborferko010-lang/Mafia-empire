@@ -1000,6 +1000,8 @@ app.post('/api/owner/reset-player', auth, ownerOnly, async (req, res) => {
     };
     const { error } = await supabase.from('players').update(patch).eq('username', username);
     if (error) throw error;
+    const { error: carsError } = await supabase.from('player_cars').delete().eq('username', username);
+    if (carsError) throw carsError;
     await writeAudit(req.username, 'player_reset', username, patch);
     res.json({ success: true, result: 'Účet hráča bol resetovaný na základné hodnoty.' });
   } catch (error) {
@@ -1243,8 +1245,11 @@ app.post('/api/owner/reset-game', auth, ownerOnly, async (req, res) => {
     };
     const { error } = await supabase.from('players').update(patch).neq('role', 'owner');
     if (error) throw error;
-    await supabase.from('player_fights').delete().gt('id', 0);
-    await writeAudit(req.username, 'game_reset', null, { resetPlayers: true });
+    const { error: fightsError } = await supabase.from('player_fights').delete().gt('id', 0);
+    if (fightsError) throw fightsError;
+    const { error: carsError } = await supabase.from('player_cars').delete().neq('username', req.username);
+    if (carsError) throw carsError;
+    await writeAudit(req.username, 'game_reset', null, { resetPlayers: true, resetCars: true });
     res.json({ success: true, result: 'Herný postup všetkých hráčov bol resetovaný. Účty a heslá zostali zachované.' });
   } catch (error) { res.status(500).json({ error: 'Reset hry sa nepodaril.' }); }
 });
