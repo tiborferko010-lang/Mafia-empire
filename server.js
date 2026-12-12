@@ -153,7 +153,8 @@ async function getGameSettings() {
     player_robbery: { ...DEFAULT_GAME_SETTINGS.player_robbery, ...(stored.player_robbery || {}) },
     player_car_theft: { ...DEFAULT_GAME_SETTINGS.player_car_theft, ...(stored.player_car_theft || {}) },
     jail: { ...DEFAULT_GAME_SETTINGS.jail, ...(stored.jail || {}) },
-    mission_catalog: Array.isArray(stored.mission_catalog) ? stored.mission_catalog : DEFAULT_GAME_SETTINGS.mission_catalog,\n    car_theft_catalog: Array.isArray(stored.car_theft_catalog) ? stored.car_theft_catalog : CAR_THEFT_CATALOG
+    mission_catalog: Array.isArray(stored.mission_catalog) ? stored.mission_catalog : DEFAULT_GAME_SETTINGS.mission_catalog,
+    car_theft_catalog: Array.isArray(stored.car_theft_catalog) ? stored.car_theft_catalog : CAR_THEFT_CATALOG
   };
 }
 
