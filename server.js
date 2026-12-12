@@ -488,6 +488,22 @@ app.post('/api/crimes/commit', auth, async (req, res) => {
   }
 });
 
+
+const CAR_THEFT_CATALOG = [
+{key:'compact',name:'Ukradnúť malé mestské auto',level:1,baseChance:68,rewardMin:180,rewardMax:420,xpMin:5,xpMax:9,jail:120,wanted:2,description:'Jednoduchá krádež staršieho mestského auta.'},
+{key:'sedan',name:'Ukradnúť rodinný sedan',level:2,baseChance:54,rewardMin:450,rewardMax:850,xpMin:8,xpMax:13,jail:240,wanted:4,description:'Bežné auto s vyšším rizikom odhalenia.'},
+{key:'van',name:'Ukradnúť dodávku',level:4,baseChance:42,rewardMin:800,rewardMax:1500,xpMin:12,xpMax:18,jail:360,wanted:6,description:'Väčšie vozidlo, ktoré sa dá výhodne speňažiť.'},
+{key:'sport',name:'Ukradnúť športové auto',level:6,baseChance:30,rewardMin:1800,rewardMax:3200,xpMin:17,xpMax:25,jail:600,wanted:10,description:'Drahšie vozidlo s lepším zabezpečením.'},
+{key:'luxury',name:'Ukradnúť luxusné auto',level:9,baseChance:20,rewardMin:3500,rewardMax:6000,xpMin:24,xpMax:34,jail:900,wanted:15,description:'Veľká odmena, ale vysoké riziko.'},
+{key:'supercar',name:'Ukradnúť superšport',level:13,baseChance:12,rewardMin:7000,rewardMax:11000,xpMin:32,xpMax:45,jail:1500,wanted:22,description:'Veľmi náročná krádež pre skúsených mafiánov.'}
+];
+app.get('/api/car-thefts',auth,async(req,res)=>{
+try{const row=await loadPlayer(req.username);if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});const settings=await getGameSettings();const now=Date.now();const difficultyBonus=settings.difficulty==='easy'?15:settings.difficulty==='hard'?-15:0;const levelBonus=Math.max(0,Math.floor((Number(row.level||1)-1)/3));res.json({thefts:CAR_THEFT_CATALOG.map(item=>({...item,success_chance:Math.max(5,Math.min(90,item.baseChance+levelBonus+Math.min(10,Number(row.weapon_power||1)-1)+difficultyBonus)),unlocked:Number(row.level||1)>=item.level,in_jail:Number(row.jail_until||0)>now})),remaining:Math.max(0,Math.ceil((Number(row.next_car_theft_at||0)-now)/1000))});}catch(error){console.error('Krádeže áut:',error.message);res.status(500).json({error:'Krádeže áut sa nepodarilo načítať.'});}
+});
+app.post('/api/car-thefts/commit',auth,async(req,res)=>{
+try{const item=CAR_THEFT_CATALOG.find(entry=>entry.key===String(req.body.theft_key||''));if(!item)return res.status(400).json({error:'Táto krádež auta neexistuje.'});const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});const now=Date.now();if(Number(row.jail_until||0)>now)return res.status(400).json({error:'Si vo väzení. Počkaj na koniec trestu.'});if(Number(row.next_car_theft_at||0)>now)return res.status(429).json({error:'Na ďalšiu krádež auta ešte čakáš.'});if(Number(row.level||1)<item.level)return res.status(400).json({error:'Na túto krádež potrebuješ úroveň '+item.level+'.'});const difficultyBonus=settings.difficulty==='easy'?15:settings.difficulty==='hard'?-15:0;const levelBonus=Math.max(0,Math.floor((Number(row.level||1)-1)/3));const chance=Math.max(5,Math.min(90,item.baseChance+levelBonus+Math.min(10,Number(row.weapon_power||1)-1)+difficultyBonus));const success=Math.random()*100<chance;const caught=!success&&Math.random()<0.65;const reward=success?Math.floor(item.rewardMin+Math.random()*(item.rewardMax-item.rewardMin+1)):0;const xpMultiplier=settings.difficulty==='hard'?0.55:settings.difficulty==='easy'?1:0.75;const gainedXp=success?Math.max(1,Math.floor((item.xpMin+Math.random()*(item.xpMax-item.xpMin+1))*xpMultiplier)):0;const newXp=Number(row.xp||0)+gainedXp;const baseCooldown=Number(settings.timers.car_theft_seconds||180)*1000;const cooldown=Number(row.vip_until||0)>now?Math.round(baseCooldown*8/9):baseCooldown;const jailMultiplier=settings.difficulty==='hard'?1.25:settings.difficulty==='easy'?0.8:1;const jailSeconds=Math.round(item.jail*jailMultiplier*(1.25-chance/100));const patch={cash:Number(row.cash||0)+reward,xp:newXp,level:Math.max(Number(row.level||1),Math.floor(newXp/1000)+1),respect:Number(row.respect||0)+(success?Math.max(1,Math.floor(gainedXp/3)):0),wanted:Math.min(100,Number(row.wanted||0)+item.wanted*(success?1:2)),jail_until:caught?now+jailSeconds*1000:Number(row.jail_until||0),next_car_theft_at:now+cooldown,last_active:new Date().toISOString()};const {data:updated,error}=await supabase.from('players').update(patch).eq('username',req.username).select('*').single();if(error)throw error;await writeAudit(req.username,'system_car_theft',req.username,{theft:item.key,success,caught,reward,gainedXp,chance});const result=success?'Krádež sa podarila! Auto si speňažil za '+reward.toLocaleString('sk-SK')+' € a získal si '+gainedXp+' XP.':caught?'Polícia ťa chytila pri krádeži auta. Dostal si trest '+jailSeconds+' sekúnd.':'Krádež sa nepodarila, ale unikol si polícii.';res.json({player:publicPlayer(updated),success,caught,chance,reward,gainedXp,result});}catch(error){console.error('Vykonanie krádeže auta:',error.message);res.status(500).json({error:'Krádež auta sa nepodarilo vykonať.'});}
+});
+
 const WEAPON_SHOP = [
   { level: 2, name: 'Vystužený boxer', price: 1200, power: 2, description: 'Základná ochrana v pouličných konfliktoch.' },
   { level: 3, name: 'Teleskopický obušok', price: 3500, power: 3, description: 'Spoľahlivá výbava pre mestské akcie.' },
@@ -1051,33 +1067,7 @@ app.post('/api/player/action', auth, async (req, res) => {
       return res.json({ player: publicPlayer(updatedActor), success, chance: Math.round(chance),
         result: success ? 'Útok sa podaril! ' + (doubleAttack ? 'Dvojitý zásah: súper stratil ' + damage + ' % zdravia. ' : 'Súper stratil ' + damage + ' % zdravia. ') + 'Získal si odmenu za útok.' : 'Útok sa nepodaril. Stratil si zdravie a náboje.' });
     }
-    if (action === 'steal_car') {
-      const now=Date.now();
-      if(Number(actor.jail_until||0)>now||Number(target.jail_until||0)>now)return res.status(400).json({error:'Z väzenia nemôžeš kradnúť auto ani byť okradnutý.'});
-      if(Number(actor.protection_until||0)>now||Number(target.protection_until||0)>now)return res.status(400).json({error:'Aktívna ochrana bráni krádeži auta.'});
-      if(Number(actor.next_car_theft_at||0)>now)return res.status(429).json({error:'Na ďalšiu krádež auta ešte čakáš.'});
-      const {data:cars,error:carsError}=await supabase.from('player_cars').select('id,car_key').eq('username',target.username).order('purchased_at',{ascending:true}).limit(1);
-      if(carsError)throw carsError;
-      if(!cars?.length)return res.status(400).json({error:'Tento hráč nemá auto, ktoré by sa dalo ukradnúť.'});
-      const settings=await getGameSettings();
-      const baseCooldown=Number(settings.timers.car_theft_seconds||180)*1000;
-      const cooldown=Number(actor.vip_until||0)>now?Math.round(baseCooldown*8/9):baseCooldown;
-      const difficultyBonus=settings.difficulty==='easy'?15:settings.difficulty==='hard'?-15:0;
-      const chance=Math.max(5,Math.min(85,25+(actorRank-targetRank)*3+Number(actor.weapon_power||1)*4+difficultyBonus));
-      const success=Math.random()*100<chance;
-      const caught=!success&&Math.random()<0.6;
-      if(success){
-        const {error:transferError}=await supabase.from('player_cars').update({username:actor.username,is_active:false}).eq('id',cars[0].id).eq('username',target.username);
-        if(transferError)throw transferError;
-      }
-      const patch={next_car_theft_at:now+cooldown};
-      if(caught)patch.jail_until=now+(settings.difficulty==='hard'?450000:settings.difficulty==='easy'?240000:300000);
-      const {error:updateError}=await supabase.from('players').update(patch).eq('username',actor.username);
-      if(updateError)throw updateError;
-      await writeAudit(actor.username,'player_car_theft',target.username,{success,caught,car_key:cars[0].car_key,chance:Math.round(chance)});
-      const updatedActor=await loadPlayer(actor.username);
-      return res.json({player:publicPlayer(updatedActor),success,result:success?'Podarilo sa ti ukradnúť auto hráčovi '+target.username+'. Auto je teraz v tvojej garáži.':caught?'Krádež auta sa nepodarila. Polícia ťa chytila na 5 minút.':'Krádež auta sa nepodarila, ale unikol si polícii.'});
-    }
+    if (action === 'steal_car') return res.status(400).json({ error: 'Krádeže áut sa vykonávajú cez systémovú ponuku.' });
     if (action === 'steal_cash') {
       const now = Date.now();
       if (Number(actor.jail_until || 0) > now || Number(target.jail_until || 0) > now) return res.status(400).json({ error:'Hráč vo väzení nemôže kradnúť ani byť okradnutý.' });
