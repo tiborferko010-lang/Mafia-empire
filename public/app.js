@@ -66,7 +66,7 @@ function render(p) {
   if ($("logout")) $("logout").hidden = false;
 
   $("welcomeName").innerHTML =
-    'DON, <em>' + esc(p.username.toUpperCase()) + '</em>';
+    'DON, <em>' + esc(p.username.toUpperCase()) + '</em>' + (p.role && p.role !== 'player' ? ' <span class="role-tag role-' + esc(p.role) + '">' + esc(({owner:'MAJITEĽ',admin:'ADMIN',moderator:'MODERÁTOR',team:'TÍM'})[p.role] || 'HRÁČ') + '</span>' : '');
 
   setText("cash", money(p.cash));
   setText("bank", money(p.bank));
