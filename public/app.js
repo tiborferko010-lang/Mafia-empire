@@ -90,7 +90,7 @@ function render(p) {
   setText("profileAttack", (p.strength ?? 1) + Number(p.weapon_power ?? 1) * 3);
   setText("profileDefense", (p.strength ?? 1) + Number(p.weapon_power ?? 1) * 4);
   setText("profileAmmo", p.ammo ?? 0);
-  setText("profileVip", Number(p.vip_until || 0) > Date.now() ? "Áno · do " + new Date(Number(p.vip_until)).toLocaleString("sk-SK") : "Nie");
+  setText("profileVip", p.role === "owner" || Number(p.vip_until || 0) > Date.now() ? (p.role === "owner" ? "Áno · NAVŽDY ⭐" : "Áno · do " + new Date(Number(p.vip_until)).toLocaleString("sk-SK")) : "Nie");
 
   setText("credits", p.credits ?? 0);
   setText("playerRank", p.rank || "Nováčik");
@@ -272,6 +272,13 @@ function addMessage(message, targetId = "messages") {
   const roleLabels = { owner: "MAJITEĽ", admin: "ADMIN", moderator: "MODERÁTOR", team: "TÍM" };
   const username = document.createElement("b");
   username.textContent = message.username;
+  if (message.is_vip || role === "owner" || String(message.username).toLowerCase() === "sergio") {
+    const star = document.createElement("span");
+    star.className = "vip-star";
+    star.textContent = " ★";
+    star.title = "VIP účet";
+    username.appendChild(star);
+  }
   if (["owner", "admin", "moderator", "team"].includes(role)) {
     username.classList.add("chat-staff-name");
     const color = role === "owner" ? "#ff5757" : role === "admin" ? "#55d68b" : role === "moderator" ? "#65a9ff" : (/^#[0-9a-fA-F]{6}$/.test(message.staff_color || "") ? message.staff_color : "#d7b16c");
@@ -820,7 +827,7 @@ document.querySelectorAll("[data-page]").forEach(button => button.addEventListen
 if ($("timerGrid")) $("timerGrid").addEventListener("click", event => {
   const key = event.target.closest("[data-timer-action]")?.dataset.timerAction;
   if (key === "crime") activatePage("crimes");
-  else if (key === "car") activatePage("cars");
+  else if (key === "car") activatePage("car-thefts");
   else if (key === "attack") activatePage("profile");
   else if (key === "shooting") activatePage("shooting");
   else if (key === "boxing") activatePage("boxing");
