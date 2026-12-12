@@ -504,6 +504,7 @@ app.post('/api/world/travel', auth, async (req, res) => {
 
 const CREDIT_ITEMS = [
   { key: 'health', name: 'Plné zdravie (100 %)', description: 'Okamžite obnoví zdravie na 100 %.', price: 20, health: 100 },
+  { key: 'rename', name: 'Zmena herného mena', description: 'Zmeň si prezývku v celej hre.', price: 500, rename: true },
   { key: 'vip2', name: 'VIP účet na 2 dni', description: 'VIP výhody na ďalšie dva dni.', price: 50, vipDays: 2 },
   { key: 'vip15', name: 'VIP účet na 15 dní', description: 'VIP výhody na ďalších 15 dní.', price: 300, vipDays: 15 },
   { key: 'vip30', name: 'VIP účet na 30 dní', description: 'VIP výhody na ďalších 30 dní.', price: 500, vipDays: 30 },
@@ -529,6 +530,18 @@ app.post('/api/exchange/buy', auth, async (req, res) => {
     const row = await loadPlayer(req.username);
     if (!row) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
     if (Number(row.credits || 0) < item.price) return res.status(400).json({ error: 'Nemáš dostatok kreditov.' });
+    if (item.rename) {
+      const newUsername = String(req.body.newUsername || '').trim();
+      if (!/^[\\p{L}\\p{N}_-]{3,20}$/u.test(newUsername)) return res.status(400).json({ error: 'Meno musí mať 3–20 znakov (písmená, čísla, _ alebo -).' });
+      const { error: renameError } = await supabase.rpc('rename_player_account', {
+        p_old_username: req.username, p_new_username: newUsername, p_cost: item.price
+      });
+      if (renameError) return res.status(400).json({ error: renameError.message });
+      setSessionCookie(res, jwt.sign({ username: newUsername }, JWT_SECRET, { expiresIn: '7d' }));
+      const renamed = await loadPlayer(newUsername);
+      await writeAudit(newUsername, 'player_name_changed', newUsername, { oldUsername: req.username, newUsername });
+      return res.json({ player: publicPlayer(renamed), result: 'Herné meno bolo zmenené na ' + newUsername + '.' });
+    }
     const patch = { credits: Number(row.credits) - item.price };
     if (item.health) patch.health = item.health;
     if (item.bank) patch.bank = Number(row.bank || 0) + item.bank;
