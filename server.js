@@ -783,10 +783,11 @@ app.post('/api/player/action', auth, async (req, res) => {
 app.get('/api/leaderboard', async (_req, res) => {
   try {
     const { data, error } = await supabase.from('players')
-      .select('username, level, xp, respect').order('xp', { ascending: false }).limit(20);
+      .select('username, role, level, xp, respect').order('xp', { ascending: false }).limit(20);
     if (error) throw error;
     res.json({ players: (data || []).map(p => ({
       username: p.username,
+      role: p.role || 'player',
       level: Math.max(1, Number(p.level || 1), Math.floor(Number(p.xp || 0) / 100) + 1),
       xp: Number(p.xp || 0),
       respect: Number(p.respect || 0)
