@@ -11,7 +11,7 @@ const money = n =>
 
 async function api(url, body) {
   const response = await fetch(url, {
-    method: body !== undefined ? "POST" : "GET",
+    method: url === "/api/owner/player" ? "PATCH" : (body !== undefined ? "POST" : "GET"),
     headers: body !== undefined
       ? { "Content-Type": "application/json" }
       : {},
@@ -100,6 +100,7 @@ function render(p) {
   }
 
   loadBoard();
+  if (p.role === "owner" || p.is_owner === true) loadOwnerPlayers();
 }
 
 document.querySelectorAll(".tab").forEach(button => {
@@ -298,3 +299,53 @@ api("/api/me")
   .catch(() => {
     // Hráč nie je prihlásený.
   });
+
+
+let ownerPlayers = [];
+async function loadOwnerPlayers() {
+  const panel = $("ownerPanel");
+  if (!panel || !player || player.role !== "owner") return;
+  try {
+    const data = await api("/api/owner/players");
+    ownerPlayers = data.players || [];
+    const select = $("ownerPlayer");
+    const previous = select.value;
+    select.innerHTML = '<option value="">Vyber hráča</option>' + ownerPlayers.map(p =>
+      '<option value="' + esc(p.username) + '">' + esc(p.username) + (p.role === "owner" ? " (MAJITEĽ)" : "") + '</option>'
+    ).join("");
+    if (ownerPlayers.some(p => p.username === previous)) select.value = previous;
+    fillOwnerFields();
+  } catch (error) {
+    $("ownerNotice").textContent = error.message;
+  }
+}
+function fillOwnerFields() {
+  const p = ownerPlayers.find(item => item.username === $("ownerPlayer").value);
+  if (!p) return;
+  $("ownerCash").value = p.cash ?? 0;
+  $("ownerBank").value = p.bank ?? 0;
+  $("ownerCredits").value = p.credits ?? 0;
+  $("ownerLevel").value = p.level ?? 1;
+  $("ownerXp").value = p.xp ?? 0;
+  $("ownerWanted").value = p.wanted ?? 0;
+}
+if ($("ownerPlayer")) $("ownerPlayer").onchange = fillOwnerFields;
+if ($("ownerRefresh")) $("ownerRefresh").onclick = loadOwnerPlayers;
+if ($("ownerSave")) $("ownerSave").onclick = async () => {
+  const username = $("ownerPlayer").value;
+  if (!username) { $("ownerNotice").textContent = "Najprv vyber hráča."; return; }
+  const body = { username };
+  for (const [field,id] of [["cash","ownerCash"],["bank","ownerBank"],["credits","ownerCredits"],["level","ownerLevel"],["xp","ownerXp"],["wanted","ownerWanted"]]) {
+    const value = Number($(id).value);
+    if (!Number.isSafeInteger(value) || value < 0) { $("ownerNotice").textContent = "Skontroluj zadané hodnoty."; return; }
+    body[field] = value;
+  }
+  try {
+    await api("/api/owner/player", body);
+    $("ownerNotice").textContent = "Zmeny boli uložené.";
+    toast("Hráč bol upravený.");
+    await loadOwnerPlayers();
+    $("ownerPlayer").value = username;
+    fillOwnerFields();
+  } catch (error) { $("ownerNotice").textContent = error.message; }
+};
