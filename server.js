@@ -896,7 +896,7 @@ app.patch('/api/owner/player', auth, ownerOnly, async (req, res) => {
     }
     if (!username || !Object.keys(patch).length) return res.status(400).json({ error: 'Vyber hráča a aspoň jednu hodnotu.' });
     const { data, error } = await supabase.from('players').update(patch).eq('username', username)
-      .select('username, role, cash, bank, credits, level, xp, wanted, jail_until, country, health, ammo, strength, weapon_power, respect, vip_until, miracle_stones, protection_until, bank_actions').maybeSingle();
+      .select('username, role, cash, bank, credits, level, xp, wanted, jail_until, country, health, ammo, strength, weapon_power, respect, vip_until, miracle_stones, protection_until, bank_actions, bank_actions_bonus').maybeSingle();
     if (error) throw error;
     if (!data) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
     await writeAudit(req.username, 'player_update', username, patch);
