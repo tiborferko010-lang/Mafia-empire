@@ -76,9 +76,9 @@ function render(p) {
   setText("level", p.level ?? 1);
   setText("levelCard", p.level ?? 1);
   setText("xp", (p.xp ?? 0) + " XP");
+  setText("respect", p.respect ?? 0);
   setText("wanted", (p.wanted ?? 0) + "%");
   setText("profileWanted", (p.wanted ?? 0) + " %");
-  setText("energy", Math.round(100 * Number(p.energy ?? 0) / Math.max(1, Number(p.max_energy ?? 100))) + "%");
 
   setText("credits", p.credits ?? 0);
   setText("playerRank", p.rank || "Nováčik");
