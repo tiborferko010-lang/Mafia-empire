@@ -557,7 +557,7 @@ app.post('/api/group-robbery/join', auth, async (req,res)=>{
     const {data:existing,error:existingError}=await supabase.from('group_robbery_rooms').select('id,participants,status').eq('status','waiting').contains('participants',[req.username]).maybeSingle();
     if(existingError)throw existingError;
     if(existing)return res.json({room:existing,result:'Už čakáš v skupine. Počet členov: '+existing.participants.length+'/'+settings.group_robbery.min_players+'.'});
-    const {data:room,error}=await supabase.rpc('join_group_robbery',{p_username:req.username,p_country:row.country||'Slovensko'});
+    const {data:room,error}=await supabase.rpc('join_group_robbery',{p_username:req.username,p_country:row.country||'Slovensko',p_min_players:Number(settings.group_robbery.min_players||3)});
     if(error)throw error;
     const {error:countError}=await supabase.from('players').update({group_robbery_count:used+1,group_robbery_day:today}).eq('username',req.username);
     if(countError)throw countError;
