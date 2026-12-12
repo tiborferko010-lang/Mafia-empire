@@ -122,3 +122,8 @@ button:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.5)}
 .danger-btn:hover{background:#70211e}
 .role-text-player{color:var(--text)}
 @media(max-width:650px){.player-actions>*{width:100%}.player-modal{padding:14px}}
+
+.player-search{display:flex;gap:10px;align-items:center;margin:14px 0}
+.player-search input{flex:1;margin:0}
+#playerSearchResults:empty{display:none}
+@media(max-width:600px){.player-search{flex-direction:column;align-items:stretch}.player-search>*{width:100%}}
