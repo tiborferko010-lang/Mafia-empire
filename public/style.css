@@ -230,3 +230,7 @@ button:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.5)}
 .mini-chat form input{margin:0;min-width:0;flex:1;padding:11px}
 .mini-chat .send{flex:0 0 42px}
 @media(max-width:600px){.quick-actions{align-items:stretch}.quick-actions>div,.quick-actions button{width:100%;flex-basis:100%}.mini-chat{padding:12px}.mini-chat .messages{height:170px}}
+
+/* Timer cards act as shortcuts to their matching game action. */
+.timer-row{cursor:pointer;transition:border-color .15s,background .15s}.timer-row:hover{border-color:#9b7041;background:#211813}
+#carTheftSearchResults .leader-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;border-bottom:1px solid var(--line)}#carTheftSearchResults .leader-row b{flex:1}
