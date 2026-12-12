@@ -425,7 +425,7 @@ app.get('/api/timers', auth, async (req, res) => {
       { key:'boxing', icon:'🥊', name:'Boxerský klub', readyAt:Number(row.next_boxing_at || 0) },
       { key:'mission', icon:'📋', name:'Misie', readyAt:Number(row.next_mission_at || 0) },
       { key:'pharaoh', icon:'𓂀', name:'Faraón', readyAt:pharaohReadyAt }
-    ].map(t => ({ ...t, remaining:Math.max(0, Math.ceil((t.readyAt-now)/1000)), ready:t.readyAt <= now }));
+    ].filter(t => t.key !== 'jail' || t.readyAt > now).map(t => ({ ...t, remaining:Math.max(0, Math.ceil((t.readyAt-now)/1000)), ready:t.readyAt <= now }));
     res.json({ timers, serverNow:now, jailUntil:Number(row.jail_until || 0) });
   } catch (error) {
     console.error('Čakacie doby:', error.message);
@@ -623,7 +623,7 @@ app.post('/api/racing/finish',auth,async(req,res)=>{
 });
 
 app.post('/api/player-robbery/commit',auth,async(req,res)=>{
- try{const [actor,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);if(!actor)return res.status(404).json({error:'Hráč sa nenašiel.'});const cfg=settings.player_robbery,now=Date.now();if(!cfg.enabled)return res.status(403).json({error:'Okrádanie hráčov je momentálne vypnuté.'});if(Number(actor.jail_until||0)>now)return res.status(400).json({error:'Vo väzení nemôžeš nikoho okradnúť.'});if(Number(actor.next_player_robbery_at||0)>now)return res.status(429).json({error:'Na ďalšiu lúpež hráča ešte čakáš.'});
+ try{const [actor,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);if(!actor)return res.status(404).json({error:'Hráč sa nenašiel.'});const cfg=settings.player_robbery,now=Date.now();if(!countryFeatureEnabled(settings,actor.country||'Slovensko','player_robbery'))return res.status(403).json({error:'Lúpeže hráčov sú v tejto krajine vypnuté.'});if(!cfg.enabled)return res.status(403).json({error:'Okrádanie hráčov je momentálne vypnuté.'});if(Number(actor.jail_until||0)>now)return res.status(400).json({error:'Vo väzení nemôžeš nikoho okradnúť.'});if(Number(actor.next_player_robbery_at||0)>now)return res.status(429).json({error:'Na ďalšiu lúpež hráča ešte čakáš.'});
   const {data:candidates,error}=await supabase.from('players').select('username,cash,role,country,jail_until,protection_until,last_active,level,xp').neq('username',req.username).neq('role','owner').eq('country',actor.country||'Slovensko').gt('cash',0).limit(200);if(error)throw error;
   const eligible=(candidates||[]).filter(p=>Number(p.jail_until||0)<=now&&Number(p.protection_until||0)<=now&&(!p.last_active||Date.now()-new Date(p.last_active).getTime()<30*86400000));if(!eligible.length)return res.status(400).json({error:'V meste momentálne nie je vhodný cieľ na lúpež.'});
   const target=eligible[Math.floor(Math.random()*eligible.length)],chance=Math.max(5,Math.min(95,Number(cfg.success_chance||42)+Math.max(-10,Math.min(10,Number(actor.level||1)-Number(target.level||1))))),success=Math.random()*100<chance,caught=!success;
@@ -637,7 +637,7 @@ app.post('/api/player-robbery/commit',auth,async(req,res)=>{
  }catch(e){console.error('Náhodná lúpež hráča:',e.message);res.status(500).json({error:'Lúpež sa nepodarila vykonať.'});}
 });
 app.post('/api/player-car-theft/commit',auth,async(req,res)=>{
- try{const [actor,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);if(!actor)return res.status(404).json({error:'Hráč sa nenašiel.'});const cfg=settings.player_car_theft,now=Date.now();if(!cfg.enabled)return res.status(403).json({error:'Krádeže áut hráčom sú vypnuté.'});if(Number(actor.jail_until||0)>now)return res.status(400).json({error:'Vo väzení nemôžeš kradnúť autá.'});if(Number(actor.next_player_car_theft_at||0)>now)return res.status(429).json({error:'Na ďalšiu krádež auta ešte čakáš.'});
+ try{const [actor,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);if(!actor)return res.status(404).json({error:'Hráč sa nenašiel.'});const cfg=settings.player_car_theft,now=Date.now();if(!countryFeatureEnabled(settings,actor.country||'Slovensko','car_thefts'))return res.status(403).json({error:'Krádeže áut sú v tejto krajine vypnuté.'});if(!cfg.enabled)return res.status(403).json({error:'Krádeže áut hráčom sú vypnuté.'});if(Number(actor.jail_until||0)>now)return res.status(400).json({error:'Vo väzení nemôžeš kradnúť autá.'});if(Number(actor.next_player_car_theft_at||0)>now)return res.status(429).json({error:'Na ďalšiu krádež auta ešte čakáš.'});
   const [players,owned]=await Promise.all([supabase.from('players').select('username,role,country,jail_until,protection_until,last_active,level').neq('username',req.username).neq('role','owner').eq('country',actor.country||'Slovensko').limit(200),supabase.from('player_cars').select('car_key').eq('username',req.username)]);if(players.error||owned.error)throw players.error||owned.error;const myCars=new Set((owned.data||[]).map(c=>c.car_key));
   const candidates=(players.data||[]).filter(p=>Number(p.jail_until||0)<=now&&Number(p.protection_until||0)<=now&&(!p.last_active||Date.now()-new Date(p.last_active).getTime()<30*86400000));if(!candidates.length)return res.status(400).json({error:'V okolí nie je vhodný cieľ.'});
   const shuffled=candidates.sort(()=>Math.random()-.5);let target=null,car=null;for(const p of shuffled){const q=await supabase.from('player_cars').select('id,car_key').eq('username',p.username).eq('is_active',true).limit(10);if(q.error)throw q.error;const eligible=(q.data||[]).filter(c=>!myCars.has(c.car_key));if(eligible.length){target=p;car=eligible[Math.floor(Math.random()*eligible.length)];break;}}
@@ -724,7 +724,7 @@ app.post('/api/group-robbery/join', auth, async (req,res)=>{
     const row=await loadPlayer(req.username);if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});
     const now=Date.now(),today=new Date().toISOString().slice(0,10);
     if(Number(row.jail_until||0)>now)return res.status(400).json({error:'Z väzenia sa skupinovej lúpeže zúčastniť nemôžeš.'});
-    const settings=await getGameSettings(),limit=Number(settings.group_robbery.daily_limit||7);
+    const settings=await getGameSettings();if(!countryFeatureEnabled(settings,row.country||'Slovensko','group_robbery'))return res.status(403).json({error:'Skupinové lúpeže sú v tejto krajine vypnuté.'});const limit=Number(settings.group_robbery.daily_limit||7);
     const used=String(row.group_robbery_day||today)===today?Number(row.group_robbery_count||0):0;
     if(used>=limit)return res.status(429).json({error:'Dnešných '+limit+' skupinových lúpeží už máš vyčerpaných.'});
     const {data:existing,error:existingError}=await supabase.from('group_robbery_rooms').select('id,participants,status').eq('status','waiting').contains('participants',[req.username]).maybeSingle();
