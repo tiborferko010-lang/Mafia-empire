@@ -863,7 +863,7 @@ app.get('/api/players/search', auth, async (req, res) => {
     const query = String(req.query.q || '').trim().slice(0, 20);
     if (query.length < 2) return res.json({ players: [] });
     const { data, error } = await supabase.from('players')
-      .select('username, role, level, xp')
+      .select('username, role, level, xp, vip_until')
       .ilike('username', '%' + query + '%')
       .order('xp', { ascending: false }).limit(20);
     if (error) throw error;
@@ -877,14 +877,15 @@ app.get('/api/players/search', auth, async (req, res) => {
 app.get('/api/leaderboard', async (_req, res) => {
   try {
     const { data, error } = await supabase.from('players')
-      .select('username, role, level, xp, respect').order('xp', { ascending: false }).limit(20);
+      .select('username, role, level, xp, respect, vip_until').order('xp', { ascending: false }).limit(20);
     if (error) throw error;
     res.json({ players: (data || []).map(p => ({
       username: p.username,
       role: p.role || 'player',
       level: Math.max(1, Number(p.level || 1), Math.floor(Number(p.xp || 0) / 100) + 1),
       xp: Number(p.xp || 0),
-      respect: Number(p.respect || 0)
+      respect: Number(p.respect || 0),
+      is_vip: Number(p.vip_until || 0) > Date.now()
     })) });
   } catch (error) {
     console.error('Rebríček:', error.message);
@@ -1131,6 +1132,7 @@ app.post('/api/owner/gift', auth, ownerOnly, async (req, res) => {
       const column = key === 'vip_days' ? 'vip_until' : key;
       patch[column] = key === 'vip_days' ? Math.max(Date.now(), Number(target.vip_until || 0)) + value * 86400000 : Number(target[column] || 0) + value;
     }
+    if (patch.xp) patch.level = Math.max(Number(target.level || 1), Math.floor((Number(target.xp || 0) + Number(req.body.xp || 0)) / 100) + 1);
     if (!Object.keys(patch).length) return res.status(400).json({ error: 'Zadaj aspoň jeden dar.' });
     const { error } = await supabase.from('players').update(patch).eq('username', username);
     if (error) throw error;
