@@ -101,7 +101,10 @@ function render(p) {
   const ownerPanel = $("ownerPanel");
 
   if (ownerPanel) {
-    ownerPanel.hidden = !(p.role === "owner" || p.is_owner === true);
+    const isOwner = p.role === "owner" || p.is_owner === true;
+    ownerPanel.hidden = !isOwner;
+    const ownerNav = $("ownerNav");
+    if (ownerNav) ownerNav.hidden = !isOwner;
   }
 
   loadBoard();
@@ -586,3 +589,5 @@ if($("exchangeGrid")) $("exchangeGrid").addEventListener("click",async event=>{
   try{const data=await api("/api/exchange/buy",{item});render(data.player);toast(data.result);loadExchange();}
   catch(e){toast(e.message);}
 });
+
+api("/api/overview").then(data => { setText("online", data.onlinePlayers ?? "LIVE"); setText("onlineCount", data.onlinePlayers ?? "LIVE"); }).catch(()=>{});
