@@ -560,7 +560,7 @@ async function openPlayerProfile(username) {
       ["VIP",p.vip?"Áno":"Nie"]
     ].map(([k,v])=>'<div class="profile-meta"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>').join("");
     const blocked = p.role === "owner" || p.username.toLowerCase() === player.username.toLowerCase();
-    ["playerAttack","playerGiveCash","playerGiveRespect","playerRemoveRespect","playerStealCash"].forEach(id=>$(id).disabled=blocked);
+    ["playerAttack","playerGiveCash","playerGiveRespect","playerRemoveRespect","playerStealCash","playerStealCar"].forEach(id=>$(id).disabled=blocked);
     if (blocked) $("playerActionNotice").textContent = "Tento profil je len na zobrazenie.";
   } catch(e) { $("modalPlayerDetails").textContent = e.message; }
 }
@@ -591,6 +591,7 @@ if ($("playerGiveCash")) $("playerGiveCash").onclick=()=>runPlayerAction("cash")
 if ($("playerGiveRespect")) $("playerGiveRespect").onclick=()=>runPlayerAction("respect");
 if ($("playerRemoveRespect")) $("playerRemoveRespect").onclick=()=>runPlayerAction("remove_respect");
 if ($("playerStealCash")) $("playerStealCash").onclick=()=>runPlayerAction("steal_cash");
+if ($("playerStealCar")) $("playerStealCar").onclick=()=>runPlayerAction("steal_car");
 
 async function loadProfile() {
   if (!player) return;
