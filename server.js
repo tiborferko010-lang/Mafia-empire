@@ -132,7 +132,9 @@ const DEFAULT_GAME_SETTINGS = {
   vip: { bank_actions: 25, stock_fee: 0.015, construction_speed: 1.15, construction_discount: 0.10, junkyard_hours: 18, garage_slots: 3 },
   garage: { cars: [{model:'compact',name:'Mestský kompakt',price:18000,speed:5},{model:'sedan',name:'Rodinný sedan',price:32000,speed:6},{model:'sport',name:'Športové kupé',price:85000,speed:8},{model:'supercar',name:'Superšport',price:180000,speed:10}], repair_per_percent:120, sale_percent:65, max_cars:5 },
   racing: { reward_min:500, reward_max:2500, xp_min:8, xp_max:22, track_length:1000, minimum_seconds:12 },
-  pharaoh: { enabled:true, stone_cost:100, success_chance:65, credits_min:50, credits_max:150, cash_min:5000, cash_max:25000, cooldown_days:7 }
+  pharaoh: { enabled:true, stone_cost:100, success_chance:65, credits_min:50, credits_max:150, cash_min:5000, cash_max:25000, cooldown_days:7 },
+  mystery_package: { enabled:true, cooldown_hours:6, cash_min:10000, cash_max:3000000, credits_min:1, credits_max:20, ammo_min:20, ammo_max:60 },
+  balance: { minimum_success_chance:15, maximum_success_chance:90, pity_after_failures:3 }
 };
 async function getGameSettings() {
   const { data, error } = await supabase.from('config').select('settings').eq('id', 1).maybeSingle();
@@ -143,7 +145,7 @@ async function getGameSettings() {
     exchange_prices: { ...DEFAULT_GAME_SETTINGS.exchange_prices, ...(stored.exchange_prices || {}) },
     rewards: { ...DEFAULT_GAME_SETTINGS.rewards, ...(stored.rewards || {}) },
     difficulty: ['easy','medium','hard'].includes(stored.difficulty) ? stored.difficulty : DEFAULT_GAME_SETTINGS.difficulty,
-    crime_catalog: (Array.isArray(stored.crime_catalog) ? stored.crime_catalog : DEFAULT_GAME_SETTINGS.crime_catalog).map(c => ({ ...c, baseChance: Math.max(15, Number(c.baseChance ?? 15)) })),
+    crime_catalog: (Array.isArray(stored.crime_catalog) ? stored.crime_catalog : DEFAULT_GAME_SETTINGS.crime_catalog).map(c => ({ ...c, baseChance: Math.max(0, Number(c.baseChance ?? 15)) })),
     
     shooting: { ...DEFAULT_GAME_SETTINGS.shooting, ...(stored.shooting || {}) },
     combat: { ...DEFAULT_GAME_SETTINGS.combat, ...(stored.combat || {}) },
@@ -153,6 +155,8 @@ async function getGameSettings() {
     garage: { ...DEFAULT_GAME_SETTINGS.garage, ...(stored.garage || {}) },
     racing: { ...DEFAULT_GAME_SETTINGS.racing, ...(stored.racing || {}) },
     pharaoh: { ...DEFAULT_GAME_SETTINGS.pharaoh, ...(stored.pharaoh || {}) },
+    mystery_package: { ...DEFAULT_GAME_SETTINGS.mystery_package, ...(stored.mystery_package || {}) },
+    balance: { ...DEFAULT_GAME_SETTINGS.balance, ...(stored.balance || {}) },
     countries: Array.isArray(stored.countries) ? stored.countries : DEFAULT_COUNTRIES,
     player_robbery: { ...DEFAULT_GAME_SETTINGS.player_robbery, ...(stored.player_robbery || {}) },
     player_car_theft: { ...DEFAULT_GAME_SETTINGS.player_car_theft, ...(stored.player_car_theft || {}) },
@@ -521,10 +525,10 @@ app.post('/api/crimes/commit', auth, async (req, res) => {
     if (Number(row.level || 1) < Number(crime.level || 1)) return res.status(400).json({ error: 'Na tento zločin potrebuješ úroveň ' + crime.level + '.' });
 
     const difficultyBonus = settings.difficulty === 'easy' ? 15 : settings.difficulty === 'hard' ? -15 : 0;
-    const successChance = Math.max(15, Math.min(90, Number(crime.baseChance || 0) + Math.max(0, Math.floor((Number(row.level || 1) - 1) / 3)) + Math.min(10, Number(row.weapon_power || 1) - 1) + difficultyBonus));
-    const { data: recentCrimeAttempts, error: recentCrimeError } = await supabase.from('game_audit_logs').select('details').eq('actor_username', req.username).eq('action', 'crime_committed').order('created_at', { ascending: false }).limit(3);
+    const successChance = Math.max(Number(settings.balance.minimum_success_chance||15), Math.min(Number(settings.balance.maximum_success_chance||90), Number(crime.baseChance || 0) + Math.max(0, Math.floor((Number(row.level || 1) - 1) / 3)) + Math.min(10, Number(row.weapon_power || 1) - 1) + difficultyBonus));
+    const { data: recentCrimeAttempts, error: recentCrimeError } = await supabase.from('game_audit_logs').select('details').eq('actor_username', req.username).eq('action', 'crime_committed').order('created_at', { ascending: false }).limit(Number(settings.balance.pity_after_failures||3));
     if (recentCrimeError) throw recentCrimeError;
-    const guaranteedCrimeSuccess = recentCrimeAttempts?.length === 3 && recentCrimeAttempts.every(entry => entry.details?.success === false);
+    const guaranteedCrimeSuccess = recentCrimeAttempts?.length === Number(settings.balance.pity_after_failures||3) && recentCrimeAttempts.every(entry => entry.details?.success === false);
     const success = guaranteedCrimeSuccess || Math.random() * 100 < successChance;
     const xpMin = Number(crime.xpMin || Math.max(3, Math.floor(Number(crime.level || 1) * 3)));
     const xpMax = Number(crime.xpMax || xpMin + 6);
@@ -575,7 +579,7 @@ app.get('/api/car-thefts',auth,async(req,res)=>{
 try{const row=await loadPlayer(req.username);if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});const settings=await getGameSettings();if(!countryFeatureEnabled(settings,row.country||'Slovensko','car_thefts'))return res.status(403).json({error:'Krádeže áut sú v tejto krajine vypnuté.'});const now=Date.now();const difficultyBonus=settings.difficulty==='easy'?15:settings.difficulty==='hard'?-15:0;const levelBonus=Math.max(0,Math.floor((Number(row.level||1)-1)/3));res.json({thefts:(settings.car_theft_catalog||CAR_THEFT_CATALOG).filter(item=>item.enabled!==false).map(item=>({...item,success_chance:Math.max(15,Math.min(90,item.baseChance+levelBonus+Math.min(10,Number(row.weapon_power||1)-1)+difficultyBonus)),unlocked:Number(row.level||1)>=item.level,in_jail:Number(row.jail_until||0)>now})),remaining:Math.max(0,Math.ceil((Number(row.next_car_theft_at||0)-now)/1000))});}catch(error){console.error('Krádeže áut:',error.message);res.status(500).json({error:'Krádeže áut sa nepodarilo načítať.'});}
 });
 app.post('/api/car-thefts/commit',auth,async(req,res)=>{
-try{const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);const item=(settings.car_theft_catalog||CAR_THEFT_CATALOG).find(entry=>entry.key===String(req.body.theft_key||'')&&entry.enabled!==false);if(!item)return res.status(400).json({error:'Táto krádež auta neexistuje alebo je vypnutá.'});if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});const now=Date.now();if(Number(row.jail_until||0)>now)return res.status(400).json({error:'Si vo väzení. Počkaj na koniec trestu.'});if(Number(row.next_car_theft_at||0)>now)return res.status(429).json({error:'Na ďalšiu krádež auta ešte čakáš.'});if(Number(row.level||1)<item.level)return res.status(400).json({error:'Na túto krádež potrebuješ úroveň '+item.level+'.'});const difficultyBonus=settings.difficulty==='easy'?15:settings.difficulty==='hard'?-15:0;const levelBonus=Math.max(0,Math.floor((Number(row.level||1)-1)/3));const chance=Math.max(5,Math.min(90,item.baseChance+levelBonus+Math.min(10,Number(row.weapon_power||1)-1)+difficultyBonus));const {data:recentCarAttempts,error:recentCarError}=await supabase.from('game_audit_logs').select('details').eq('actor_username',req.username).eq('action','system_car_theft').order('created_at',{ascending:false}).limit(3);if(recentCarError)throw recentCarError;const guaranteedCarSuccess=recentCarAttempts?.length===3&&recentCarAttempts.every(entry=>entry.details?.success===false);const success=guaranteedCarSuccess||Math.random()*100<chance;const caught=!success&&Math.random()<0.65;const reward=success?Math.floor(item.rewardMin+Math.random()*(item.rewardMax-item.rewardMin+1)):0;const xpMultiplier=settings.difficulty==='hard'?0.55:settings.difficulty==='easy'?1:0.75;const gainedXp=success?Math.max(1,Math.floor((item.xpMin+Math.random()*(item.xpMax-item.xpMin+1))*xpMultiplier)):0;const newXp=Number(row.xp||0)+gainedXp;const baseCooldown=Number(settings.timers.car_theft_seconds||180)*1000;const cooldown=Number(row.vip_until||0)>now?Math.round(baseCooldown*8/9):baseCooldown;const jailMultiplier=settings.difficulty==='hard'?1.25:settings.difficulty==='easy'?0.8:1;const jailSeconds=Math.round(item.jail*jailMultiplier*(1.25-chance/100));const patch={cash:Number(row.cash||0)+reward,xp:newXp,level:Math.max(Number(row.level||1),Math.floor(newXp/1000)+1),respect:Number(row.respect||0)+(success?Math.max(1,Math.floor(gainedXp/3)):0),wanted:Math.min(100,Number(row.wanted||0)+item.wanted*(success?1:2)),jail_until:caught?now+jailSeconds*1000:Number(row.jail_until||0),next_car_theft_at:now+cooldown,last_active:new Date().toISOString()};const {data:updated,error}=await supabase.from('players').update(patch).eq('username',req.username).select('*').single();if(error)throw error;await writeAudit(req.username,'system_car_theft',req.username,{theft:item.key,success,caught,reward,gainedXp,chance});const result=success?'Krádež sa podarila! Auto si speňažil za '+reward.toLocaleString('sk-SK')+' € a získal si '+gainedXp+' XP.':caught?'Polícia ťa chytila pri krádeži auta. Dostal si trest '+jailSeconds+' sekúnd.':'Krádež sa nepodarila, ale unikol si polícii.';res.json({player:publicPlayer(updated),success,caught,chance,reward,gainedXp,result});}catch(error){console.error('Vykonanie krádeže auta:',error.message);res.status(500).json({error:'Krádež auta sa nepodarilo vykonať.'});}
+try{const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);const item=(settings.car_theft_catalog||CAR_THEFT_CATALOG).find(entry=>entry.key===String(req.body.theft_key||'')&&entry.enabled!==false);if(!item)return res.status(400).json({error:'Táto krádež auta neexistuje alebo je vypnutá.'});if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});const now=Date.now();if(Number(row.jail_until||0)>now)return res.status(400).json({error:'Si vo väzení. Počkaj na koniec trestu.'});if(Number(row.next_car_theft_at||0)>now)return res.status(429).json({error:'Na ďalšiu krádež auta ešte čakáš.'});if(Number(row.level||1)<item.level)return res.status(400).json({error:'Na túto krádež potrebuješ úroveň '+item.level+'.'});const difficultyBonus=settings.difficulty==='easy'?15:settings.difficulty==='hard'?-15:0;const levelBonus=Math.max(0,Math.floor((Number(row.level||1)-1)/3));const chance=Math.max(Number(settings.balance.minimum_success_chance||15),Math.min(Number(settings.balance.maximum_success_chance||90),item.baseChance+levelBonus+Math.min(10,Number(row.weapon_power||1)-1)+difficultyBonus));const {data:recentCarAttempts,error:recentCarError}=await supabase.from('game_audit_logs').select('details').eq('actor_username',req.username).eq('action','system_car_theft').order('created_at',{ascending:false}).limit(Number(settings.balance.pity_after_failures||3));if(recentCarError)throw recentCarError;const guaranteedCarSuccess=recentCarAttempts?.length===Number(settings.balance.pity_after_failures||3)&&recentCarAttempts.every(entry=>entry.details?.success===false);const success=guaranteedCarSuccess||Math.random()*100<chance;const caught=!success&&Math.random()<0.65;const reward=success?Math.floor(item.rewardMin+Math.random()*(item.rewardMax-item.rewardMin+1)):0;const xpMultiplier=settings.difficulty==='hard'?0.55:settings.difficulty==='easy'?1:0.75;const gainedXp=success?Math.max(1,Math.floor((item.xpMin+Math.random()*(item.xpMax-item.xpMin+1))*xpMultiplier)):0;const newXp=Number(row.xp||0)+gainedXp;const baseCooldown=Number(settings.timers.car_theft_seconds||180)*1000;const cooldown=Number(row.vip_until||0)>now?Math.round(baseCooldown*8/9):baseCooldown;const jailMultiplier=settings.difficulty==='hard'?1.25:settings.difficulty==='easy'?0.8:1;const jailSeconds=Math.round(item.jail*jailMultiplier*(1.25-chance/100));const patch={cash:Number(row.cash||0)+reward,xp:newXp,level:Math.max(Number(row.level||1),Math.floor(newXp/1000)+1),respect:Number(row.respect||0)+(success?Math.max(1,Math.floor(gainedXp/3)):0),wanted:Math.min(100,Number(row.wanted||0)+item.wanted*(success?1:2)),jail_until:caught?now+jailSeconds*1000:Number(row.jail_until||0),next_car_theft_at:now+cooldown,last_active:new Date().toISOString()};const {data:updated,error}=await supabase.from('players').update(patch).eq('username',req.username).select('*').single();if(error)throw error;await writeAudit(req.username,'system_car_theft',req.username,{theft:item.key,success,caught,reward,gainedXp,chance});const result=success?'Krádež sa podarila! Auto si speňažil za '+reward.toLocaleString('sk-SK')+' € a získal si '+gainedXp+' XP.':caught?'Polícia ťa chytila pri krádeži auta. Dostal si trest '+jailSeconds+' sekúnd.':'Krádež sa nepodarila, ale unikol si polícii.';res.json({player:publicPlayer(updated),success,caught,chance,reward,gainedXp,result});}catch(error){console.error('Vykonanie krádeže auta:',error.message);res.status(500).json({error:'Krádež auta sa nepodarilo vykonať.'});}
 });
 
 
@@ -875,18 +879,18 @@ app.post('/api/boxing/fight', auth, async (req, res) => {
   } catch (error) { res.status(500).json({ error: error.message || 'Súboj sa nepodarilo dokončiť.' }); }
 });
 
-const MYSTERY_PACKAGE_COOLDOWN_MS = 6 * 60 * 60 * 1000;
+const mysteryPackageCooldownMs = settings => Math.max(1,Math.min(168,Number(settings.mystery_package.cooldown_hours||6)))*60*60*1000;
 
 app.get('/api/mystery-package', auth, async (req,res)=>{
   try{
     const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);
     if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});
     const country=row.country||'Slovensko';
-    if(!countryFeatureEnabled(settings,country,'mystery_packages'))return res.status(403).json({error:'Záhadné balíčky nie sú v tejto krajine dostupné.'});
+    if(settings.mystery_package.enabled===false||!countryFeatureEnabled(settings,country,'mystery_packages'))return res.status(403).json({error:'Záhadné balíčky nie sú v tejto krajine dostupné.'});
     const {data:last,error}=await supabase.from('game_audit_logs').select('created_at').eq('actor_username',req.username).eq('action','mystery_package_open').order('created_at',{ascending:false}).limit(1).maybeSingle();
     if(error)throw error;
-    const readyAt=last?new Date(last.created_at).getTime()+MYSTERY_PACKAGE_COOLDOWN_MS:0;
-    res.json({readyAt,remaining:Math.max(0,Math.ceil((readyAt-Date.now())/1000)),cooldownSeconds:MYSTERY_PACKAGE_COOLDOWN_MS/1000,country});
+    const readyAt=last?new Date(last.created_at).getTime()+mysteryPackageCooldownMs(settings):0;
+    res.json({readyAt,remaining:Math.max(0,Math.ceil((readyAt-Date.now())/1000)),cooldownSeconds:mysteryPackageCooldownMs(settings)/1000,country});
   }catch(error){console.error('Záhadný balíček:',error.message);res.status(500).json({error:'Záhadný balíček sa nepodarilo načítať.'});}
 });
 
@@ -895,17 +899,17 @@ app.post('/api/mystery-package/open', auth, async (req,res)=>{
     const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);
     if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});
     const now=Date.now(),country=row.country||'Slovensko';
-    if(!countryFeatureEnabled(settings,country,'mystery_packages'))return res.status(403).json({error:'Záhadné balíčky nie sú v tejto krajine dostupné.'});
+    if(settings.mystery_package.enabled===false||!countryFeatureEnabled(settings,country,'mystery_packages'))return res.status(403).json({error:'Záhadné balíčky nie sú v tejto krajine dostupné.'});
     if(Number(row.jail_until||0)>now)return res.status(400).json({error:'Vo väzení nemôžeš otvárať záhadné balíčky.'});
     const {data:last,error:lastError}=await supabase.from('game_audit_logs').select('created_at').eq('actor_username',req.username).eq('action','mystery_package_open').order('created_at',{ascending:false}).limit(1).maybeSingle();
     if(lastError)throw lastError;
-    const readyAt=last?new Date(last.created_at).getTime()+MYSTERY_PACKAGE_COOLDOWN_MS:0;
+    const readyAt=last?new Date(last.created_at).getTime()+mysteryPackageCooldownMs(settings):0;
     if(readyAt>now)return res.status(429).json({error:'Ďalší záhadný balíček môžeš otvoriť o '+Math.ceil((readyAt-now)/60000)+' minút.'});
     const kinds=['cash','credits','ammo'].sort(()=>Math.random()-.5).slice(0,1+Math.floor(Math.random()*3));
     const rewards={cash:0,credits:0,ammo:0};
-    if(kinds.includes('cash'))rewards.cash=10000+Math.floor(Math.random()*2990001);
-    if(kinds.includes('credits'))rewards.credits=1+Math.floor(Math.random()*20);
-    if(kinds.includes('ammo'))rewards.ammo=20+Math.floor(Math.random()*41);
+    if(kinds.includes('cash'))rewards.cash=Number(settings.mystery_package.cash_min)+Math.floor(Math.random()*(Number(settings.mystery_package.cash_max)-Number(settings.mystery_package.cash_min)+1));
+    if(kinds.includes('credits'))rewards.credits=Number(settings.mystery_package.credits_min)+Math.floor(Math.random()*(Number(settings.mystery_package.credits_max)-Number(settings.mystery_package.credits_min)+1));
+    if(kinds.includes('ammo'))rewards.ammo=Number(settings.mystery_package.ammo_min)+Math.floor(Math.random()*(Number(settings.mystery_package.ammo_max)-Number(settings.mystery_package.ammo_min)+1));
     const patch={cash:Number(row.cash||0)+rewards.cash,credits:Number(row.credits||0)+rewards.credits,ammo:Number(row.ammo||0)+rewards.ammo,last_active:new Date()};
     const {data,error}=await supabase.from('players').update(patch).eq('username',req.username).select('*').single();
     if(error)throw error;
@@ -914,7 +918,7 @@ app.post('/api/mystery-package/open', auth, async (req,res)=>{
     if(rewards.cash)labels.push(rewards.cash.toLocaleString('sk-SK')+' €');
     if(rewards.credits)labels.push(rewards.credits+' kreditov');
     if(rewards.ammo)labels.push(rewards.ammo+' nábojov');
-    res.json({player:publicPlayer(data),rewards,result:'V záhadnom balíčku si našiel: '+labels.join(' + ')+'.',readyAt:now+MYSTERY_PACKAGE_COOLDOWN_MS});
+    res.json({player:publicPlayer(data),rewards,result:'V záhadnom balíčku si našiel: '+labels.join(' + ')+'.',readyAt:now+mysteryPackageCooldownMs(settings)});
   }catch(error){console.error('Otvorenie záhadného balíčka:',error.message);res.status(400).json({error:error.message||'Balíček sa nepodarilo otvoriť.'});}
 });
 
@@ -1634,6 +1638,8 @@ app.patch('/api/owner/settings', auth, ownerOnly, async (req, res) => {
       });
       if(!next.countries.some(c=>c.name==='Slovensko'&&c.enabled))throw new Error('Slovensko musí zostať zapnuté.');
     }
+    if(input.mystery_package){next.mystery_package={...current.mystery_package};for(const key of ['cooldown_hours','cash_min','cash_max','credits_min','credits_max','ammo_min','ammo_max'])if(input.mystery_package[key]!==undefined)next.mystery_package[key]=numberField(input.mystery_package,key,key==='cooldown_hours'?1:0,key==='cooldown_hours'?168:key.startsWith('cash')?3000000:key.startsWith('credits')?20:200);if(input.mystery_package.enabled!==undefined)next.mystery_package.enabled=input.mystery_package.enabled===true;if(next.mystery_package.cash_max<next.mystery_package.cash_min||next.mystery_package.credits_max<next.mystery_package.credits_min||next.mystery_package.ammo_max<next.mystery_package.ammo_min)throw new Error('Skontroluj rozsahy odmien záhadného balíčka.');}
+    if(input.balance){next.balance={...current.balance};for(const key of ['minimum_success_chance','maximum_success_chance','pity_after_failures'])if(input.balance[key]!==undefined)next.balance[key]=numberField(input.balance,key,key==='pity_after_failures'?1:1,key==='pity_after_failures'?10:95);if(next.balance.minimum_success_chance>next.balance.maximum_success_chance)throw new Error('Minimálna šanca nesmie byť vyššia ako maximálna.');}
     if(input.pharaoh){next.pharaoh={...current.pharaoh};for(const key of ['stone_cost','success_chance','credits_min','credits_max','cash_min','cash_max','cooldown_days','fail_jail_seconds'])if(input.pharaoh[key]!==undefined)next.pharaoh[key]=numberField(input.pharaoh,key,0,key==='cash_max'?1000000000:1000000);if(input.pharaoh.enabled!==undefined)next.pharaoh.enabled=input.pharaoh.enabled===true;if(input.pharaoh.stone_cost!==undefined)next.exchange_prices.stone=next.pharaoh.stone_cost;if(next.pharaoh.success_chance>100||next.pharaoh.credits_max<next.pharaoh.credits_min||next.pharaoh.cash_max<next.pharaoh.cash_min||next.pharaoh.cooldown_days<1||next.pharaoh.cooldown_days>365)throw new Error('Skontroluj nastavenia Faraóna.');}
     if (input.shooting) {
       next.shooting = { ...current.shooting };
