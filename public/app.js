@@ -354,6 +354,7 @@ api("/api/me")
   .then(data => {
     render(data.player);
     loadChat();
+    loadMiniChat();
   })
   .catch(() => {
     // Hráč nie je prihlásený.
