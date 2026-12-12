@@ -52,6 +52,25 @@
     <h4>SVET A KRAJINY</h4>
     <p class="owner-help">Spravuj až 100 krajín. Každú krajinu môžeš zapnúť/vypnúť, nastaviť cenu cestovania a určiť, ktoré udalosti sa v nej objavia. Funkcie: mystery_packages (záhadné balíčky), pharaoh (Faraón), misie, zločiny, lúpeže hráčov, krádeže áut, skupinové lúpeže, preteky a strelnica.</p>
     <textarea id="countriesConfigJson" rows="18" spellcheck="false" style="width:100%;margin:10px 0;padding:14px;background:#0b0b0b;border:1px solid #59422a;color:var(--text);font:12px monospace"></textarea>
+    <h4>ZÁHADNÉ BALÍČKY – ODMENY A ČAKANIE</h4>
+    <div class="staff-permissions"><label><input type="checkbox" id="toggleMysteryPackage" checked> Povoliť záhadné balíčky globálne</label></div>
+    <p class="owner-help">Nastav odmeny, ktoré sa náhodne kombinujú. Krajinný prepínač mystery_packages musí byť tiež zapnutý.</p>
+    <div class="owner-fields">
+      <label>ČAKANIE (hodiny)<input id="setMysteryCooldown" type="number" min="1" max="168"></label>
+      <label>MIN. PENIAZE (€)<input id="setMysteryCashMin" type="number" min="0" max="3000000"></label>
+      <label>MAX. PENIAZE (€)<input id="setMysteryCashMax" type="number" min="0" max="3000000"></label>
+      <label>MIN. KREDITY<input id="setMysteryCreditsMin" type="number" min="0" max="20"></label>
+      <label>MAX. KREDITY<input id="setMysteryCreditsMax" type="number" min="0" max="20"></label>
+      <label>MIN. NÁBOJE<input id="setMysteryAmmoMin" type="number" min="0" max="200"></label>
+      <label>MAX. NÁBOJE<input id="setMysteryAmmoMax" type="number" min="0" max="200"></label>
+    </div>
+    <h4>ÚSPEŠNOSŤ ZLOČINOV A KRÁDEŽÍ ÁUT</h4>
+    <p class="owner-help">Minimálna a maximálna úspešnosť sa použije na systémové zločiny aj krádeže áut. Po nastavenom počte po sebe idúcich neúspechov bude ďalší pokus úspešný.</p>
+    <div class="owner-fields">
+      <label>MIN. ŠANCA ÚSPECHU %<input id="setMinSuccessChance" type="number" min="1" max="95"></label>
+      <label>MAX. ŠANCA ÚSPECHU %<input id="setMaxSuccessChance" type="number" min="1" max="95"></label>
+      <label>GARANTOVANÝ ÚSPECH PO POČTE NEÚSPECHOV<input id="setPityFailures" type="number" min="1" max="10"></label>
+    </div>
     <h4>OBTIAŽNOSŤ HRY</h4><h4>FARAÓN – TÝŽDENNÝ BOSS</h4><div class="staff-permissions"><label><input type="checkbox" id="togglePharaoh" checked> Povoliť Faraóna</label></div><div class="owner-fields"><label>CENA ZÁZRAČNÉHO KAMEŇA (kredity)<input id="setPharaohStoneCost" type="number" min="0"></label><label>ŠANCA NA PORAZENIE %<input id="setPharaohChance" type="number" min="0" max="100"></label><label>MIN. KREDITY<input id="setPharaohCreditsMin" type="number" min="0"></label><label>MAX. KREDITY<input id="setPharaohCreditsMax" type="number" min="0"></label><label>MIN. PENIAZE €<input id="setPharaohCashMin" type="number" min="0"></label><label>MAX. PENIAZE €<input id="setPharaohCashMax" type="number" min="0"></label><label>ČAKANIE (dni)<input id="setPharaohCooldown" type="number" min="1" max="365"></label><label>TREST PRI PREHRE (sekundy)<input id="setPharaohJail" type="number" min="0"></label></div><p class="owner-help">Ovplyvňuje šancu na úspech, skúsenosti a prísnosť trestov pri zločinoch a krádežiach áut.</p><div class="owner-fields"><label>ÚROVEŇ OBTIAŽNOSTI<select id="setDifficulty"><option value="easy">Ľahká</option><option value="medium">Stredná</option><option value="hard">Ťažká</option></select></label></div>
     <h4>ODMĚNY ZA REGISTRÁCIU</h4>
     <p class="owner-help">Zmeny sa použijú iba na nové registrácie. Existujúce účty sa nemenia.</p>
