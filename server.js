@@ -288,6 +288,7 @@ app.post('/api/action/mission', auth, async (req, res) => {
     };
     const { data: updated, error } = await supabase.from('players').update(patch).eq('username', req.username).select('*').single();
     if (error) throw error;
+    await writeAudit(req.username, 'mission_completed', req.username, { reward, gainedXp });
     res.json({ player: publicPlayer(updated), result: 'Misia úspešná! Získal si $' + reward + ' a ' + gainedXp + ' XP.' });
   } catch (error) {
     console.error('Misia:', error.message);
@@ -351,6 +352,7 @@ app.post('/api/crimes/commit', auth, async (req, res) => {
     const { data: updated, error } = await supabase.from('players')
       .update(patch).eq('username', req.username).select('*').single();
     if (error) throw error;
+    await writeAudit(req.username, 'crime_committed', req.username, { crime: crime.key, success, caught, reward, gainedXp });
     const message = success
       ? 'Zločin vyšiel! Získal si ' + reward.toLocaleString('sk-SK') + ' € a ' + gainedXp + ' XP.'
       : caught
@@ -399,6 +401,7 @@ app.post('/api/shop/buy', auth, async (req, res) => {
       weapon_power: item.power
     }).eq('username', req.username).select('*').single();
     if (error) throw error;
+    await writeAudit(req.username, 'shop_purchase', req.username, { item: item.name, price: item.price });
     res.json({ player: publicPlayer(updated), result: 'Kúpil si: ' + item.name + '.' });
   } catch (error) {
     console.error('Nákup v obchode:', error.message);
@@ -421,6 +424,7 @@ app.post('/api/bank', auth, async (req, res) => {
       : { cash: Number(row.cash) + amount, bank: Number(row.bank) - amount };
     const { data: updated, error } = await supabase.from('players').update(patch).eq('username', req.username).select('*').single();
     if (error) throw error;
+    await writeAudit(req.username, 'bank_transfer', req.username, { direction, amount });
     res.json({ player: publicPlayer(updated) });
   } catch (error) {
     console.error('Banka:', error.message);
