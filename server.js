@@ -585,7 +585,7 @@ app.post('/api/exchange/buy', auth, async (req, res) => {
         p_old_username: req.username, p_new_username: newUsername, p_cost: item.price
       });
       if (renameError) return res.status(400).json({ error: renameError.message });
-      setSessionCookie(res, jwt.sign({ username: newUsername }, JWT_SECRET, { expiresIn: '7d' }));
+      setSessionCookie(res, jwt.sign({ username: newUsername }, JWT_SECRET, { expiresIn: '30d' }));
       const renamed = await loadPlayer(newUsername);
       await writeAudit(newUsername, 'player_name_changed', newUsername, { oldUsername: req.username, newUsername });
       return res.json({ player: publicPlayer(renamed), result: 'Herné meno bolo zmenené na ' + newUsername + '.' });
@@ -992,7 +992,7 @@ app.post('/api/owner/reset-player', auth, ownerOnly, async (req, res) => {
     if (target.role === 'owner') return res.status(403).json({ error: 'Účet majiteľa nemožno resetovať.' });
     const patch = {
       cash: 1000000, bank: 3000000, credits: 0, level: 1, xp: 0, respect: 0,
-      health: 100, ammo: 100, bank_actions: 20, bank_actions_bonus: 0, bank_actions_day: new Date().toISOString().slice(0, 10), miracle_stones: 0,
+      health: 100, energy: 100, max_energy: 100, ammo: 100, bank_actions: 20, bank_actions_bonus: 0, bank_actions_day: new Date().toISOString().slice(0, 10), miracle_stones: 0,
       strength: 1, weapon_power: 1, wanted: 0, jail_until: 0, vip_until: 0,
       protection_until: 0, last_attack_at: 0, last_crime_at: 0, last_mission_at: 0, country: 'Slovensko'
     };
