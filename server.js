@@ -102,6 +102,7 @@ async function auth(req, res, next) {
 }
 
 const DEFAULT_GAME_SETTINGS = {
+  site_content: { team: [], rules: 'Dodržiavaj pravidlá hry, správaj sa férovo k ostatným hráčom a nezneužívaj chyby systému.', info: 'Vitaj v Mafia Empire. Vybuduj si meno, získaj rešpekt a ovládni mesto.' },
   registration_rewards: { cash: 1000000, bank: 3000000, credits: 0, ammo: 100, vip_days: 3 },
   exchange_prices: { health: 20, rename: 500, vip2: 50, vip15: 300, vip30: 500, bank1m: 60, bank5m: 275, bank15m: 700, bankActions5: 10, bankActions30: 30, stone: 100, protection12: 20, protection24: 30, protection48: 50, ammo500: 200, ammo5000: 1500, doubleAttack: 760 },
   shooting: { session_seconds: 30, xp_per_level: 100, points_min: 1, points_max: 3, civilian_penalty: 3 },
@@ -249,6 +250,17 @@ function safeAmount(value) {
   const amount = Math.floor(Number(value));
   return Number.isSafeInteger(amount) && amount > 0 && amount <= 10000000 ? amount : null;
 }
+
+app.get('/api/site-content', async (_req, res) => {
+  try {
+    const settings = await getGameSettings();
+    const content = settings.site_content || DEFAULT_GAME_SETTINGS.site_content;
+    res.json({ site_content: { team: Array.isArray(content.team) ? content.team : [], rules: String(content.rules || ''), info: String(content.info || '') } });
+  } catch (error) {
+    console.error('Obsah stránky:', error.message);
+    res.status(500).json({ error: 'Obsah stránky sa nepodarilo načítať.' });
+  }
+});
 
 app.get('/api/overview', async (_req, res) => {
   try {
@@ -1575,6 +1587,15 @@ app.patch('/api/owner/settings', auth, ownerOnly, async (req, res) => {
       if (!Number.isFinite(n) || n < min || n > max || (integer && !Number.isSafeInteger(n))) throw new Error('Neplatná hodnota: ' + key);
       return n;
     };
+    if (input.site_content !== undefined) {
+      const content = input.site_content || {};
+      if (!Array.isArray(content.team) || content.team.length > 30) throw new Error('Tím môže obsahovať najviac 30 členov.');
+      next.site_content = {
+        team: content.team.map(member => ({ name: String(member.name || '').trim().slice(0, 40), title: String(member.title || '').trim().slice(0, 80) })).filter(member => member.name && member.title),
+        rules: String(content.rules || '').trim().slice(0, 12000),
+        info: String(content.info || '').trim().slice(0, 12000)
+      };
+    }
     if (input.difficulty !== undefined) {
       if (!['easy','medium','hard'].includes(input.difficulty)) throw new Error('Vyber ľahkú, strednú alebo ťažkú obtiažnosť.');
       next.difficulty = input.difficulty;
