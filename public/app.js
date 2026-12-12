@@ -111,6 +111,7 @@ document.querySelectorAll(".tab").forEach(button => {
     });
 
     const registering = mode === "register";
+    $("usernameLabel").firstChild.textContent = registering ? "MAFIÁNSKA PREZÝVKA" : "MAFIÁNSKE MENO ALEBO E-MAIL";
     $("emailLabel").hidden = !registering;
     $("confirmPasswordLabel").hidden = !registering;
     $("email").required = registering;
