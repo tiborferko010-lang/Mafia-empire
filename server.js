@@ -277,7 +277,6 @@ app.post('/api/action/mission', auth, async (req, res) => {
     if (!row) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
     const now = Date.now();
     if (Number(row.jail_until || 0) > now) return res.status(400).json({ error: 'Si vo väzení. Najprv si odpykaj trest.' });
-    if (Number(row.energy) < 10) return res.status(400).json({ error: 'Nemáš dosť energie. Energia sa obnovuje každých 5 minút.' });
 
     const { data: config } = await supabase.from('config').select('happy_hour_multiplier').eq('id', 1).maybeSingle();
     const multiplier = Math.max(1, Math.min(5, Number(config?.happy_hour_multiplier || 1)));
@@ -285,12 +284,10 @@ app.post('/api/action/mission', auth, async (req, res) => {
     const gainedXp = Math.floor((12 + Math.random() * 14) * multiplier);
     const newXp = Number(row.xp || 0) + gainedXp;
     const patch = {
-      energy: Number(row.energy) - 10,
       cash: Number(row.cash) + reward,
       xp: newXp,
       level: Math.floor(newXp / 100) + 1,
       respect: Number(row.respect || 0) + Math.max(1, Math.floor(gainedXp / 3)),
-      last_energy_update: Number(row.last_energy_update || now) || now,
       last_active: new Date().toISOString()
     };
     const { data: updated, error } = await supabase.from('players').update(patch).eq('username', req.username).select('*').single();
