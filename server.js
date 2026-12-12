@@ -255,7 +255,16 @@ app.get('/api/site-content', async (_req, res) => {
   try {
     const settings = await getGameSettings();
     const content = settings.site_content || DEFAULT_GAME_SETTINGS.site_content;
-    res.json({ site_content: { team: Array.isArray(content.team) ? content.team : [], rules: String(content.rules || ''), info: String(content.info || '') } });
+    const team = Array.isArray(content.team) ? content.team : [];
+    const { data: staffRows, error: staffError } = await supabase.from('players')
+      .select('username, staff_color, role').in('role', ['owner', 'admin', 'moderator', 'team']).limit(500);
+    if (staffError) throw staffError;
+    const staffByName = new Map((staffRows || []).map(member => [String(member.username).toLocaleLowerCase('sk'), member]));
+    const publicTeam = team.map(member => {
+      const staff = staffByName.get(String(member.name || '').toLocaleLowerCase('sk'));
+      return { ...member, color: staff && /^#[0-9a-fA-F]{6}$/.test(String(staff.staff_color || '')) ? staff.staff_color : (staff?.role === 'owner' ? '#ff4b5c' : '#b88a43') };
+    });
+    res.json({ site_content: { team: publicTeam, rules: String(content.rules || ''), info: String(content.info || '') } });
   } catch (error) {
     console.error('Obsah stránky:', error.message);
     res.status(500).json({ error: 'Obsah stránky sa nepodarilo načítať.' });
