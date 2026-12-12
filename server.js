@@ -1369,7 +1369,7 @@ app.post('/api/owner/reset-game', auth, ownerOnly, async (req, res) => {
       cash: Number(start.cash), bank: Number(start.bank), credits: Number(start.credits || 0), level: 1, xp: 0, respect: 0,
       health: 100, energy: 100, max_energy: 100, ammo: Number(start.ammo), bank_actions: Number(start.vip_days) > 0 ? Number(settings.vip.bank_actions || 25) : 20, bank_actions_bonus: 0, bank_actions_day: new Date().toISOString().slice(0, 10),
       miracle_stones: 0, strength: 1, weapon_power: 1, wanted: 0, jail_until: 0, vip_until: Date.now() + Number(start.vip_days) * 86400000,
-      protection_until: 0, last_attack_at: 0, last_crime_at: 0, last_mission_at: 0, next_attack_at: 0, next_crime_at: 0, next_car_theft_at: 0, next_boxing_at: 0, next_mission_at: 0, country: 'Slovensko', is_banned: false, ban_until: 0, ban_reason: '', muted_until: 0, mute_reason: ''
+      protection_until: 0, last_attack_at: 0, last_crime_at: 0, last_mission_at: 0, next_attack_at: 0, next_crime_at: 0, next_car_theft_at: 0, next_boxing_at: 0, next_mission_at: 0, country: 'Slovensko'
     };
     const { error } = await supabase.from('players').update(patch).neq('role', 'owner');
     if (error) throw error;
