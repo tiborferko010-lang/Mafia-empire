@@ -268,8 +268,23 @@ function addMessage(message, targetId = "messages") {
   const element = document.createElement("div");
   element.className = "message";
 
+  const role = message.role || "player";
+  const roleLabels = { owner: "MAJITEĽ", admin: "ADMIN", moderator: "MODERÁTOR", team: "TÍM" };
   const username = document.createElement("b");
   username.textContent = message.username;
+  if (["owner", "admin", "moderator", "team"].includes(role)) {
+    username.classList.add("chat-staff-name");
+    const color = role === "owner" ? "#ff5757" : role === "admin" ? "#55d68b" : role === "moderator" ? "#65a9ff" : (/^#[0-9a-fA-F]{6}$/.test(message.staff_color || "") ? message.staff_color : "#d7b16c");
+    username.style.color = color;
+    const badge = document.createElement("small");
+    badge.className = "chat-role-badge";
+    badge.textContent = message.staff_title || roleLabels[role] || "TÍM";
+    badge.style.color = color;
+    badge.style.borderColor = color;
+    element.append(username, badge);
+  } else {
+    element.append(username);
+  }
 
   const content = document.createElement("span");
   content.textContent = message.message;
@@ -280,7 +295,7 @@ function addMessage(message, targetId = "messages") {
     { hour: "2-digit", minute: "2-digit" }
   );
 
-  element.append(username, content, time);
+  element.append(content, time);
   container.appendChild(element);
 
   container.scrollTop = container.scrollHeight;
