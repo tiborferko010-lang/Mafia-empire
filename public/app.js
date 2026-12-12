@@ -562,7 +562,7 @@ if ($("crimeGrid")) $("crimeGrid").addEventListener("click", async event => {
   }
 });
 
-if($("randomPlayerRobbery"))$("randomPlayerRobbery").onclick=async()=>{const b=$("randomPlayerRobbery");b.disabled=true;try{const d=await api("/api/player-robbery/commit",{});render(d.player);$("randomRobberyResult").textContent=(d.success?"✅ ÚSPECH — ":"❌ NEÚSPECH — ")+d.result;toast(d.result);loadTimers();}catch(e){$("randomRobberyResult").textContent="❌ LÚPEŽ SA NEVYKONALA — "+e.message;toast(e.message);}finally{b.disabled=false;}};
+if($("randomPlayerRobbery"))$("randomPlayerRobbery").onclick=async()=>{const b=$("randomPlayerRobbery");b.disabled=true;try{const d=await api("/api/player-robbery/commit",{});render(d.player);$("randomRobberyResult").textContent=(d.success?"✅ ÚSPECH — ":"❌ NEÚSPECH — ")+d.result;toast(d.result);loadTimers();}catch(e){$("randomRobberyResult").textContent="❌ LÚPEŽ SA NEVYKONALA — "+e.message;toast(e.message);}finally{updatePlayerRobberyButton();}};
 if($("randomPlayerCarTheft"))$("randomPlayerCarTheft").onclick=async()=>{const b=$("randomPlayerCarTheft");b.disabled=true;try{const d=await api("/api/player-car-theft/commit",{});render(d.player);$("randomCarTheftResult").textContent=(d.success?"✅ ÚSPECH — ":"❌ NEÚSPECH — ")+d.result;toast(d.result);loadTimers();loadCars();}catch(e){$("randomCarTheftResult").textContent="❌ KRÁDEŽ SA NEVYKONALA — "+e.message;toast(e.message);}finally{b.disabled=false;}};
 if($("jailBail"))$("jailBail").onclick=async()=>{try{const d=await api("/api/jail/bail",{});render(d.player);setText("jailStatus",d.result);toast(d.result);}catch(e){setText("jailStatus",e.message);toast(e.message);}};
 
