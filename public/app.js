@@ -400,7 +400,7 @@ async function loadCars() {
 }
 if($("carGrid"))$("carGrid").addEventListener("click",async event=>{
  const key=event.target.closest("[data-car-theft]")?.dataset.carTheft;if(!key)return;event.target.disabled=true;
- try{const data=await api("/api/car-thefts/commit",{theft_key:key});render(data.player);toast(data.result);loadCars();loadTimers();}
+ try{const data=await api("/api/car-thefts/commit",{theft_key:key});render(data.player);setText("carTheftActionResult",data.result);toast(data.result);loadCars();loadTimers();}
  catch(error){toast(error.message);loadCars();}
 });
 
@@ -504,7 +504,7 @@ if($("groupRobberyJoin"))$("groupRobberyJoin").onclick=async()=>{
 };
 
 async function loadMissions(){const box=$("missionGrid");if(!box||!player)return;try{const d=await api("/api/missions");box.innerHTML=(d.missions||[]).map(m=>'<article class="crime-card '+(m.unlocked?'':'locked')+'"><div class="crime-top"><span class="crime-symbol">📜</span><span class="crime-risk">ÚSPECH '+esc(m.successChance)+'%</span></div><span class="eyebrow">OD ÚROVNE '+esc(m.level)+'</span><h4>'+esc(m.name)+'</h4><p>'+esc(m.description)+'</p><div class="crime-reward"><span>ODMENA</span><b>'+money(m.rewardMin)+' – '+money(m.rewardMax)+'</b></div><div class="crime-reward"><span>PRI NEÚSPECHU</span><b>Väzenie '+esc(m.jail)+' s</b></div><button class="primary small" data-mission="'+esc(m.key)+'" '+(m.unlocked&&!m.in_jail&&d.remaining<=0?'':'disabled')+'>'+(m.in_jail?'VO VÄZENÍ':!m.unlocked?'ZAMKNUTÉ':d.remaining>0?'ČAKAJ '+formatCountdown(d.remaining):'ZAČAŤ MISIU →')+'</button></article>').join('')||'<p class="owner-help">Momentálne nie sú dostupné žiadne misie.</p>';}catch(e){box.textContent=e.message;}}
-if($("missionGrid"))$("missionGrid").addEventListener("click",async e=>{const key=e.target.closest("[data-mission]")?.dataset.mission;if(!key)return;e.target.disabled=true;try{const d=await api("/api/action/mission",{mission_key:key});render(d.player);toast(d.result);loadMissions();loadTimers();}catch(err){toast(err.message);loadMissions();}});
+if($("missionGrid"))$("missionGrid").addEventListener("click",async e=>{const key=e.target.closest("[data-mission]")?.dataset.mission;if(!key)return;e.target.disabled=true;try{const d=await api("/api/action/mission",{mission_key:key});render(d.player);setText("missionActionResult",d.result);toast(d.result);loadMissions();loadTimers();}catch(err){toast(err.message);loadMissions();}});
 
 async function loadCrimes() {
   const box = $("crimeGrid");
@@ -534,6 +534,7 @@ if ($("crimeGrid")) $("crimeGrid").addEventListener("click", async event => {
   try {
     const data = await api("/api/crimes/commit", { crime_key: key });
     render(data.player);
+    setText("crimeActionResult",data.result);
     toast(data.result);
     loadCrimes();
   } catch (error) {
