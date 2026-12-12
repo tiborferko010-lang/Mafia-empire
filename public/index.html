@@ -27,8 +27,16 @@
     <label>ÚROVEŇ<input id="ownerLevel" type="number" min="0"></label>
     <label>SKÚSENOSTI (XP)<input id="ownerXp" type="number" min="0"></label>
     <label>HĽADANOSŤ %<input id="ownerWanted" type="number" min="0"></label>
+    <label>ZDRAVIE %<input id="ownerHealth" type="number" min="0"></label>
+    <label>NÁBOJE<input id="ownerAmmo" type="number" min="0"></label>
+    <label>BOX SILA<input id="ownerStrength" type="number" min="0"></label>
+    <label>SILA VÝBAVY<input id="ownerWeapon" type="number" min="0"></label>
+    <label>REŠPEKT<input id="ownerRespect" type="number" min="0"></label>
+    <label>VIP DO (čas ms)<input id="ownerVip" type="number" min="0"></label>
+    <label>ZÁZRAČNÉ KAMENE<input id="ownerStones" type="number" min="0"></label>
+    <label>BANKOVÉ AKCIE<input id="ownerBankActions" type="number" min="0"></label>
   </div>
-  <button class="primary" id="ownerSave" type="button">ULOŽIŤ ZMENY HRÁČA ↗</button>
+  <div class="owner-toolbar"><button class="primary" id="ownerSave" type="button">ULOŽIŤ VŠETKY ZMENY ↗</button><button class="danger-btn" id="ownerResetPlayer" type="button">RESETOVAŤ ÚČET HRÁČA</button></div>
   <p id="ownerNotice" class="notice"></p>
   </div>
   <div id="ownerTeamTab" class="owner-tab" hidden>
@@ -73,6 +81,18 @@
   <div class="stats"><div class="stat"><span>HOTOVOSŤ</span><strong id="cash">0 €</strong><small>Pri sebe</small></div><div class="stat"><span>V BANKE</span><strong id="bank">0 €</strong><small>Bezpečne uložené</small></div><div class="stat"><span>ÚROVEŇ</span><strong id="level">1</strong><small id="xp">0 XP</small></div><div class="stat"><span>REŠPEKT</span><strong id="respect">0</strong><small>Rastie s tvojimi činmi</small></div></div>
   <div id="profileSection" class="profile-card card"><p class="eyebrow">TVOJ PROFIL</p><div class="profile-rank" id="playerRank">Nováčik</div><div class="profile-meta"><span>Krajina</span><b id="playerCountry">Nezaradený</b></div><div class="profile-meta"><span>Kredity</span><b id="credits">0</b></div><div class="profile-meta"><span>Hľadanosť</span><b id="profileWanted">0 %</b></div><div class="profile-meta"><span>Box sila</span><b id="profileStrength">1</b></div><div class="profile-meta"><span>Výbava</span><b id="profileWeapon">1</b></div><div class="profile-meta"><span>Autá</span><b id="profileCars">0</b></div><div class="profile-meta"><span>XP</span><b id="profileXp">0</b></div><div class="profile-meta"><span>V hre od</span><b id="profileJoined">—</b></div></div>
   <div class="section-head"><div><p class="eyebrow">REBRÍČEK ULÍC</p><h3>NAJVPLYVNEJŠÍ HRÁČI</h3></div><span class="tag">TOP 20</span></div><div class="leaderboard card" id="leaderboard"></div>
+  <div id="playerModal" class="player-modal card" hidden>
+    <div class="section-head"><div><p class="eyebrow">PROFIL HRÁČA</p><h3 id="modalPlayerName">HRÁČ</h3></div><button class="ghost" id="closePlayerModal" type="button">ZAVRIEŤ ✕</button></div>
+    <div id="modalPlayerDetails" class="player-profile-grid"></div>
+    <div class="player-actions">
+      <button class="primary" id="playerAttack" type="button">ZAÚTOČIŤ</button>
+      <label>SUMA<input id="playerActionAmount" type="number" min="1" value="1000"></label>
+      <button class="gold-btn" id="playerGiveCash" type="button">DAROVAŤ PENIAZE</button>
+      <button class="gold-btn" id="playerGiveRespect" type="button">DAROVAŤ REŠPEKT</button>
+      <button class="ghost" id="playerRemoveRespect" type="button">ODOBRAŤ REŠPEKT</button>
+    </div>
+    <p id="playerActionNotice" class="notice"></p>
+  </div>
 </section>
 <section class="page-panel" data-page-panel="bank"><div class="section-head"><div><p class="eyebrow">FINANCIE</p><h3>MAFIÁNSKA BANKA</h3></div></div><div class="action-card card"><div class="action-icon">⌂</div><div class="action-copy"><p>Presuň peniaze medzi hotovosťou a účtom.</p><div class="bank-controls"><input id="amount" type="number" min="1" placeholder="Suma"><button class="gold-btn" id="deposit">VLOŽIŤ</button><button class="ghost" id="withdraw">VYBRAŤ</button></div></div></div></section>
 <section class="page-panel" data-page-panel="police"><div class="section-head"><div><p class="eyebrow">POLÍCIA</p><h3>VÄZENIE A HĽADANOSŤ</h3></div></div><div class="action-card card"><div class="action-icon">⚖</div><div class="action-copy"><p>Hľadanosť: <b id="wanted">0%</b>. Pozor na príliš veľký rozruch.</p><button class="ghost" id="jail">STAV POLÍCIE</button><small id="jailStatus"></small></div></div></section>
