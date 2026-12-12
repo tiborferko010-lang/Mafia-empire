@@ -87,7 +87,7 @@ function render(p) {
   setText("profileAttack", (p.strength ?? 1) + Number(p.weapon_power ?? 1) * 3);
   setText("profileDefense", (p.strength ?? 1) + Number(p.weapon_power ?? 1) * 4);
   setText("profileAmmo", p.ammo ?? 0);
-  setText("profileVip", Number(p.vip_until || 0) > Date.now() ? "Áno" : "Nie");
+  setText("profileVip", Number(p.vip_until || 0) > Date.now() ? "Áno · do " + new Date(Number(p.vip_until)).toLocaleString("sk-SK") : "Nie");
 
   setText("credits", p.credits ?? 0);
   setText("playerRank", p.rank || "Nováčik");
