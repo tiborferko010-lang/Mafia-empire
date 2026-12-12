@@ -580,7 +580,7 @@ app.post('/api/group-robbery/join', auth, async (req,res)=>{
       const share=Math.floor(total/participants.length);
       for(const name of participants){
         const member=crew.find(p=>p.username===name);
-        const patch=success?{cash:Number((await loadPlayer(name))?.cash||0)+share,xp:Number(member?.xp||0)+30,level:Math.max(1,Math.floor((Number(member?.xp||0)+30)/100)+1)}:{jail_until:now+Number(settings.group_robbery.fail_jail_seconds||300)*1000};
+        const patch=success?{cash:Number((await loadPlayer(name))?.cash||0)+share,xp:Number(member?.xp||0)+30,level:Math.max(1,Math.floor((Number(member?.xp||0)+30)/1000)+1)}:{jail_until:now+Number(settings.group_robbery.fail_jail_seconds||300)*1000};
         const {error:updateError}=await supabase.from('players').update(patch).eq('username',name);
         if(updateError)throw updateError;
       }
@@ -1447,7 +1447,7 @@ app.post('/api/owner/gift', auth, ownerOnly, async (req, res) => {
       const column = key === 'vip_days' ? 'vip_until' : key;
       patch[column] = key === 'vip_days' ? Math.max(Date.now(), Number(target.vip_until || 0)) + value * 86400000 : Number(target[column] || 0) + value;
     }
-    if (patch.xp) patch.level = Math.max(Number(target.level || 1), Math.floor((Number(target.xp || 0) + Number(req.body.xp || 0)) / 100) + 1);
+    if (patch.xp) patch.level = Math.max(Number(target.level || 1), Math.floor((Number(target.xp || 0) + Number(req.body.xp || 0)) / 1000) + 1);
     if (!Object.keys(patch).length) return res.status(400).json({ error: 'Zadaj aspoň jeden dar.' });
     const { error } = await supabase.from('players').update(patch).eq('username', username);
     if (error) throw error;
