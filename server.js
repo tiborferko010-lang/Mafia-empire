@@ -551,12 +551,13 @@ app.post('/api/bank', auth, async (req, res) => {
     if (!amount || !['deposit', 'withdraw'].includes(direction)) return res.status(400).json({ error: 'Zadaj platnú sumu a operáciu.' });
     const row = await loadPlayer(req.username);
     if (!row) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
+    if (Number(row.bank_actions ?? 20) <= 0) return res.status(400).json({ error: 'Vyčerpal si dnešné bankové operácie. Dokúpiť ich môžeš v zmenárni.' });
     if (direction === 'deposit' && Number(row.cash) < amount) return res.status(400).json({ error: 'Nemáš toľko hotovosti.' });
     if (direction === 'withdraw' && Number(row.bank) < amount) return res.status(400).json({ error: 'Na účte nemáš toľko peňazí.' });
 
     const patch = direction === 'deposit'
-      ? { cash: Number(row.cash) - amount, bank: Number(row.bank) + amount }
-      : { cash: Number(row.cash) + amount, bank: Number(row.bank) - amount };
+      ? { cash: Number(row.cash) - amount, bank: Number(row.bank) + amount, bank_actions: Number(row.bank_actions ?? 20) - 1 }
+      : { cash: Number(row.cash) + amount, bank: Number(row.bank) - amount, bank_actions: Number(row.bank_actions ?? 20) - 1 };
     const { data: updated, error } = await supabase.from('players').update(patch).eq('username', req.username).select('*').single();
     if (error) throw error;
     await writeAudit(req.username, 'bank_transfer', req.username, { direction, amount });
@@ -859,14 +860,15 @@ app.patch('/api/owner/player', auth, ownerOnly, async (req, res) => {
     for (const key of allowed) {
       if (req.body[key] === undefined) continue;
       const value = Number(req.body[key]);
-      if (!Number.isSafeInteger(value) || value < 0 || value > 1000000000) {
+      const maxValue = ['vip_until', 'protection_until', 'jail_until'].includes(key) ? Number.MAX_SAFE_INTEGER : (['health', 'wanted'].includes(key) ? 100 : 1000000000);
+      if (!Number.isSafeInteger(value) || value < 0 || value > maxValue) {
         return res.status(400).json({ error: 'Neplatná hodnota pre ' + key + '.' });
       }
       patch[key] = value;
     }
     if (!username || !Object.keys(patch).length) return res.status(400).json({ error: 'Vyber hráča a aspoň jednu hodnotu.' });
     const { data, error } = await supabase.from('players').update(patch).eq('username', username)
-      .select('username, role, cash, bank, credits, level, xp, wanted, jail_until, country').maybeSingle();
+      .select('username, role, cash, bank, credits, level, xp, wanted, jail_until, country, health, ammo, strength, weapon_power, respect, vip_until, miracle_stones, protection_until, bank_actions').maybeSingle();
     if (error) throw error;
     if (!data) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
     await writeAudit(req.username, 'player_update', username, patch);
