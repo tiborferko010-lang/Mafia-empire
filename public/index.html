@@ -13,9 +13,14 @@
   <p class="owner-help">Správa hráčov a ich herných hodnôt. Zmeny sa ukladajú priamo do hry.</p>
   <div class="owner-subnav">
     <button class="ghost" type="button" data-owner-tab="players">HRÁČI</button>
+    <button class="ghost" type="button" data-owner-tab="settings">NASTAVENIA HRY</button>
+    <button class="ghost" type="button" data-owner-tab="gifts">DARY A DOPLNENIE</button>
+    <button class="ghost" type="button" data-owner-tab="moderation">BAN / MUTE</button>
+    <button class="ghost" type="button" data-owner-tab="multi">MULTIÚČTY</button>
     <button class="ghost" type="button" data-owner-tab="team">TÍM A PRÁVA</button>
     <button class="ghost" type="button" data-owner-tab="audit">ZÁZNAMY</button>
     <button class="ghost" type="button" data-owner-tab="chat">HISTÓRIA CHATU</button>
+    <button class="ghost" type="button" data-owner-tab="reset">RESET HRY</button>
   </div>
   <div id="ownerPlayersTab" class="owner-tab">
 
@@ -42,6 +47,104 @@
   </div>
   <div class="owner-toolbar"><button class="primary" id="ownerSave" type="button">ULOŽIŤ VŠETKY ZMENY ↗</button><button class="danger-btn" id="ownerResetPlayer" type="button">RESETOVAŤ ÚČET HRÁČA</button></div>
   <p id="ownerNotice" class="notice"></p>
+  </div>
+  <div id="ownerSettingsTab" class="owner-tab" hidden>
+    <h4>ODMĚNY ZA REGISTRACI</h4>
+    <p class="owner-help">Zmeny sa použijú iba na nové registrácie. Existujúce účty sa nemenia.</p>
+    <div class="owner-fields">
+      <label>HOTOVOSŤ €<input id="setRegCash" type="number" min="0"></label>
+      <label>BANKA €<input id="setRegBank" type="number" min="0"></label>
+      <label>KREDITY<input id="setRegCredits" type="number" min="0"></label>
+      <label>NÁBOJE<input id="setRegAmmo" type="number" min="0"></label>
+      <label>VIP DNI<input id="setRegVip" type="number" min="0"></label>
+    </div>
+    <h4>ČASOVAČE (SEKUNDY)</h4>
+    <div class="owner-fields">
+      <label>ČAKANIE NA ÚTOK<input id="setAttackTimer" type="number" min="0"></label>
+      <label>ČAKANIE NA MISIU<input id="setMissionTimer" type="number" min="0"></label>
+      <label>ČAKANIE NA ZLOČIN<input id="setCrimeTimer" type="number" min="0"></label>
+    </div>
+    <h4>VIP VÝHODY</h4>
+    <div class="owner-fields">
+      <label>BANKOVÉ AKCIE ZA DEŇ<input id="setVipBank" type="number" min="0"></label>
+      <label>POPLATOK BURZY %<input id="setVipStock" type="number" min="0" max="10" step="0.1"></label>
+      <label>RÝCHLOSŤ STAVBY ×<input id="setVipBuildSpeed" type="number" min="0" step="0.05"></label>
+      <label>ZĽAVA NA STAVBU %<input id="setVipBuildDiscount" type="number" min="0" step="0.1"></label>
+      <label>VRAKOVISKO (HOD.)<input id="setVipJunkyard" type="number" min="0"></label>
+      <label>MIESTA V GARÁŽI NAVYŠE<input id="setVipGarage" type="number" min="0"></label>
+    </div>
+    <h4>CENY ZMENÁRNE (KREDITY)</h4>
+    <div class="owner-fields">
+      <label>PLNÉ ZDRAVIE<input id="priceHealth" type="number" min="0"></label>
+      <label>ZMENIŤ MENO<input id="priceRename" type="number" min="0"></label>
+      <label>VIP 2 DNI<input id="priceVip2" type="number" min="0"></label>
+      <label>VIP 15 DNÍ<input id="priceVip15" type="number" min="0"></label>
+      <label>VIP 30 DNÍ<input id="priceVip30" type="number" min="0"></label>
+      <label>BANKA 1 MIL.<input id="priceBank1m" type="number" min="0"></label>
+      <label>BANKA 5 MIL.<input id="priceBank5m" type="number" min="0"></label>
+      <label>BANKA 15 MIL.<input id="priceBank15m" type="number" min="0"></label>
+      <label>5 BANKOVÝCH AKCIÍ<input id="priceBankActions5" type="number" min="0"></label>
+      <label>30 BANKOVÝCH AKCIÍ<input id="priceBankActions30" type="number" min="0"></label>
+      <label>ZÁZRAČNÝ KAMEŇ<input id="priceStone" type="number" min="0"></label>
+      <label>OCHRANA 12 H<input id="priceProtection12" type="number" min="0"></label>
+      <label>OCHRANA 24 H<input id="priceProtection24" type="number" min="0"></label>
+      <label>OCHRANA 48 H<input id="priceProtection48" type="number" min="0"></label>
+      <label>500 NÁBOJOV<input id="priceAmmo500" type="number" min="0"></label>
+      <label>5 000 NÁBOJOV<input id="priceAmmo5000" type="number" min="0"></label>
+    </div>
+    <button class="primary" id="ownerSaveSettings" type="button">ULOŽIŤ NASTAVENIA HRY</button>
+    <p id="ownerSettingsNotice" class="notice"></p>
+  </div>
+  <div id="ownerGiftsTab" class="owner-tab" hidden>
+    <h4>POSLAŤ DAR HRÁČOVI</h4>
+    <p class="owner-help">Hodnoty sa pripočítajú k účtu. VIP sa predĺži od aktuálneho konca.</p>
+    <div class="owner-toolbar"><select id="giftPlayer"><option value="">Vyber hráča</option></select></div>
+    <div class="owner-fields">
+      <label>HOTOVOSŤ €<input id="giftCash" type="number" min="0" value="0"></label>
+      <label>BANKA €<input id="giftBank" type="number" min="0" value="0"></label>
+      <label>KREDITY<input id="giftCredits" type="number" min="0" value="0"></label>
+      <label>XP<input id="giftXp" type="number" min="0" value="0"></label>
+      <label>REŠPEKT<input id="giftRespect" type="number" min="0" value="0"></label>
+      <label>NÁBOJE<input id="giftAmmo" type="number" min="0" value="0"></label>
+      <label>ZÁZRAČNÉ KAMENE<input id="giftStones" type="number" min="0" value="0"></label>
+      <label>VIP DNI<input id="giftVip" type="number" min="0" value="0"></label>
+    </div>
+    <button class="primary" id="ownerSendGift" type="button">ODOSLAŤ DAR</button>
+    <button class="ghost" id="ownerFillAll" type="button">DOPLNIŤ HRÁČOVI VŠETKO</button>
+    <p id="ownerGiftNotice" class="notice"></p>
+  </div>
+  <div id="ownerModerationTab" class="owner-tab" hidden>
+    <h4>BAN A MUTE HRÁČA</h4>
+    <div class="owner-toolbar"><select id="moderationPlayer"><option value="">Vyber hráča</option></select></div>
+    <div class="owner-fields">
+      <label>DÔVOD<input id="moderationReason" type="text" maxlength="240" placeholder="Dôvod zásahu"></label>
+      <label>TRVANIE BANU (HOD.)<input id="moderationBanHours" type="number" min="0" value="24"></label>
+      <label>TRVANIE MUTE (HOD.)<input id="moderationMuteHours" type="number" min="1" value="3"></label>
+    </div>
+    <div class="owner-toolbar">
+      <button class="danger-btn" id="ownerBan" type="button">ZABANOVAŤ NA ČAS</button>
+      <button class="danger-btn" id="ownerPermanentBan" type="button">PERMANENTNÝ BAN</button>
+      <button class="ghost" id="ownerUnban" type="button">ZRUŠIŤ BAN</button>
+      <button class="gold-btn" id="ownerMute" type="button">DAŤ MUTE</button>
+      <button class="ghost" id="ownerUnmute" type="button">ZRUŠIŤ MUTE</button>
+    </div>
+    <p class="owner-help">Pri bane zadaj 0 hodín iba pre permanentný ban. Mute zablokuje odosielanie správ, nie prihlásenie do hry.</p>
+    <p id="ownerModerationNotice" class="notice"></p>
+  </div>
+  <div id="ownerMultiTab" class="owner-tab" hidden>
+    <h4>KONTROLA MOŽNÝCH MULTIÚČTOV</h4>
+    <button class="gold-btn" id="ownerCheckMulti" type="button">SKONTROLOVAŤ REGISTRÁCIE</button>
+    <p class="owner-help" id="multiAccountNote">Porovnáva sa IP adresa pri registrácii. Rovnaká IP sama osebe nedokazuje porušenie pravidiel.</p>
+    <div id="ownerMultiList" class="owner-log-list"></div>
+  </div>
+  <div id="ownerResetTab" class="owner-tab" hidden>
+    <h4>NEVRATNÉ OPERÁCIE</h4>
+    <p class="owner-help">Reset hry vráti všetkých hráčov okrem majiteľa na štartovacie hodnoty, vymaže súboje a odstráni ban/mute. Účty a heslá zostanú. Reset chatu vymaže všetky správy.</p>
+    <div class="owner-toolbar">
+      <button class="danger-btn" id="ownerResetChat" type="button">VYMAZAŤ CELÝ CHAT</button>
+      <button class="danger-btn" id="ownerResetGame" type="button">RESETOVAŤ CELÚ HRU</button>
+    </div>
+    <p id="ownerResetNotice" class="notice"></p>
   </div>
   <div id="ownerTeamTab" class="owner-tab" hidden>
     <h4>ČLENOVIA TÍMU</h4>
