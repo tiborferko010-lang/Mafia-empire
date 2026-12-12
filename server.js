@@ -875,6 +875,49 @@ app.post('/api/boxing/fight', auth, async (req, res) => {
   } catch (error) { res.status(500).json({ error: error.message || 'Súboj sa nepodarilo dokončiť.' }); }
 });
 
+const MYSTERY_PACKAGE_COOLDOWN_MS = 6 * 60 * 60 * 1000;
+
+app.get('/api/mystery-package', auth, async (req,res)=>{
+  try{
+    const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);
+    if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});
+    const country=row.country||'Slovensko';
+    if(!countryFeatureEnabled(settings,country,'mystery_packages'))return res.status(403).json({error:'Záhadné balíčky nie sú v tejto krajine dostupné.'});
+    const {data:last,error}=await supabase.from('game_audit_logs').select('created_at').eq('actor_username',req.username).eq('action','mystery_package_open').order('created_at',{ascending:false}).limit(1).maybeSingle();
+    if(error)throw error;
+    const readyAt=last?new Date(last.created_at).getTime()+MYSTERY_PACKAGE_COOLDOWN_MS:0;
+    res.json({readyAt,remaining:Math.max(0,Math.ceil((readyAt-Date.now())/1000)),cooldownSeconds:MYSTERY_PACKAGE_COOLDOWN_MS/1000,country});
+  }catch(error){console.error('Záhadný balíček:',error.message);res.status(500).json({error:'Záhadný balíček sa nepodarilo načítať.'});}
+});
+
+app.post('/api/mystery-package/open', auth, async (req,res)=>{
+  try{
+    const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);
+    if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});
+    const now=Date.now(),country=row.country||'Slovensko';
+    if(!countryFeatureEnabled(settings,country,'mystery_packages'))return res.status(403).json({error:'Záhadné balíčky nie sú v tejto krajine dostupné.'});
+    if(Number(row.jail_until||0)>now)return res.status(400).json({error:'Vo väzení nemôžeš otvárať záhadné balíčky.'});
+    const {data:last,error:lastError}=await supabase.from('game_audit_logs').select('created_at').eq('actor_username',req.username).eq('action','mystery_package_open').order('created_at',{ascending:false}).limit(1).maybeSingle();
+    if(lastError)throw lastError;
+    const readyAt=last?new Date(last.created_at).getTime()+MYSTERY_PACKAGE_COOLDOWN_MS:0;
+    if(readyAt>now)return res.status(429).json({error:'Ďalší záhadný balíček môžeš otvoriť o '+Math.ceil((readyAt-now)/60000)+' minút.'});
+    const kinds=['cash','credits','ammo'].sort(()=>Math.random()-.5).slice(0,1+Math.floor(Math.random()*3));
+    const rewards={cash:0,credits:0,ammo:0};
+    if(kinds.includes('cash'))rewards.cash=10000+Math.floor(Math.random()*2990001);
+    if(kinds.includes('credits'))rewards.credits=1+Math.floor(Math.random()*20);
+    if(kinds.includes('ammo'))rewards.ammo=20+Math.floor(Math.random()*41);
+    const patch={cash:Number(row.cash||0)+rewards.cash,credits:Number(row.credits||0)+rewards.credits,ammo:Number(row.ammo||0)+rewards.ammo,last_active:new Date()};
+    const {data,error}=await supabase.from('players').update(patch).eq('username',req.username).select('*').single();
+    if(error)throw error;
+    await writeAudit(req.username,'mystery_package_open',req.username,{country,rewards});
+    const labels=[];
+    if(rewards.cash)labels.push(rewards.cash.toLocaleString('sk-SK')+' €');
+    if(rewards.credits)labels.push(rewards.credits+' kreditov');
+    if(rewards.ammo)labels.push(rewards.ammo+' nábojov');
+    res.json({player:publicPlayer(data),rewards,result:'V záhadnom balíčku si našiel: '+labels.join(' + ')+'.',readyAt:now+MYSTERY_PACKAGE_COOLDOWN_MS});
+  }catch(error){console.error('Otvorenie záhadného balíčka:',error.message);res.status(400).json({error:error.message||'Balíček sa nepodarilo otvoriť.'});}
+});
+
 app.get('/api/world', auth, async (req, res) => {
   try {
     const row = await loadPlayer(req.username);
