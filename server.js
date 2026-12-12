@@ -755,7 +755,7 @@ app.post('/api/player/action', auth, async (req, res) => {
       if (Number(actor.protection_until || 0) > now || Number(target.protection_until || 0) > now) return res.status(400).json({ error: 'Aktívna ochrana bráni útoku.' });
       if (Number(actor.jail_until || 0) > now || Number(target.jail_until || 0) > now) return res.status(400).json({ error: 'Hráč vo väzení nemôže bojovať ani byť napadnutý.' });
       if ((actor.country || '') !== (target.country || '')) return res.status(400).json({ error: 'Musíte byť v rovnakej krajine.' });
-      if (targetRank > actorRank + 3) return res.status(403).json({ error: 'Tento hráč má príliš vysokú hodnosť.' });
+      if (actorRank - targetRank > 3) return res.status(403).json({ error: 'Môžeš útočiť najviac na hráča o tri hodnosti nižšie.' });
       if (Number(actor.health ?? 100) < 20) return res.status(400).json({ error: 'Máš príliš málo zdravia.' });
       if (Number(actor.ammo || 0) < 10) return res.status(400).json({ error: 'Na útok potrebuješ 10 nábojov.' });
       if (now - Number(actor.last_attack_at || 0) < 60000) return res.status(429).json({ error: 'Ďalší útok môžeš vykonať o chvíľu.' });
