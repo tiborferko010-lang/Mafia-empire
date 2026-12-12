@@ -105,7 +105,7 @@ const DEFAULT_GAME_SETTINGS = {
   registration_rewards: { cash: 1000000, bank: 3000000, credits: 0, ammo: 100, vip_days: 3 },
   exchange_prices: { health: 20, rename: 500, vip2: 50, vip15: 300, vip30: 500, bank1m: 60, bank5m: 275, bank15m: 700, bankActions5: 10, bankActions30: 30, stone: 100, protection12: 20, protection24: 30, protection48: 50, ammo500: 200, ammo5000: 1500, doubleAttack: 760 },
   shooting: { session_seconds: 30, xp_per_level: 100, points_min: 1, points_max: 3, civilian_penalty: 3 },
-  combat: { attack_ammo_cost: 10, attack_damage: 20, double_attack_damage: 40, attack_min_chance: 8, attack_max_chance: 92, failed_health_loss: 5, attack_xp: 20, attack_respect: 5 },
+  combat: { attack_ammo_cost: 10, attack_damage: 20, double_attack_damage: 40, attack_min_chance: 8, attack_max_chance: 92, failed_health_loss: 5, attack_xp: 20, attack_respect: 5, max_attacks_per_target_day: 5 },
   group_robbery: { daily_limit: 7, min_players: 3, reward_min: 3000, reward_max: 12000, fail_jail_seconds: 300, success_base_chance: 35, rank_bonus: 3 },
   rewards: { mission_cash_min: 70, mission_cash_max: 180, mission_xp_min: 12, mission_xp_max: 25 },
   crime_catalog: [
@@ -1007,6 +1007,14 @@ app.post('/api/player/action', auth, async (req, res) => {
       if (actorRank - targetRank > 3) return res.status(403).json({ error: 'Môžeš útočiť najviac na hráča o tri hodnosti nižšie.' });
       if (Number(actor.health ?? 100) < 20) return res.status(400).json({ error: 'Máš príliš málo zdravia.' });
       const settings = await getGameSettings();
+      const targetLimit = Math.max(1, Number(settings.combat.max_attacks_per_target_day ?? 5));
+      const since = new Date(now - 24 * 60 * 60 * 1000).toISOString();
+      const { count: recentAttacks, error: attackCountError } = await supabase.from('game_audit_logs')
+        .select('id', { count: 'exact', head: true })
+        .eq('actor_username', actor.username).eq('target_username', target.username)
+        .eq('action', 'player_attack').gte('created_at', since);
+      if (attackCountError) throw attackCountError;
+      if (Number(recentAttacks || 0) >= targetLimit) return res.status(429).json({ error: 'Na tohto hráča môžeš zaútočiť najviac ' + targetLimit + '× za 24 hodín.' });
       const attackAmmoCost = Number(settings.combat.attack_ammo_cost || 10);
       if (Number(actor.ammo || 0) < attackAmmoCost) return res.status(400).json({ error: 'Na útok potrebuješ ' + attackAmmoCost + ' nábojov.' });
       const attackCooldown = Number(settings.timers.attack_seconds || 0) * 1000;
@@ -1380,7 +1388,8 @@ app.patch('/api/owner/settings', auth, ownerOnly, async (req, res) => {
     }
     if (input.combat) {
       next.combat = { ...current.combat };
-      for (const key of ['attack_ammo_cost','attack_damage','double_attack_damage','attack_min_chance','attack_max_chance','failed_health_loss','attack_xp','attack_respect']) if(input.combat[key]!==undefined) next.combat[key]=numberField(input.combat,key,0,100000);
+      for (const key of ['attack_ammo_cost','attack_damage','double_attack_damage','attack_min_chance','attack_max_chance','failed_health_loss','attack_xp','attack_respect','max_attacks_per_target_day']) if(input.combat[key]!==undefined) next.combat[key]=numberField(input.combat,key,0,100000);
+      if(next.combat.max_attacks_per_target_day>100) throw new Error('Limit útokov na hráča môže byť najviac 100 za 24 hodín.');
       if(next.combat.attack_min_chance>next.combat.attack_max_chance||next.combat.attack_max_chance>100) throw new Error('Skontroluj šance útoku.');
     }
     if (input.shooting) {
