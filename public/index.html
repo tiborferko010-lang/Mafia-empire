@@ -2,13 +2,13 @@
 <html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mafia Empire</title><link rel="stylesheet" href="/style.css"></head>
 <body>
 <div class="glow"></div><main class="shell">
-<header><div class="brand"><div class="sigil">M</div><div><div class="eyebrow">UNDERWORLD NETWORK</div><h1>MAFIA <span>EMPIRE</span></h1></div></div><div class="header-right"><span class="live-dot"></span> ONLINE MESTO <b id="online">LIVE</b></div></header>
+<header><div class="brand"><div class="sigil">M</div><div><div class="eyebrow">UNDERWORLD NETWORK</div><h1>MAFIA <span>EMPIRE</span></h1></div></div><div class="header-right"><span class="live-dot"></span> ONLINE MESTO <b id="onlineCount">LIVE</b></div></header>
 <section id="auth" class="auth card"><div class="auth-art"><div class="crest">♛</div><p class="eyebrow">MESTO NIKDY NESPI</p><h2>VSTÚP DO<br><em>PODSVETIA.</em></h2><p>Vybuduj si meno. Získaj rešpekt. Ovládni mesto.</p></div><form id="authForm"><div class="tabs"><button type="button" class="tab active" data-mode="login">PRIHLÁSENIE</button><button type="button" class="tab" data-mode="register">REGISTRÁCIA</button></div><label id="usernameLabel">MAFIÁNSKE MENO ALEBO E-MAIL<input id="username" required minlength="3" maxlength="20" placeholder="napr. DonVito" autocomplete="username"></label><label id="emailLabel" hidden>E-MAILOVÁ ADRESA<input id="email" type="email" maxlength="254" placeholder="meno@email.sk" autocomplete="email"></label><label id="passwordLabel">HESLO<input id="password" type="password" required minlength="8" maxlength="72" placeholder="Minimálne 8 znakov" autocomplete="current-password"></label><label id="confirmPasswordLabel" hidden>POTVRDENIE HESLA<input id="confirmPassword" type="password" minlength="8" maxlength="72" placeholder="Zopakuj heslo" autocomplete="new-password"></label><button class="primary" type="submit" id="authSubmit">VSTÚPIŤ DO MESTA <span>↗</span></button><p class="notice" id="authNotice"></p><small>Demo verzia • Účet a postup sa ukladajú na serveri.</small></form></section>
 <section id="game" hidden>
 <div class="welcome"><div><p class="eyebrow">VITAJ SPÄŤ V ULICIACH</p><h2 id="welcomeName">DON, <em>HRÁČ</em></h2></div><button class="ghost" id="logout">ODHLÁSIŤ SA ↗</button></div>
 
 
-<section id="ownerPanel" class="owner-panel card" hidden>
+<section id="ownerPanel" class="owner-panel card page-panel" data-page-panel="owner" hidden>
   <div class="section-head"><div><p class="eyebrow">IBA PRE MAJITEĽA</p><h3>MAJITEĽSKÝ PANEL</h3></div><span class="tag">OWNER ACCESS</span></div>
   <p class="owner-help">Správa hráčov a ich herných hodnôt. Zmeny sa ukladajú priamo do hry.</p>
   <div class="owner-subnav">
@@ -49,7 +49,7 @@
 
 
 <div class="page-nav">
-  <button class="active" data-page="home">Domov</button><button data-page="crimes">Zločiny</button><button data-page="shop">Obchod</button><button data-page="cars">Autá</button><button data-page="boxing">Box / Súboje</button><button data-page="world">Svet</button><button data-page="exchange">Zmenáreň</button><button data-page="profile">Profil</button><button data-page="bank">Banka</button><button data-page="police">Polícia</button>
+  <button class="active" data-page="home">Domov</button><button data-page="crimes">Zločiny</button><button data-page="shop">Obchod</button><button data-page="cars">Autá</button><button data-page="boxing">Box / Súboje</button><button data-page="world">Svet</button><button data-page="exchange">Zmenáreň</button><button data-page="profile">Profil</button><button data-page="owner" id="ownerNav" hidden>Majiteľ</button><button data-page="bank">Banka</button><button data-page="police">Polícia</button>
 </div>
 <section class="page-panel active" data-page-panel="home">
   <div class="home-grid">
@@ -76,5 +76,6 @@
 </section>
 <section class="page-panel" data-page-panel="bank"><div class="section-head"><div><p class="eyebrow">FINANCIE</p><h3>MAFIÁNSKA BANKA</h3></div></div><div class="action-card card"><div class="action-icon">⌂</div><div class="action-copy"><p>Presuň peniaze medzi hotovosťou a účtom.</p><div class="bank-controls"><input id="amount" type="number" min="1" placeholder="Suma"><button class="gold-btn" id="deposit">VLOŽIŤ</button><button class="ghost" id="withdraw">VYBRAŤ</button></div></div></div></section>
 <section class="page-panel" data-page-panel="police"><div class="section-head"><div><p class="eyebrow">POLÍCIA</p><h3>VÄZENIE A HĽADANOSŤ</h3></div></div><div class="action-card card"><div class="action-icon">⚖</div><div class="action-copy"><p>Hľadanosť: <b id="wanted">0%</b>. Pozor na príliš veľký rozruch.</p><button class="ghost" id="jail">STAV POLÍCIE</button><small id="jailStatus"></small></div></div></section>
+</section>
 <footer><span>MAFIA EMPIRE © 2026</span><span>VLASTNÉ PODSVETIE. VLASTNÉ PRAVIDLÁ.</span></footer>
 </main><div id="toast" class="toast"></div><script src="/app.js"></script></body></html>
