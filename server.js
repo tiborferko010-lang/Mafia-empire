@@ -745,6 +745,7 @@ app.post('/api/player/action', auth, async (req, res) => {
     if (!username || username.toLowerCase() === req.username.toLowerCase()) return res.status(400).json({ error: 'Vyber iného hráča.' });
     const [actor, target] = await Promise.all([loadPlayer(req.username), loadPlayer(username)]);
     if (!actor || !target) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
+    if (target.role === 'owner') return res.status(403).json({ error: 'Účet majiteľa je chránený pred hráčskymi akciami.' });
     const actorRank = RANKS.reduce((n, item, i) => Number(actor.xp || 0) >= item.xp ? i : n, 0);
     const targetRank = RANKS.reduce((n, item, i) => Number(target.xp || 0) >= item.xp ? i : n, 0);
     const respectLimit = 100 + actorRank * 50;
@@ -781,7 +782,7 @@ app.post('/api/player/action', auth, async (req, res) => {
       return res.json({ player: publicPlayer(updatedActor), success, chance: Math.round(chance),
         result: success ? 'Útok sa podaril! Získal si 20 XP a 5 rešpektu.' : 'Útok sa nepodaril. Stratil si 5 % zdravia a 10 nábojov.' });
     }
-    if (!Number.isSafeInteger(amount) || amount < 1) return res.status(400).json({ error: 'Zadaj platnú sumu.' });
+    if (!Number.isSafeInteger(amount) || amount < 1 || amount > 1000000000) return res.status(400).json({ error: 'Zadaj platnú sumu.' });
     if (action === 'cash') {
       if (amount > Number(actor.cash || 0)) return res.status(400).json({ error: 'Nemáš dostatok hotovosti.' });
       await supabase.from('players').update({ cash: Number(actor.cash) - amount }).eq('username', actor.username);
