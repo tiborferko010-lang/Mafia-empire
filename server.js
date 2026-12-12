@@ -131,7 +131,8 @@ const DEFAULT_GAME_SETTINGS = {
   timers: { attack_seconds: 60, mission_seconds: 1800, crime_seconds: 90, surrender_jail_seconds: 600, car_theft_seconds: 180, race_seconds: 180, shooting_seconds: 390, boxing_seconds: 300, hi_lo_seconds: 300, safe_seconds: 300, case_seconds: 1800, truck_robbery_seconds: 900, flight_seconds: 900, gym_seconds: 43200 },
   vip: { bank_actions: 25, stock_fee: 0.015, construction_speed: 1.15, construction_discount: 0.10, junkyard_hours: 18, garage_slots: 3 },
   garage: { cars: [{model:'compact',name:'Mestský kompakt',price:18000,speed:5},{model:'sedan',name:'Rodinný sedan',price:32000,speed:6},{model:'sport',name:'Športové kupé',price:85000,speed:8},{model:'supercar',name:'Superšport',price:180000,speed:10}], repair_per_percent:120, sale_percent:65, max_cars:5 },
-  racing: { reward_min:500, reward_max:2500, xp_min:8, xp_max:22, track_length:1000, minimum_seconds:12 }
+  racing: { reward_min:500, reward_max:2500, xp_min:8, xp_max:22, track_length:1000, minimum_seconds:12 },
+  pharaoh: { enabled:true, stone_cost:100, success_chance:65, credits_min:50, credits_max:150, cash_min:5000, cash_max:25000, cooldown_days:7 }
 };
 async function getGameSettings() {
   const { data, error } = await supabase.from('config').select('settings').eq('id', 1).maybeSingle();
@@ -150,6 +151,7 @@ async function getGameSettings() {
     vip: { ...DEFAULT_GAME_SETTINGS.vip, ...(stored.vip || {}) },
     garage: { ...DEFAULT_GAME_SETTINGS.garage, ...(stored.garage || {}) },
     racing: { ...DEFAULT_GAME_SETTINGS.racing, ...(stored.racing || {}) },
+    pharaoh: { ...DEFAULT_GAME_SETTINGS.pharaoh, ...(stored.pharaoh || {}) },
     player_robbery: { ...DEFAULT_GAME_SETTINGS.player_robbery, ...(stored.player_robbery || {}) },
     player_car_theft: { ...DEFAULT_GAME_SETTINGS.player_car_theft, ...(stored.player_car_theft || {}) },
     jail: { ...DEFAULT_GAME_SETTINGS.jail, ...(stored.jail || {}) },
@@ -408,13 +410,49 @@ app.get('/api/timers', auth, async (req, res) => {
       { key:'player_robbery', icon:'💰', name:'Okradnúť hráča', readyAt:Number(row.next_player_robbery_at || 0) },
       { key:'player_car', icon:'🚘', name:'Ukradnúť hráčovi auto', readyAt:Number(row.next_player_car_theft_at || 0) },
       { key:'boxing', icon:'🥊', name:'Boxerský klub', readyAt:Number(row.next_boxing_at || 0) },
-      { key:'mission', icon:'📋', name:'Misie', readyAt:Number(row.next_mission_at || 0) }
+      { key:'mission', icon:'📋', name:'Misie', readyAt:Number(row.next_mission_at || 0) },
+      { key:'pharaoh', icon:'𓂀', name:'Faraón', readyAt:0 }
     ].map(t => ({ ...t, remaining:Math.max(0, Math.ceil((t.readyAt-now)/1000)), ready:t.readyAt <= now }));
     res.json({ timers, serverNow:now, jailUntil:Number(row.jail_until || 0) });
   } catch (error) {
     console.error('Čakacie doby:', error.message);
     res.status(500).json({ error:'Čakacie doby sa nepodarilo načítať.' });
   }
+});
+
+app.get('/api/pharaoh', auth, async (req,res)=>{
+ try{
+  const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);
+  if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});
+  const cfg=settings.pharaoh, since=new Date(Date.now()-Number(cfg.cooldown_days||7)*86400000).toISOString();
+  const {count,error}=await supabase.from('game_audit_logs').select('id',{count:'exact',head:true}).eq('actor_username',req.username).eq('action','pharaoh_attempt').gte('created_at',since);
+  if(error)throw error;
+  res.json({enabled:cfg.enabled!==false,stones:Number(row.miracle_stones||0),used:Number(count||0)>0,remaining:Number(count||0)>0?Math.max(0,Number(cfg.cooldown_days||7)*86400-Math.floor((Date.now()-new Date(since).getTime())/1000)):0,settings:cfg});
+ }catch(e){console.error('Faraón:',e.message);res.status(500).json({error:'Faraóna sa nepodarilo načítať.'});}
+});
+app.post('/api/pharaoh/attack', auth, async(req,res)=>{
+ try{
+  const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);
+  if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});
+  const cfg=settings.pharaoh,now=Date.now();
+  if(cfg.enabled===false)return res.status(403).json({error:'Faraón je momentálne vypnutý.'});
+  if(Number(row.jail_until||0)>now)return res.status(400).json({error:'Z väzenia nemôžeš zaútočiť na Faraóna.'});
+  if(Number(row.miracle_stones||0)<1)return res.status(400).json({error:'Potrebuješ zázračný kameň. Kúpiš ho v zmenárni.'});
+  const since=new Date(now-Number(cfg.cooldown_days||7)*86400000).toISOString();
+  const {count,error:countError}=await supabase.from('game_audit_logs').select('id',{count:'exact',head:true}).eq('actor_username',req.username).eq('action','pharaoh_attempt').gte('created_at',since);
+  if(countError)throw countError;
+  if(Number(count||0)>0)return res.status(429).json({error:'Faraóna môžeš napadnúť raz za '+Number(cfg.cooldown_days||7)+' dní.'});
+  const success=Math.random()*100<Number(cfg.success_chance||65);
+  const credits=success?Math.floor(Number(cfg.credits_min||50)+Math.random()*(Number(cfg.credits_max||150)-Number(cfg.credits_min||50)+1)):0;
+  const cash=success?Math.floor(Number(cfg.cash_min||5000)+Math.random()*(Number(cfg.cash_max||25000)-Number(cfg.cash_min||5000)+1)):0;
+  const patch={miracle_stones:Number(row.miracle_stones)-1,credits:Number(row.credits||0)+credits,cash:Number(row.cash||0)+cash,wanted:Math.min(100,Number(row.wanted||0)+(success?8:15)),last_active:new Date().toISOString()};
+  if(!success)patch.jail_until=now+Number(cfg.fail_jail_seconds||600)*1000;
+  const {data:updated,error}=await supabase.from('players').update(patch).eq('username',req.username).select('*').single();
+  if(error)throw error;
+  await writeAudit(req.username,'pharaoh_attempt',req.username,{success,credits,cash,stoneUsed:true});
+  const result=success?'Faraóna si porazil! Získal si '+credits+' kreditov a '+cash.toLocaleString('sk-SK')+' €.': 'Faraón ťa premohol! Stratil si zázračný kameň a ideš do väzenia na '+Number(cfg.fail_jail_seconds||600)+' sekúnd.';
+  res.json({player:publicPlayer(updated),success,credits,cash,result});
+ }catch(e){console.error('Útok na Faraóna:',e.message);res.status(400).json({error:e.message||'Útok na Faraóna sa nepodaril.'});}
 });
 
 app.get('/api/crimes', auth, async (req, res) => {
@@ -1491,6 +1529,7 @@ app.patch('/api/owner/settings', auth, ownerOnly, async (req, res) => {
       if(next.combat.max_attacks_per_target_day>100) throw new Error('Limit útokov na hráča môže byť najviac 100 za 24 hodín.');
       if(next.combat.attack_min_chance>next.combat.attack_max_chance||next.combat.attack_max_chance>100) throw new Error('Skontroluj šance útoku.');
     }
+    if(input.pharaoh){next.pharaoh={...current.pharaoh};for(const key of ['stone_cost','success_chance','credits_min','credits_max','cash_min','cash_max','cooldown_days','fail_jail_seconds'])if(input.pharaoh[key]!==undefined)next.pharaoh[key]=numberField(input.pharaoh,key,0,key==='cash_max'?1000000000:1000000);if(input.pharaoh.enabled!==undefined)next.pharaoh.enabled=input.pharaoh.enabled===true;if(next.pharaoh.success_chance>100||next.pharaoh.credits_max<next.pharaoh.credits_min||next.pharaoh.cash_max<next.pharaoh.cash_min||next.pharaoh.cooldown_days<1||next.pharaoh.cooldown_days>365)throw new Error('Skontroluj nastavenia Faraóna.');}
     if (input.shooting) {
       next.shooting = { ...current.shooting };
       for (const key of ['session_seconds','xp_per_level','points_min','points_max','civilian_penalty']) if (input.shooting[key] !== undefined) next.shooting[key] = numberField(input.shooting,key,1,10000);
