@@ -567,7 +567,7 @@ async function openPlayerProfile(username) {
 async function runPlayerAction(action) {
   if (!selectedPlayer) return;
   const amount = Number($("playerActionAmount").value);
-  if (!["attack","steal_cash"].includes(action) && (!Number.isSafeInteger(amount) || amount < 1)) return toast("Zadaj platnú sumu.");
+  if (!["attack","steal_cash","steal_car"].includes(action) && (!Number.isSafeInteger(amount) || amount < 1)) return toast("Zadaj platnú sumu.");
   try {
     const data = await api("/api/player/action",{username:selectedPlayer,action,amount});
     if (data.player) render(data.player);
