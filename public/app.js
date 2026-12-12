@@ -707,10 +707,10 @@ async function loadOwnerSettings() {
   try {
     const data = await api("/api/owner/settings");
     const s = data.settings;
+    const set = (id, value) => { if ($(id)) $(id).value = value ?? 0; };
     if ($("setDifficulty")) $("setDifficulty").value = s.difficulty || "medium";
     set("setMysteryCooldown",s.mystery_package.cooldown_hours);set("setMysteryCashMin",s.mystery_package.cash_min);set("setMysteryCashMax",s.mystery_package.cash_max);set("setMysteryCreditsMin",s.mystery_package.credits_min);set("setMysteryCreditsMax",s.mystery_package.credits_max);set("setMysteryAmmoMin",s.mystery_package.ammo_min);set("setMysteryAmmoMax",s.mystery_package.ammo_max);if($("toggleMysteryPackage"))$("toggleMysteryPackage").checked=s.mystery_package.enabled!==false;
     set("setMinSuccessChance",s.balance.minimum_success_chance);set("setMaxSuccessChance",s.balance.maximum_success_chance);set("setPityFailures",s.balance.pity_after_failures);
-    const set = (id, value) => { if ($(id)) $(id).value = value ?? 0; };
     const siteContent=s.site_content||{};
     if($("siteTeamEditor"))$("siteTeamEditor").value=(siteContent.team||[]).map(m=>m.name+" | "+m.title).join("\n");
     if($("siteRulesEditor"))$("siteRulesEditor").value=siteContent.rules||"";
