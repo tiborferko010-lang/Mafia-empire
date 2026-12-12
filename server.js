@@ -29,11 +29,16 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
 
 const COOKIE_NAME = 'mafia_session';
 const RANKS = [
-  { xp: 0, name: 'Nováčik' },
-  { xp: 100, name: 'Pouličný zlodej' },
-  { xp: 350, name: 'Vymáhač' },
-  { xp: 800, name: 'Capo' },
-  { xp: 2000, name: 'Kmotr podsvetia' }
+  { xp: 0, name: 'Nováčik' }, { xp: 100, name: 'Pouličný zlodej' },
+  { xp: 350, name: 'Kapsár' }, { xp: 1000, name: 'Gangster' },
+  { xp: 2500, name: 'Pistolník' }, { xp: 5000, name: 'Vymahač' },
+  { xp: 9000, name: 'Soldato' }, { xp: 15000, name: 'Capo' },
+  { xp: 25000, name: 'Consigliere' }, { xp: 40000, name: 'Underboss' },
+  { xp: 65000, name: 'Kmotr' }, { xp: 95000, name: 'Boss' },
+  { xp: 150000, name: 'Don' }, { xp: 220000, name: 'Barón podsvetia' },
+  { xp: 300000, name: 'Šéf kartelu' }, { xp: 400000, name: 'Kráľ podsvetia' },
+  { xp: 520000, name: 'Boss všetkých bossov' }, { xp: 650000, name: 'Cisár podsvetia' },
+  { xp: 800000, name: 'Nedotknuteľný' }, { xp: 1000000, name: 'Legenda' }
 ];
 
 function rankForXp(xp) {
@@ -89,6 +94,11 @@ function publicPlayer(row) {
     username: row.username,
     role: row.role || 'player',
     is_owner: row.role === 'owner',
+    health: Number(row.health ?? 100),
+    ammo: Number(row.ammo || 0),
+    bank_actions: Number(row.bank_actions ?? 20),
+    miracle_stones: Number(row.miracle_stones || 0),
+    protection_until: Number(row.protection_until || 0),
     cash: Number(row.cash || 0),
     bank: Number(row.bank || 0),
     level: Math.max(1, Number(row.level || 1), Math.floor(xp / 100) + 1),
@@ -206,9 +216,11 @@ app.post('/api/register', async (req, res) => {
 
     const { data: created, error } = await supabase.from('players').insert({
       username, email, password_hash, role,
-      cash: 500, bank: 0, respect: 0, energy: 100, max_energy: 100,
-      weapon_power: 1, jail_until: 0, last_energy_update: now,
-      level: 1, xp: 0, wanted: 0, credits: 0, country: 'Nezaradený',
+      cash: 1000000, bank: 3000000, respect: 0, energy: 100, max_energy: 100,
+      health: 100, ammo: 100, bank_actions: 20, miracle_stones: 0, protection_until: 0,
+      weapon_power: 1, strength: 1, vip_until: Date.now() + 3 * 86400000,
+      jail_until: 0, last_energy_update: now,
+      level: 1, xp: 0, wanted: 0, credits: 0, country: 'Slovensko',
       last_active: new Date().toISOString()
     }).select('*').single();
 
@@ -491,9 +503,21 @@ app.post('/api/world/travel', auth, async (req, res) => {
 });
 
 const CREDIT_ITEMS = [
-  { key: 'strength10', name: 'Boxerský balík', description: '+10 bodov sily do profilu.', price: 100, strength: 10 },
-  { key: 'vip7', name: 'VIP členstvo na 7 dní', description: 'VIP označenie profilu na sedem dní.', price: 150, vipDays: 7 },
-  { key: 'strength30', name: 'Elitný tréning', description: '+30 bodov sily do profilu.', price: 250, strength: 30 }
+  { key: 'health', name: 'Plné zdravie (100 %)', description: 'Okamžite obnoví zdravie na 100 %.', price: 20, health: 100 },
+  { key: 'vip2', name: 'VIP účet na 2 dni', description: 'VIP výhody na ďalšie dva dni.', price: 50, vipDays: 2 },
+  { key: 'vip15', name: 'VIP účet na 15 dní', description: 'VIP výhody na ďalších 15 dní.', price: 300, vipDays: 15 },
+  { key: 'vip30', name: 'VIP účet na 30 dní', description: 'VIP výhody na ďalších 30 dní.', price: 500, vipDays: 30 },
+  { key: 'bank1m', name: '1 000 000 € na bankový účet', description: 'Pripíše peniaze priamo do banky.', price: 60, bank: 1000000 },
+  { key: 'bank5m', name: '5 000 000 € na bankový účet', description: 'Pripíše peniaze priamo do banky.', price: 275, bank: 5000000 },
+  { key: 'bank15m', name: '15 000 000 € na bankový účet', description: 'Pripíše peniaze priamo do banky.', price: 700, bank: 15000000 },
+  { key: 'bankActions5', name: '5 bankových akcií navyše', description: 'Pridá päť bankových operácií.', price: 10, bankActions: 5 },
+  { key: 'bankActions30', name: '30 bankových akcií navyše', description: 'Pridá tridsať bankových operácií.', price: 30, bankActions: 30 },
+  { key: 'stone', name: '1 Zázračný kameň', description: 'Vzácny predmet do špeciálnych udalostí.', price: 100, stones: 1 },
+  { key: 'protection12', name: '12 hodín ochrany', description: 'Počas ochrany na teba nikto nemôže zaútočiť.', price: 20, protectionHours: 12 },
+  { key: 'protection24', name: '24 hodín ochrany', description: 'Počas ochrany na teba nikto nemôže zaútočiť.', price: 30, protectionHours: 24 },
+  { key: 'protection48', name: '48 hodín ochrany', description: 'Počas ochrany na teba nikto nemôže zaútočiť.', price: 50, protectionHours: 48 },
+  { key: 'ammo500', name: '500 nábojov', description: 'Pridá 500 nábojov do zásoby.', price: 200, ammo: 500 },
+  { key: 'ammo5000', name: '5 000 nábojov', description: 'Pridá 5 000 nábojov do zásoby.', price: 1500, ammo: 5000 }
 ];
 
 app.get('/api/exchange', auth, (_req, res) => res.json({ items: CREDIT_ITEMS }));
@@ -506,7 +530,12 @@ app.post('/api/exchange/buy', auth, async (req, res) => {
     if (!row) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
     if (Number(row.credits || 0) < item.price) return res.status(400).json({ error: 'Nemáš dostatok kreditov.' });
     const patch = { credits: Number(row.credits) - item.price };
-    if (item.strength) patch.strength = Number(row.strength || 1) + item.strength;
+    if (item.health) patch.health = item.health;
+    if (item.bank) patch.bank = Number(row.bank || 0) + item.bank;
+    if (item.bankActions) patch.bank_actions = Number(row.bank_actions || 0) + item.bankActions;
+    if (item.stones) patch.miracle_stones = Number(row.miracle_stones || 0) + item.stones;
+    if (item.ammo) patch.ammo = Number(row.ammo || 0) + item.ammo;
+    if (item.protectionHours) patch.protection_until = Math.max(Date.now(), Number(row.protection_until || 0)) + item.protectionHours * 3600000;
     if (item.vipDays) patch.vip_until = Math.max(Date.now(), Number(row.vip_until || 0)) + item.vipDays * 86400000;
     const { data, error } = await supabase.from('players').update(patch).eq('username', req.username).select('*').single();
     if (error) throw error;
