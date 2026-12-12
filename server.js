@@ -1056,7 +1056,7 @@ app.post('/api/player/action', auth, async (req, res) => {
         const {error:transferError}=await supabase.from('player_cars').update({username:actor.username,is_active:false}).eq('id',cars[0].id).eq('username',target.username);
         if(transferError)throw transferError;
       }
-      const patch={next_car_theft_at:now+cooldown,last_car_theft_at:now};
+      const patch={next_car_theft_at:now+cooldown};
       if(caught)patch.jail_until=now+300000;
       const {error:updateError}=await supabase.from('players').update(patch).eq('username',actor.username);
       if(updateError)throw updateError;
