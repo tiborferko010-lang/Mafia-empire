@@ -101,3 +101,24 @@ button:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.5)}
 .exchange-balance{padding:14px 18px;background:#1a1410;border:1px solid var(--line);margin-bottom:14px;color:var(--muted)}
 .exchange-balance b{color:var(--gold);font-size:18px;margin-left:8px}
 @media(max-width:760px){.home-grid,.boxing-layout,.world-card{grid-template-columns:1fr}.timer-card{min-height:190px}.home-grid .messages{height:280px}.world-map{font-size:65px}.page-nav{gap:4px;padding:7px}.page-nav button{padding:9px 10px;font-size:9px}}
+
+
+/* Player profile and staff role colours */
+.role-owner,.role-text-owner{color:#ff5555!important}
+.role-admin,.role-text-admin{color:#55d879!important}
+.role-moderator,.role-text-moderator{color:#55aaff!important}
+.role-team,.role-text-team{color:#c18aff!important}
+.role-tag{display:inline-block;font-size:10px;font-weight:900;letter-spacing:1px;padding:4px 8px;border:1px solid currentColor;border-radius:4px;margin-left:8px;vertical-align:middle}
+.player-link{background:none;border:0;padding:0;color:var(--gold);font:inherit;font-weight:800;cursor:pointer;text-align:left}
+.player-link:hover{text-decoration:underline}
+.player-modal{margin:22px 0;padding:22px;position:relative}
+.player-modal[hidden]{display:none!important}
+.player-profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+.player-profile-grid .profile-meta{background:#0b0b0b;padding:12px;border:1px solid var(--line);display:flex;flex-direction:column;gap:7px}
+.player-actions{display:flex;align-items:end;gap:10px;flex-wrap:wrap}
+.player-actions label{min-width:120px;flex:1}
+.player-actions input{min-width:110px}
+.danger-btn{background:#501817;border:1px solid #a93c35;color:#ffd9d6;padding:12px 16px;font-weight:800;cursor:pointer}
+.danger-btn:hover{background:#70211e}
+.role-text-player{color:var(--text)}
+@media(max-width:650px){.player-actions>*{width:100%}.player-modal{padding:14px}}
