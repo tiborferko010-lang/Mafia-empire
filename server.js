@@ -307,7 +307,7 @@ app.post('/api/login', async (req, res) => {
   }
 });
 
-app.post('/api/logout', (_req, res) => {
+app.post('/api/logout', (req, res) => {
   clearSessionCookie(res, req);
   res.json({ success: true });
 });
