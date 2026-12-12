@@ -105,6 +105,7 @@ const DEFAULT_GAME_SETTINGS = {
   registration_rewards: { cash: 1000000, bank: 3000000, credits: 0, ammo: 100, vip_days: 3 },
   exchange_prices: { health: 20, rename: 500, vip2: 50, vip15: 300, vip30: 500, bank1m: 60, bank5m: 275, bank15m: 700, bankActions5: 10, bankActions30: 30, stone: 100, protection12: 20, protection24: 30, protection48: 50, ammo500: 200, ammo5000: 1500, doubleAttack: 760 },
   shooting: { session_seconds: 30, xp_per_level: 100, points_min: 1, points_max: 3, civilian_penalty: 3 },
+  combat: { attack_ammo_cost: 10, attack_damage: 20, double_attack_damage: 40, attack_min_chance: 8, attack_max_chance: 92, failed_health_loss: 5, attack_xp: 20, attack_respect: 5 },
   rewards: { mission_cash_min: 70, mission_cash_max: 180, mission_xp_min: 12, mission_xp_max: 25 },
   crime_catalog: [
     { key:'candy', name:'Ukradnúť dieťaťu sladkosti', level:1, baseChance:67, rewardMin:20, rewardMax:55, jail:90, wanted:1, enabled:true },
@@ -129,6 +130,7 @@ async function getGameSettings() {
     rewards: { ...DEFAULT_GAME_SETTINGS.rewards, ...(stored.rewards || {}) },
     crime_catalog: Array.isArray(stored.crime_catalog) ? stored.crime_catalog : DEFAULT_GAME_SETTINGS.crime_catalog,
     shooting: { ...DEFAULT_GAME_SETTINGS.shooting, ...(stored.shooting || {}) },
+    combat: { ...DEFAULT_GAME_SETTINGS.combat, ...(stored.combat || {}) },
     timers: { ...DEFAULT_GAME_SETTINGS.timers, ...(stored.timers || {}) },
     vip: { ...DEFAULT_GAME_SETTINGS.vip, ...(stored.vip || {}) }
   };
@@ -546,7 +548,8 @@ app.post('/api/shooting/start', auth, async (req,res)=>{
     if(Number(row.next_shooting_at||0)>now)return res.status(429).json({error:'Na ďalšiu streľbu ešte čakáš.'});
     if(Number(row.ammo||0)<1)return res.status(400).json({error:'Nemáš žiadne náboje.'});
     const settings=await getGameSettings(), duration=Math.max(10,Math.min(120,Number(settings.shooting.session_seconds||30)))*1000;
-    const cooldown=Math.max(0,Number(settings.timers.shooting_seconds||390))*1000;
+    const baseCooldown=Math.max(0,Number(settings.timers.shooting_seconds||390))*1000;
+    const cooldown=Number(row.vip_until||0)>now?Math.round(baseCooldown*270/390):baseCooldown;
     const until=now+duration;
     const {data,error}=await supabase.from('players').update({shooting_session_until:until,next_shooting_at:until+cooldown}).eq('username',req.username).select('*').single();
     if(error)throw error;
@@ -946,35 +949,36 @@ app.post('/api/player/action', auth, async (req, res) => {
       if ((actor.country || '') !== (target.country || '')) return res.status(400).json({ error: 'Musíte byť v rovnakej krajine.' });
       if (actorRank - targetRank > 3) return res.status(403).json({ error: 'Môžeš útočiť najviac na hráča o tri hodnosti nižšie.' });
       if (Number(actor.health ?? 100) < 20) return res.status(400).json({ error: 'Máš príliš málo zdravia.' });
-      if (Number(actor.ammo || 0) < 10) return res.status(400).json({ error: 'Na útok potrebuješ 10 nábojov.' });
       const settings = await getGameSettings();
+      const attackAmmoCost = Number(settings.combat.attack_ammo_cost || 10);
+      if (Number(actor.ammo || 0) < attackAmmoCost) return res.status(400).json({ error: 'Na útok potrebuješ ' + attackAmmoCost + ' nábojov.' });
       const attackCooldown = Number(settings.timers.attack_seconds || 0) * 1000;
       if (Number(actor.next_attack_at || 0) > now) return res.status(429).json({ error: 'Ďalší útok môžeš vykonať po uplynutí časovača.' });
       const attackPower = Number(actor.strength || 1) + Number(actor.weapon_power || 1) * 3;
       const defensePower = Number(target.strength || 1) + Number(target.weapon_power || 1) * 3;
-      const chance = Math.max(8, Math.min(92, 100 * attackPower / (attackPower + defensePower)));
+      const chance = Math.max(Number(settings.combat.attack_min_chance), Math.min(Number(settings.combat.attack_max_chance), 100 * attackPower / (attackPower + defensePower)));
       const success = Math.random() * 100 < chance;
       const doubleAttack = Number(actor.double_attack_charges || 0) > 0;
-      const damage = doubleAttack ? 40 : 20;
-      const actorPatch = { ammo: Number(actor.ammo || 0) - 10, last_attack_at: now, next_attack_at: now + attackCooldown };
+      const damage = doubleAttack ? Number(settings.combat.double_attack_damage || 40) : Number(settings.combat.attack_damage || 20);
+      const actorPatch = { ammo: Number(actor.ammo || 0) - attackAmmoCost, last_attack_at: now, next_attack_at: now + attackCooldown };
       if (doubleAttack) actorPatch.double_attack_charges = Number(actor.double_attack_charges || 0) - 1;
       if (success) {
-        actorPatch.xp = Number(actor.xp || 0) + 20;
+        actorPatch.xp = Number(actor.xp || 0) + Number(settings.combat.attack_xp || 20);
         actorPatch.level = Math.max(Number(actor.level || 1), Math.floor(actorPatch.xp / 100) + 1);
-        actorPatch.respect = Number(actor.respect || 0) + 5;
+        actorPatch.respect = Number(actor.respect || 0) + Number(settings.combat.attack_respect || 5);
         await supabase.from('players').update({
           health: Math.max(0, Number(target.health ?? 100) - damage),
           wanted: Math.min(100, Number(target.wanted || 0) + 5)
         }).eq('username', target.username);
       } else {
-        actorPatch.health = Math.max(1, Number(actor.health ?? 100) - 5);
+        actorPatch.health = Math.max(1, Number(actor.health ?? 100) - Number(settings.combat.failed_health_loss || 5));
       }
       const { error } = await supabase.from('players').update(actorPatch).eq('username', actor.username);
       if (error) throw error;
-      await writeAudit(actor.username, 'player_attack', target.username, { success, chance: Math.round(chance), ammo: 10 });
+      await writeAudit(actor.username, 'player_attack', target.username, { success, chance: Math.round(chance), ammo: attackAmmoCost, doubleAttack });
       const updatedActor = await loadPlayer(actor.username);
       return res.json({ player: publicPlayer(updatedActor), success, chance: Math.round(chance),
-        result: success ? 'Útok sa podaril! ' + (doubleAttack ? 'Dvojitý zásah: súper stratil 40 % zdravia. ' : 'Súper stratil 20 % zdravia. ') + 'Získal si 20 XP a 5 rešpektu.' : 'Útok sa nepodaril. Stratil si 5 % zdravia a 10 nábojov.' });
+        result: success ? 'Útok sa podaril! ' + (doubleAttack ? 'Dvojitý zásah: súper stratil ' + damage + ' % zdravia. ' : 'Súper stratil ' + damage + ' % zdravia. ') + 'Získal si odmenu za útok.' : 'Útok sa nepodaril. Stratil si zdravie a náboje.' });
     }
     if (action === 'steal_cash') {
       const now = Date.now();
@@ -1119,7 +1123,7 @@ app.get('/api/owner/players', auth, ownerOnly, async (_req, res) => {
 app.patch('/api/owner/player', auth, ownerOnly, async (req, res) => {
   try {
     const username = String(req.body.username || '').trim();
-    const allowed = ['cash', 'bank', 'credits', 'level', 'xp', 'wanted', 'jail_until', 'health', 'ammo', 'strength', 'weapon_power', 'respect', 'vip_until', 'miracle_stones', 'protection_until', 'bank_actions', 'bank_actions_bonus', 'energy', 'max_energy'];
+    const allowed = ['cash', 'bank', 'credits', 'level', 'xp', 'wanted', 'jail_until', 'health', 'ammo', 'strength', 'weapon_power', 'respect', 'vip_until', 'miracle_stones', 'protection_until', 'bank_actions', 'bank_actions_bonus', 'shooting_skill', 'shooting_xp', 'double_attack_charges', 'energy', 'max_energy'];
     const patch = {};
     for (const key of allowed) {
       if (req.body[key] === undefined) continue;
@@ -1160,7 +1164,7 @@ app.post('/api/owner/reset-player', auth, ownerOnly, async (req, res) => {
       cash: 1000000, bank: 3000000, credits: 0, level: 1, xp: 0, respect: 0,
       health: 100, energy: 100, max_energy: 100, ammo: 100, bank_actions: 20, bank_actions_bonus: 0, bank_actions_day: new Date().toISOString().slice(0, 10), miracle_stones: 0,
       strength: 1, weapon_power: 1, wanted: 0, jail_until: 0, vip_until: 0,
-      protection_until: 0, last_attack_at: 0, last_crime_at: 0, last_mission_at: 0, next_attack_at: 0, next_crime_at: 0, next_car_theft_at: 0, next_boxing_at: 0, next_mission_at: 0, country: 'Slovensko'
+      protection_until: 0, last_attack_at: 0, last_crime_at: 0, last_mission_at: 0, next_attack_at: 0, next_crime_at: 0, next_car_theft_at: 0, next_boxing_at: 0, next_mission_at: 0, shooting_skill: 0, shooting_xp: 0, shooting_session_until: 0, next_shooting_at: 0, double_attack_charges: 0, country: 'Slovensko'
     };
     const { error } = await supabase.from('players').update(patch).eq('username', username);
     if (error) throw error;
@@ -1284,6 +1288,11 @@ app.patch('/api/owner/settings', auth, ownerOnly, async (req, res) => {
         return { key, name, level:n(c.level,1,1000), baseChance:n(c.baseChance,0,95), rewardMin:n(c.rewardMin,0,100000000), rewardMax:n(c.rewardMax,0,100000000), jail:n(c.jail,0,86400), wanted:n(c.wanted,0,100), enabled:c.enabled !== false };
       });
       if (next.crime_catalog.some(c=>c.rewardMax<c.rewardMin)) throw new Error('Maximálna odmena zločinu musí byť aspoň minimálna.');
+    }
+    if (input.combat) {
+      next.combat = { ...current.combat };
+      for (const key of ['attack_ammo_cost','attack_damage','double_attack_damage','attack_min_chance','attack_max_chance','failed_health_loss','attack_xp','attack_respect']) if(input.combat[key]!==undefined) next.combat[key]=numberField(input.combat,key,0,100000);
+      if(next.combat.attack_min_chance>next.combat.attack_max_chance||next.combat.attack_max_chance>100) throw new Error('Skontroluj šance útoku.');
     }
     if (input.shooting) {
       next.shooting = { ...current.shooting };
@@ -1429,7 +1438,7 @@ app.post('/api/owner/reset-game', auth, ownerOnly, async (req, res) => {
       cash: Number(start.cash), bank: Number(start.bank), credits: Number(start.credits || 0), level: 1, xp: 0, respect: 0,
       health: 100, energy: 100, max_energy: 100, ammo: Number(start.ammo), bank_actions: Number(start.vip_days) > 0 ? Number(settings.vip.bank_actions || 25) : 20, bank_actions_bonus: 0, bank_actions_day: new Date().toISOString().slice(0, 10),
       miracle_stones: 0, strength: 1, weapon_power: 1, wanted: 0, jail_until: 0, vip_until: Date.now() + Number(start.vip_days) * 86400000,
-      protection_until: 0, last_attack_at: 0, last_crime_at: 0, last_mission_at: 0, next_attack_at: 0, next_crime_at: 0, next_car_theft_at: 0, next_boxing_at: 0, next_mission_at: 0, country: 'Slovensko'
+      protection_until: 0, last_attack_at: 0, last_crime_at: 0, last_mission_at: 0, next_attack_at: 0, next_crime_at: 0, next_car_theft_at: 0, next_boxing_at: 0, next_mission_at: 0, shooting_skill: 0, shooting_xp: 0, shooting_session_until: 0, next_shooting_at: 0, double_attack_charges: 0, country: 'Slovensko'
     };
     const { error } = await supabase.from('players').update(patch).neq('role', 'owner');
     if (error) throw error;
