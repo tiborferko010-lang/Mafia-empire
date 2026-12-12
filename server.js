@@ -166,7 +166,7 @@ function publicPlayer(row) {
     username: row.username,
     role: row.role || 'player',
     is_owner: row.role === 'owner',
-    is_vip: Number(row.vip_until || 0) > Date.now(),
+    is_vip: row.role === 'owner' || Number(row.vip_until || 0) > Date.now(),
     health: Number(row.health ?? 100),
     ammo: Number(row.ammo || 0),
     bank_actions: Number(row.bank_actions ?? 20),
@@ -194,6 +194,12 @@ async function loadPlayer(username) {
   const { data, error } = await supabase
     .from('players').select('*').eq('username', username).maybeSingle();
   if (error) throw error;
+  if (data?.role === 'owner' && Number(data.vip_until || 0) < 8640000000000000) {
+    const { error: vipError } = await supabase.from('players')
+      .update({ vip_until: 8640000000000000 }).eq('username', username);
+    if (vipError) throw vipError;
+    data.vip_until = 8640000000000000;
+  }
   return data;
 }
 
@@ -405,14 +411,15 @@ app.get('/api/timers', auth, async (req, res) => {
     const pharaohLast = await supabase.from('game_audit_logs').select('created_at').eq('actor_username',req.username).eq('action','pharaoh_attempt').order('created_at',{ascending:false}).limit(1).maybeSingle();
     if (pharaohLast.error) throw pharaohLast.error;
     const pharaohReadyAt = pharaohLast.data ? new Date(pharaohLast.data.created_at).getTime() + Number(settings.pharaoh.cooldown_days||7)*86400000 : 0;
+    const systemCarReadyAt = Number(row.next_car_theft_at || 0) > now ? Number(row.next_car_theft_at) : 0;
+    const playerCarReadyAt = Number(row.next_player_car_theft_at || 0) > now ? Number(row.next_player_car_theft_at) : 0;
     const timers = [
       { key:'crime', icon:'🕵️', name:'Zločin', readyAt:Number(row.next_crime_at || 0) },
-      { key:'car', icon:'🚗', name:'Krádež auta', readyAt:Number(row.next_car_theft_at || 0) },
+      { key:'car', icon:'🚗', name:'Krádež áut', readyAt:Math.min(systemCarReadyAt || 0, playerCarReadyAt || 0) },
       { key:'attack', icon:'🎯', name:'Útok na hráča', readyAt:Number(row.next_attack_at || 0) },
       { key:'shooting', icon:'🎯', name:'Strelnica', readyAt:Number(row.next_shooting_at || 0) },
       { key:'race', icon:'🏁', name:'Preteky', readyAt:Number(row.next_race_at || 0) },
       { key:'player_robbery', icon:'💰', name:'Okradnúť hráča', readyAt:Number(row.next_player_robbery_at || 0) },
-      { key:'player_car', icon:'🚘', name:'Ukradnúť hráčovi auto', readyAt:Number(row.next_player_car_theft_at || 0) },
       { key:'boxing', icon:'🥊', name:'Boxerský klub', readyAt:Number(row.next_boxing_at || 0) },
       { key:'mission', icon:'📋', name:'Misie', readyAt:Number(row.next_mission_at || 0) },
       { key:'pharaoh', icon:'𓂀', name:'Faraón', readyAt:pharaohReadyAt }
@@ -1263,7 +1270,7 @@ app.get('/api/players/search', auth, async (req, res) => {
       .ilike('username', '%' + query + '%')
       .order('xp', { ascending: false }).limit(20);
     if (error) throw error;
-    res.json({ players: (data || []).map(p => ({ ...p, is_vip: Number(p.vip_until || 0) > Date.now() })) });
+    res.json({ players: (data || []).map(p => ({ ...p, is_vip: p.role === 'owner' || Number(p.vip_until || 0) > Date.now() })) });
   } catch (error) {
     console.error('Vyhľadávanie hráčov:', error.message);
     res.status(500).json({ error: 'Hráčov sa nepodarilo vyhľadať.' });
@@ -1299,14 +1306,15 @@ app.get('/api/chat', auth, async (_req, res) => {
     let staffByName = {};
     if (names.length) {
       const { data: staff, error: staffError } = await supabase.from('players')
-        .select('username, role, staff_title, staff_color').in('username', names);
+        .select('username, role, staff_title, staff_color, vip_until').in('username', names);
       if (staffError) throw staffError;
       staffByName = Object.fromEntries((staff || []).map(p => [p.username, p]));
     }
     res.json({ messages: messages.map(m => {
       const p = staffByName[m.username] || {};
       return { ...m, role: p.role || 'player', staff_title: p.staff_title || '',
-        staff_color: /^#[0-9a-fA-F]{6}$/.test(String(p.staff_color || '')) ? p.staff_color : '' };
+        staff_color: /^#[0-9a-fA-F]{6}$/.test(String(p.staff_color || '')) ? p.staff_color : '',
+        is_vip: p.role === 'owner' || Number(p.vip_until || 0) > Date.now() };
     }) });
   } catch (error) {
     console.error('Chat načítanie:', error.message);
