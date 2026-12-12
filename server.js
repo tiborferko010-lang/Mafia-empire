@@ -1294,7 +1294,20 @@ app.get('/api/chat', auth, async (_req, res) => {
     const { data, error } = await supabase.from('chat_messages')
       .select('id, username, message, created_at').order('created_at', { ascending: false }).limit(50);
     if (error) throw error;
-    res.json({ messages: (data || []).reverse() });
+    const messages = (data || []).reverse();
+    const names = [...new Set(messages.map(m => m.username).filter(Boolean))];
+    let staffByName = {};
+    if (names.length) {
+      const { data: staff, error: staffError } = await supabase.from('players')
+        .select('username, role, staff_title, staff_color').in('username', names);
+      if (staffError) throw staffError;
+      staffByName = Object.fromEntries((staff || []).map(p => [p.username, p]));
+    }
+    res.json({ messages: messages.map(m => {
+      const p = staffByName[m.username] || {};
+      return { ...m, role: p.role || 'player', staff_title: p.staff_title || '',
+        staff_color: /^#[0-9a-fA-F]{6}$/.test(String(p.staff_color || '')) ? p.staff_color : '' };
+    }) });
   } catch (error) {
     console.error('Chat načítanie:', error.message);
     res.status(500).json({ error: 'Chat sa nepodarilo načítať.' });
