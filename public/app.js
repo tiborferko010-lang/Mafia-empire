@@ -363,48 +363,24 @@ api("/api/me")
 
 
 async function loadCars() {
-  const container = $("carGrid");
-  if (!container || !player) return;
-  try {
-    const data = await api("/api/cars");
-    renderCars(data.cars || []);
-  } catch (error) {
-    container.textContent = error.message;
-  }
+  const box = $("carGrid");
+  if (box) box.innerHTML = '<p class="owner-help">Vyhľadaj hráča a otvor jeho profil. Tam môžeš skúsiť ukradnúť jeho auto. Vlastné autá sa tu nekupujú.</p>';
 }
-function renderCars(cars) {
-  const container = $("carGrid");
-  if (!container) return;
-  container.innerHTML = cars.map(car => `
-    <article class="car-card ${car.active ? "active" : ""}">
-      <div class="car-art">${car.key === "compact" ? "🚗" : car.key === "sedan" ? "🚘" : car.key === "suv" ? "🚙" : car.key === "sports" ? "🏎️" : "🚖"}</div>
-      <div class="car-info">
-        <span class="eyebrow">${esc(car.type)}</span>
-        <h4>${esc(car.name)}</h4>
-        <p>${esc(car.description)}</p>
-        <div class="car-meta"><span>Výkon <b>${esc(car.power)} HP</b></span><strong>${money(car.price)}</strong></div>
-        ${car.active ? '<span class="car-status">AKTÍVNE VOZIDLO</span>' : car.owned ? '<button class="gold-btn" data-select-car="' + esc(car.key) + '">POUŽIŤ VOZIDLO</button>' : '<button class="primary small" data-buy-car="' + esc(car.key) + '">KÚPIŤ VOZIDLO</button>'}
-      </div>
-    </article>
-  `).join("");
-}
-if ($("carGrid")) $("carGrid").addEventListener("click", async event => {
-  const buyKey = event.target.closest("[data-buy-car]")?.dataset.buyCar;
-  const selectKey = event.target.closest("[data-select-car]")?.dataset.selectCar;
+async function searchCarTheftTargets() {
+  const query = $("carTheftSearchInput")?.value.trim() || "";
+  const box = $("carTheftSearchResults");
+  if (!box) return;
+  if (query.length < 2) { box.textContent = "Zadaj aspoň 2 znaky mena hráča."; return; }
   try {
-    if (buyKey) {
-      const data = await api("/api/cars/buy", { car_key: buyKey });
-      if (data.player) render(data.player);
-      renderCars(data.cars || []);
-      toast(data.result || "Vozidlo kúpené.");
-    } else if (selectKey) {
-      const data = await api("/api/cars/select", { car_key: selectKey });
-      renderCars(data.cars || []);
-      toast(data.result || "Vozidlo vybrané.");
-    }
-  } catch (error) {
-    toast(error.message);
-  }
+    const data = await api("/api/players/search?q=" + encodeURIComponent(query));
+    box.innerHTML = (data.players || []).map(p => '<div class="leader-row"><b>' + esc(p.username) + '</b><span>ÚROVEŇ ' + esc(p.level || 1) + '</span><button class="gold-btn" type="button" data-car-target="' + esc(p.username) + '">OTVORIŤ PROFIL</button></div>').join("") || "Nenašli sa žiadni hráči.";
+  } catch(e) { box.textContent = e.message; }
+}
+if ($("carTheftSearchButton")) $("carTheftSearchButton").onclick = searchCarTheftTargets;
+if ($("carTheftSearchInput")) $("carTheftSearchInput").addEventListener("keydown", e => { if (e.key === "Enter") searchCarTheftTargets(); });
+if ($("carTheftSearchResults")) $("carTheftSearchResults").addEventListener("click", e => {
+  const username = e.target.closest("[data-car-target]")?.dataset.carTarget;
+  if (username) openPlayerProfile(username);
 });
 
 let ownerPlayers = [];
@@ -636,6 +612,7 @@ async function loadOwnerSettings() {
   try {
     const data = await api("/api/owner/settings");
     const s = data.settings;
+    if ($("setDifficulty")) $("setDifficulty").value = s.difficulty || "medium";
     const set = (id, value) => { if ($(id)) $(id).value = value ?? 0; };
     set("setRegCash",s.registration_rewards.cash); set("setRegBank",s.registration_rewards.bank);
     set("setRegCredits",s.registration_rewards.credits); set("setRegAmmo",s.registration_rewards.ammo); set("setRegVip",s.registration_rewards.vip_days);
@@ -661,7 +638,7 @@ if ($("ownerSaveSettings")) $("ownerSaveSettings").onclick = async () => {
   let crimeCatalog;
   try { crimeCatalog=JSON.parse($("crimeCatalogJson").value); if(!Array.isArray(crimeCatalog)) throw new Error(); }
   catch(e) { $("ownerSettingsNotice").textContent="Zoznam zločinov nie je platný JSON."; return; }
-  const settings={crime_catalog:crimeCatalog,registration_rewards:{cash:num("setRegCash"),bank:num("setRegBank"),credits:num("setRegCredits"),ammo:num("setRegAmmo"),vip_days:num("setRegVip")},rewards:{mission_cash_min:num("setMissionCashMin"),mission_cash_max:num("setMissionCashMax"),mission_xp_min:num("setMissionXpMin"),mission_xp_max:num("setMissionXpMax")},timers:{attack_seconds:num("setAttackTimer"),mission_seconds:num("setMissionTimer"),crime_seconds:num("setCrimeTimer"),surrender_jail_seconds:num("setSurrenderJail"),car_theft_seconds:num("setCarTheftTimer"),race_seconds:num("setRaceTimer"),shooting_seconds:num("setShootingTimer"),boxing_seconds:num("setBoxingTimer"),hi_lo_seconds:num("setHiLoTimer"),safe_seconds:num("setSafeTimer"),case_seconds:num("setCaseTimer"),truck_robbery_seconds:num("setTruckTimer"),flight_seconds:num("setFlightTimer"),gym_seconds:num("setGymTimer")},vip:{bank_actions:num("setVipBank"),stock_fee:num("setVipStock")/100,construction_speed:num("setVipBuildSpeed"),construction_discount:num("setVipBuildDiscount")/100,junkyard_hours:num("setVipJunkyard"),garage_slots:num("setVipGarage")},exchange_prices:prices,group_robbery:{daily_limit:num("setGroupLimit"),min_players:num("setGroupMinPlayers"),reward_min:num("setGroupRewardMin"),reward_max:num("setGroupRewardMax"),fail_jail_seconds:num("setGroupFailJail"),success_base_chance:num("setGroupChance"),rank_bonus:num("setGroupRankBonus")},combat:{attack_ammo_cost:num("setAttackAmmoCost"),attack_damage:num("setAttackDamage"),double_attack_damage:num("setDoubleAttackDamage"),attack_min_chance:num("setAttackMinChance"),attack_max_chance:num("setAttackMaxChance"),failed_health_loss:num("setFailedHealthLoss"),attack_xp:num("setAttackXp"),attack_respect:num("setAttackRespect"),max_attacks_per_target_day:num("setAttackTargetLimit")},shooting:{session_seconds:num("setShootingDuration"),xp_per_level:num("setShootingXp"),points_min:num("setShootingMin"),points_max:num("setShootingMax"),civilian_penalty:num("setShootingPenalty")}};
+  const settings={difficulty:$("setDifficulty").value,crime_catalog:crimeCatalog,registration_rewards:{cash:num("setRegCash"),bank:num("setRegBank"),credits:num("setRegCredits"),ammo:num("setRegAmmo"),vip_days:num("setRegVip")},rewards:{mission_cash_min:num("setMissionCashMin"),mission_cash_max:num("setMissionCashMax"),mission_xp_min:num("setMissionXpMin"),mission_xp_max:num("setMissionXpMax")},timers:{attack_seconds:num("setAttackTimer"),mission_seconds:num("setMissionTimer"),crime_seconds:num("setCrimeTimer"),surrender_jail_seconds:num("setSurrenderJail"),car_theft_seconds:num("setCarTheftTimer"),race_seconds:num("setRaceTimer"),shooting_seconds:num("setShootingTimer"),boxing_seconds:num("setBoxingTimer"),hi_lo_seconds:num("setHiLoTimer"),safe_seconds:num("setSafeTimer"),case_seconds:num("setCaseTimer"),truck_robbery_seconds:num("setTruckTimer"),flight_seconds:num("setFlightTimer"),gym_seconds:num("setGymTimer")},vip:{bank_actions:num("setVipBank"),stock_fee:num("setVipStock")/100,construction_speed:num("setVipBuildSpeed"),construction_discount:num("setVipBuildDiscount")/100,junkyard_hours:num("setVipJunkyard"),garage_slots:num("setVipGarage")},exchange_prices:prices,group_robbery:{daily_limit:num("setGroupLimit"),min_players:num("setGroupMinPlayers"),reward_min:num("setGroupRewardMin"),reward_max:num("setGroupRewardMax"),fail_jail_seconds:num("setGroupFailJail"),success_base_chance:num("setGroupChance"),rank_bonus:num("setGroupRankBonus")},combat:{attack_ammo_cost:num("setAttackAmmoCost"),attack_damage:num("setAttackDamage"),double_attack_damage:num("setDoubleAttackDamage"),attack_min_chance:num("setAttackMinChance"),attack_max_chance:num("setAttackMaxChance"),failed_health_loss:num("setFailedHealthLoss"),attack_xp:num("setAttackXp"),attack_respect:num("setAttackRespect"),max_attacks_per_target_day:num("setAttackTargetLimit")},shooting:{session_seconds:num("setShootingDuration"),xp_per_level:num("setShootingXp"),points_min:num("setShootingMin"),points_max:num("setShootingMax"),civilian_penalty:num("setShootingPenalty")}};
   try { const data=await api("/api/owner/settings",{settings});$("ownerSettingsNotice").textContent=data.result;toast(data.result); }
   catch(e){$("ownerSettingsNotice").textContent=e.message;}
 };
@@ -773,7 +750,7 @@ async function loadTimers() {
 }
 function renderTimers() {
   const box=$("timerGrid"); if(!box) return;
-  box.innerHTML=timerData.map(t=>'<article class="timer-row card"><span class="timer-icon">'+esc(t.icon)+'</span><b>'+esc(t.name)+'</b><strong class="'+(t.remaining>0?'waiting':'ready')+'" data-timer-key="'+esc(t.key)+'">'+(t.remaining>0?formatCountdown(t.remaining):'PRIPRAVENÉ')+'</strong></article>').join("");
+  box.innerHTML=timerData.map(t=>'<article class="timer-row card" data-timer-action="'+esc(t.key)+'" title="Otvoriť akciu"><span class="timer-icon">'+esc(t.icon)+'</span><b>'+esc(t.name)+'</b><strong class="'+(t.remaining>0?'waiting':'ready')+'" data-timer-key="'+esc(t.key)+'">'+(t.remaining>0?formatCountdown(t.remaining):'PRIPRAVENÉ')+'</strong></article>').join("");
 }
 setInterval(()=>{
   if(!timerData.length) return;
@@ -792,13 +769,14 @@ function activatePage(page) {
   if (page === "exchange") loadExchange();
 }
 document.querySelectorAll("[data-page]").forEach(button => button.addEventListener("click", () => activatePage(button.dataset.page)));
-if ($("quickCrime")) $("quickCrime").addEventListener("click", () => activatePage("crimes"));
-if ($("quickCarTheft")) $("quickCarTheft").addEventListener("click", () => {
-  activatePage("profile");
-  setTimeout(() => {
-    const search = $("playerSearchInput");
-    if (search) { search.focus(); search.scrollIntoView({behavior:"smooth",block:"center"}); }
-  }, 50);
+if ($("timerGrid")) $("timerGrid").addEventListener("click", event => {
+  const key = event.target.closest("[data-timer-action]")?.dataset.timerAction;
+  if (key === "crime") activatePage("crimes");
+  else if (key === "car") { activatePage("cars"); setTimeout(() => $("carTheftSearchInput")?.focus(), 40); }
+  else if (key === "attack") activatePage("profile");
+  else if (key === "shooting") activatePage("shooting");
+  else if (key === "boxing") activatePage("boxing");
+  else if (key === "mission") activatePage("home");
 });
 
 function updateGameClock() {
