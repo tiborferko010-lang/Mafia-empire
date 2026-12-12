@@ -95,6 +95,8 @@ function publicPlayer(row) {
     xp,
     respect: Number(row.respect || 0),
     weapon_power: Number(row.weapon_power || 1),
+    strength: Number(row.strength || 1),
+    vip_until: Number(row.vip_until || 0),
     wanted: Number(row.wanted || 0),
     credits: Number(row.credits || 0),
     country: row.country || 'Nezaradený',
@@ -313,6 +315,7 @@ app.get('/api/crimes', auth, async (req, res) => {
       ...crime,
       reward: crime.reward[0] + '-' + crime.reward[1],
       unlocked: Number(row.level || 1) >= crime.level,
+      success_chance: Math.max(20, Math.min(95, 100 - crime.risk + Math.min(10, Number(row.weapon_power || 1) * 2) + Math.min(10, Math.floor(Number(row.strength || 1) / 5)))),
       in_jail: Number(row.jail_until || 0) > Date.now()
     })) });
   } catch (error) {
@@ -330,7 +333,8 @@ app.post('/api/crimes/commit', auth, async (req, res) => {
     if (Number(row.jail_until || 0) > Date.now()) return res.status(400).json({ error: 'Si vo väzení. Počkaj na koniec trestu.' });
     if (Number(row.level || 1) < crime.level) return res.status(400).json({ error: 'Na tento zločin potrebuješ úroveň ' + crime.level + '.' });
 
-    const success = Math.random() * 100 >= crime.risk;
+    const successChance = Math.max(20, Math.min(95, 100 - crime.risk + Math.min(10, Number(row.weapon_power || 1) * 2) + Math.min(10, Math.floor(Number(row.strength || 1) / 5))));
+    const success = Math.random() * 100 < successChance;
     const now = Date.now();
     const gainedXp = success
       ? Math.floor(crime.xp[0] + Math.random() * (crime.xp[1] - crime.xp[0] + 1))
@@ -407,6 +411,108 @@ app.post('/api/shop/buy', auth, async (req, res) => {
     console.error('Nákup v obchode:', error.message);
     res.status(500).json({ error: 'Nákup sa nepodarilo dokončiť.' });
   }
+});
+
+
+const COUNTRIES = [
+  { name: 'Slovensko', fee: 0 }, { name: 'Česko', fee: 500 }, { name: 'Poľsko', fee: 700 },
+  { name: 'Rakúsko', fee: 900 }, { name: 'Nemecko', fee: 1200 }, { name: 'Taliansko', fee: 1600 },
+  { name: 'Francúzsko', fee: 2000 }, { name: 'Španielsko', fee: 2400 }, { name: 'USA', fee: 3500 },
+  { name: 'Japonsko', fee: 4200 }
+];
+
+app.get('/api/boxing', auth, async (_req, res) => {
+  try {
+    const { data, error } = await supabase.from('players')
+      .select('username, strength, weapon_power').order('strength', { ascending: false }).limit(30);
+    if (error) throw error;
+    res.json({ fighters: data || [] });
+  } catch (error) { res.status(500).json({ error: 'Boxerský klub sa nepodarilo načítať.' }); }
+});
+
+app.post('/api/boxing/train', auth, async (req, res) => {
+  try {
+    const { data, error } = await supabase.rpc('train_player_box', { p_username: req.username });
+    if (error) throw error;
+    await writeAudit(req.username, 'boxing_training', req.username, { cost: 250, strength: data.strength });
+    const row = await loadPlayer(req.username);
+    res.json({ player: publicPlayer(row), result: 'Tréning hotový. Sila sa zvýšila o 1 bod.' });
+  } catch (error) { res.status(400).json({ error: error.message || 'Tréning sa nepodaril.' }); }
+});
+
+app.post('/api/boxing/fight', auth, async (req, res) => {
+  try {
+    const target = String(req.body.username || '').trim();
+    if (!target || target.toLowerCase() === req.username.toLowerCase()) return res.status(400).json({ error: 'Vyber iného hráča.' });
+    const [attacker, defender] = await Promise.all([loadPlayer(req.username), loadPlayer(target)]);
+    if (!attacker || !defender) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
+    if (Number(attacker.jail_until || 0) > Date.now()) return res.status(400).json({ error: 'Z väzenia nemôžeš vstúpiť do ringu.' });
+    const aPower = Number(attacker.strength || 1) + Number(attacker.weapon_power || 1) * 3;
+    const dPower = Number(defender.strength || 1) + Number(defender.weapon_power || 1) * 3;
+    const aScore = aPower * (0.8 + Math.random() * 0.4);
+    const dScore = dPower * (0.8 + Math.random() * 0.4);
+    const winner = aScore >= dScore ? attacker.username : defender.username;
+    const { error: logError } = await supabase.from('player_fights').insert({
+      attacker_username: attacker.username, defender_username: defender.username,
+      winner_username: winner, attacker_strength: aPower, defender_strength: dPower
+    });
+    if (logError) throw logError;
+    const loser = winner === attacker.username ? defender : attacker;
+    const { error: rewardError } = await supabase.from('players').update({
+      respect: Number((winner === attacker.username ? attacker : defender).respect || 0) + 10
+    }).eq('username', winner);
+    if (rewardError) throw rewardError;
+    await writeAudit(req.username, 'boxing_fight', target, { winner });
+    res.json({ winner, result: winner === req.username ? 'Vyhral si súboj! Získavaš 10 rešpektu.' : 'Súper ťa porazil. Nabudúce potrénuj.' });
+  } catch (error) { res.status(500).json({ error: error.message || 'Súboj sa nepodarilo dokončiť.' }); }
+});
+
+app.get('/api/world', auth, async (req, res) => {
+  try {
+    const row = await loadPlayer(req.username);
+    res.json({ country: row?.country || 'Slovensko', countries: COUNTRIES });
+  } catch (error) { res.status(500).json({ error: 'Svet sa nepodarilo načítať.' }); }
+});
+
+app.post('/api/world/travel', auth, async (req, res) => {
+  try {
+    const country = COUNTRIES.find(item => item.name === String(req.body.country || ''));
+    if (!country) return res.status(400).json({ error: 'Vybraná krajina neexistuje.' });
+    const row = await loadPlayer(req.username);
+    if (!row) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
+    if (Number(row.cash || 0) < country.fee) return res.status(400).json({ error: 'Nemáš dosť hotovosti na cestu.' });
+    const { data, error } = await supabase.from('players').update({
+      country: country.name, cash: Number(row.cash || 0) - country.fee
+    }).eq('username', req.username).select('*').single();
+    if (error) throw error;
+    await writeAudit(req.username, 'country_travel', req.username, { country: country.name, fee: country.fee });
+    res.json({ player: publicPlayer(data), result: 'Pricestoval si do krajiny ' + country.name + '.' });
+  } catch (error) { res.status(500).json({ error: error.message || 'Cestu sa nepodarilo dokončiť.' }); }
+});
+
+const CREDIT_ITEMS = [
+  { key: 'strength10', name: 'Boxerský balík', description: '+10 bodov sily do profilu.', price: 100, strength: 10 },
+  { key: 'vip7', name: 'VIP členstvo na 7 dní', description: 'VIP označenie profilu na sedem dní.', price: 150, vipDays: 7 },
+  { key: 'strength30', name: 'Elitný tréning', description: '+30 bodov sily do profilu.', price: 250, strength: 30 }
+];
+
+app.get('/api/exchange', auth, (_req, res) => res.json({ items: CREDIT_ITEMS }));
+
+app.post('/api/exchange/buy', auth, async (req, res) => {
+  try {
+    const item = CREDIT_ITEMS.find(entry => entry.key === String(req.body.item || ''));
+    if (!item) return res.status(400).json({ error: 'Táto ponuka neexistuje.' });
+    const row = await loadPlayer(req.username);
+    if (!row) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
+    if (Number(row.credits || 0) < item.price) return res.status(400).json({ error: 'Nemáš dostatok kreditov.' });
+    const patch = { credits: Number(row.credits) - item.price };
+    if (item.strength) patch.strength = Number(row.strength || 1) + item.strength;
+    if (item.vipDays) patch.vip_until = Math.max(Date.now(), Number(row.vip_until || 0)) + item.vipDays * 86400000;
+    const { data, error } = await supabase.from('players').update(patch).eq('username', req.username).select('*').single();
+    if (error) throw error;
+    await writeAudit(req.username, 'credit_exchange_purchase', req.username, { item: item.key, price: item.price });
+    res.json({ player: publicPlayer(data), result: 'Zakúpené: ' + item.name });
+  } catch (error) { res.status(500).json({ error: error.message || 'Nákup sa nepodaril.' }); }
 });
 
 app.post('/api/bank', auth, async (req, res) => {
@@ -644,7 +750,7 @@ app.patch('/api/owner/player', auth, ownerOnly, async (req, res) => {
       .select('username, role, cash, bank, credits, level, xp, wanted, jail_until, country').maybeSingle();
     if (error) throw error;
     if (!data) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
-    await writeAudit(_req.username, 'player_update', username, patch);
+    await writeAudit(req.username, 'player_update', username, patch);
     res.json({ player: data });
   } catch (error) {
     console.error('Majiteľ - úprava hráča:', error.message);
