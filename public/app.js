@@ -66,6 +66,7 @@ function render(p) {
 
   $("auth").hidden = true;
   $("game").hidden = false;
+  if ($("miniChat")) $("miniChat").hidden = false;
   if (firstRender) activatePage("timers");
 
   if ($("logout")) $("logout").hidden = false;
