@@ -11,7 +11,7 @@ const money = n =>
 
 async function api(url, body) {
   const response = await fetch(url, {
-    method: url === "/api/owner/player" ? "PATCH" : (body !== undefined ? "POST" : "GET"),
+    method: url.startsWith("/api/owner/") && (url === "/api/owner/player" || url === "/api/owner/staff") ? "PATCH" : (body !== undefined ? "POST" : "GET"),
     headers: body !== undefined
       ? { "Content-Type": "application/json" }
       : {},
@@ -77,6 +77,9 @@ function render(p) {
   setText("levelCard", p.level ?? 1);
   setText("xp", (p.xp ?? 0) + " XP");
   setText("respect", p.respect ?? 0);
+  setText("boxingStrength", p.strength ?? 1);
+  setText("profileStrength", p.strength ?? 1);
+  setText("exchangeCredits", p.credits ?? 0);
   setText("wanted", (p.wanted ?? 0) + "%");
   setText("profileWanted", (p.wanted ?? 0) + " %");
 
@@ -106,6 +109,9 @@ function render(p) {
   loadCrimes();
   loadShop();
   loadProfile();
+  loadBoxing();
+  loadWorld();
+  loadExchange();
   if (p.role === "owner" || p.is_owner === true) loadOwnerPlayers();
 }
 
@@ -409,7 +415,7 @@ async function loadCrimes() {
     const data = await api("/api/crimes");
     box.innerHTML = (data.crimes || []).map(crime => `
       <article class="crime-card ${crime.unlocked ? "" : "locked"}">
-        <div class="crime-top"><span class="crime-symbol">♠</span><span class="crime-risk">RIZIKO ${esc(crime.risk)}%</span></div>
+        <div class="crime-top"><span class="crime-symbol">♠</span><span class="crime-risk">ÚSPECH ${esc(crime.success_chance ?? (100-crime.risk))}%</span></div>
         <span class="eyebrow">OD ÚROVNE ${esc(crime.level)}</span>
         <h4>${esc(crime.name)}</h4><p>${esc(crime.description)}</p>
         <div class="crime-reward"><span>MOŽNÁ ODMENA</span><b>${esc(crime.reward)} €</b></div>
@@ -465,6 +471,7 @@ async function loadProfile() {
     const data = await api("/api/profile");
     const p = data.profile;
     setText("profileWeapon", p.weapon_power);
+    setText("profileStrength", p.strength ?? 1);
     setText("profileCars", p.cars);
     setText("profileXp", Number(p.xp).toLocaleString("sk-SK"));
     setText("profileJoined", p.joined ? new Date(p.joined).toLocaleDateString("sk-SK") : "—");
@@ -519,3 +526,63 @@ async function loadOwnerChatHistory() {
     $("ownerChatList").innerHTML = (data.messages || []).map(m => '<div class="owner-log-row"><b>' + esc(m.username) + '</b><span>' + esc(m.message) + '</span><small>' + new Date(m.created_at).toLocaleString("sk-SK") + '</small></div>').join("") || '<p class="owner-help">Chat je zatiaľ prázdny.</p>';
   } catch(e) { $("ownerChatList").textContent = e.message; }
 }
+
+document.querySelectorAll("[data-page]").forEach(button => button.addEventListener("click", () => {
+  const page = button.dataset.page;
+  document.querySelectorAll("[data-page]").forEach(item => item.classList.toggle("active", item === button));
+  document.querySelectorAll("[data-page-panel]").forEach(panel => panel.classList.toggle("active", panel.dataset.pagePanel === page));
+  if (page === "boxing") loadBoxing();
+  if (page === "world") loadWorld();
+  if (page === "exchange") loadExchange();
+}));
+function updateGameClock() {
+  const el = $("gameClock");
+  if (el) el.textContent = new Date().toLocaleTimeString("sk-SK", {hour12:false});
+}
+updateGameClock();
+setInterval(updateGameClock, 1000);
+
+async function loadBoxing() {
+  if (!player) return;
+  setText("boxingStrength", player.strength || 1);
+  try {
+    const data = await api("/api/boxing");
+    $("boxingLeaderboard").innerHTML = (data.fighters || []).map((p,i) => '<div class="leader-row"><span class="rank">#'+(i+1)+'</span><b>'+esc(p.username)+'</b><span>SILA '+esc(p.strength || 1)+'</span><span>VÝBAVA '+esc(p.weapon_power || 1)+'</span></div>').join("");
+    $("fightOpponent").innerHTML = '<option value="">Vyber súpera</option>'+(data.fighters || []).filter(p=>p.username.toLowerCase()!==player.username.toLowerCase()).map(p=>'<option value="'+esc(p.username)+'">'+esc(p.username)+' · sila '+esc(p.strength || 1)+'</option>').join("");
+  } catch(e) { $("boxingResult").textContent=e.message; }
+}
+if ($("boxingTrain")) $("boxingTrain").onclick = async () => {
+  try { const data=await api("/api/boxing/train",{}); render(data.player); toast(data.result); }
+  catch(e) { toast(e.message); }
+};
+if ($("boxingFight")) $("boxingFight").onclick = async () => {
+  const username=$("fightOpponent").value;
+  if(!username) return toast("Vyber súpera.");
+  try { const data=await api("/api/boxing/fight",{username}); $("boxingResult").textContent=data.result; toast(data.result); }
+  catch(e) { $("boxingResult").textContent=e.message; }
+};
+async function loadWorld() {
+  if(!player) return;
+  try {
+    const data=await api("/api/world");
+    setText("worldCurrent",data.country);
+    $("worldCountry").innerHTML=(data.countries||[]).map(c=>'<option value="'+esc(c.name)+'">'+esc(c.name)+' · '+money(c.fee)+'</option>').join("");
+  } catch(e) { $("worldNotice").textContent=e.message; }
+}
+if($("worldTravel")) $("worldTravel").onclick=async()=>{
+  try{const data=await api("/api/world/travel",{country:$("worldCountry").value});render(data.player);setText("worldNotice",data.result);toast(data.result);}
+  catch(e){setText("worldNotice",e.message);}
+};
+async function loadExchange() {
+  if(!player) return;
+  try {
+    const data=await api("/api/exchange");
+    $("exchangeGrid").innerHTML=(data.items||[]).map(item=>'<article class="shop-card"><div class="shop-icon">◆</div><h4>'+esc(item.name)+'</h4><p>'+esc(item.description)+'</p><strong class="shop-price">'+esc(item.price)+' kreditov</strong><button class="gold-btn" data-credit-buy="'+esc(item.key)+'">KÚPIŤ ZA KREDITY</button></article>').join("");
+  } catch(e) { $("exchangeGrid").textContent=e.message; }
+}
+if($("exchangeGrid")) $("exchangeGrid").addEventListener("click",async event=>{
+  const item=event.target.closest("[data-credit-buy]")?.dataset.creditBuy;
+  if(!item) return;
+  try{const data=await api("/api/exchange/buy",{item});render(data.player);toast(data.result);loadExchange();}
+  catch(e){toast(e.message);}
+});
