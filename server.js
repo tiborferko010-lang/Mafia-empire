@@ -179,9 +179,13 @@ app.get('/api/overview', async (_req, res) => {
 app.post('/api/register', async (req, res) => {
   try {
     const username = String(req.body.username || '').trim();
+    const email = String(req.body.email || '').trim().toLowerCase();
     const password = String(req.body.password || '');
     if (!/^[\p{L}\p{N}_-]{3,20}$/u.test(username)) {
       return res.status(400).json({ error: 'Meno musí mať 3–20 znakov (písmená, čísla, _ alebo -).' });
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+      return res.status(400).json({ error: 'Zadaj platnú e-mailovú adresu.' });
     }
     if (password.length < 8 || password.length > 72) {
       return res.status(400).json({ error: 'Heslo musí mať 8 až 72 znakov.' });
@@ -192,13 +196,18 @@ app.post('/api/register', async (req, res) => {
     if (findError) throw findError;
     if (existing?.length) return res.status(409).json({ error: 'Toto mafiánske meno už niekto používa.' });
 
+    const { data: existingEmail, error: emailError } = await supabase
+      .from('players').select('username').ilike('email', email).limit(1);
+    if (emailError) throw emailError;
+    if (existingEmail?.length) return res.status(409).json({ error: 'Tento e-mail už má vytvorený účet.' });
+
     const password_hash = await bcrypt.hash(password, 12);
     const ownerName = String(process.env.OWNER_USERNAME || '').trim().toLowerCase();
     const role = ownerName && username.toLowerCase() === ownerName ? 'owner' : 'player';
     const now = Date.now();
 
     const { data: created, error } = await supabase.from('players').insert({
-      username, password_hash, role,
+      username, email, password_hash, role,
       cash: 500, bank: 0, respect: 0, energy: 100, max_energy: 100,
       weapon_power: 1, jail_until: 0, last_energy_update: now,
       level: 1, xp: 0, wanted: 0, credits: 0, country: 'Nezaradený',
@@ -220,12 +229,14 @@ app.post('/api/register', async (req, res) => {
 
 app.post('/api/login', async (req, res) => {
   try {
-    const username = String(req.body.username || '').trim();
+    const identifier = String(req.body.identifier || req.body.username || '').trim();
     const password = String(req.body.password || '');
-    if (!username || !password) return res.status(400).json({ error: 'Vyplň meno aj heslo.' });
+    if (!identifier || !password) return res.status(400).json({ error: 'Vyplň e-mail alebo mafiánske meno a heslo.' });
 
     const { data: player, error } = await supabase
-      .from('players').select('*').ilike('username', username).maybeSingle();
+      .from('players').select('*')
+      .or('username.ilike.' + identifier + ',email.ilike.' + identifier)
+      .maybeSingle();
     if (error) throw error;
     if (!player || !(await bcrypt.compare(password, player.password_hash))) {
       return res.status(401).json({ error: 'Nesprávne meno alebo heslo.' });
