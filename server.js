@@ -108,6 +108,7 @@ const DEFAULT_GAME_SETTINGS = {
   combat: { attack_ammo_cost: 10, attack_damage: 20, double_attack_damage: 40, attack_min_chance: 8, attack_max_chance: 92, failed_health_loss: 5, attack_xp: 20, attack_respect: 5, max_attacks_per_target_day: 5 },
   group_robbery: { daily_limit: 7, min_players: 3, reward_min: 3000, reward_max: 12000, fail_jail_seconds: 300, success_base_chance: 35, rank_bonus: 3 },
   rewards: { mission_cash_min: 70, mission_cash_max: 180, mission_xp_min: 12, mission_xp_max: 25 },
+  difficulty: 'medium',
   crime_catalog: [
     { key:'candy', name:'Ukradnúť dieťaťu sladkosti', level:1, baseChance:67, rewardMin:20, rewardMax:55, jail:90, wanted:1, enabled:true },
     { key:'beggar', name:'Okradnúť žobráka', level:1, baseChance:14, rewardMin:45, rewardMax:100, jail:180, wanted:2, enabled:true },
@@ -118,7 +119,7 @@ const DEFAULT_GAME_SETTINGS = {
     { key:'museum', name:'Ukradnúť umenie z múzea', level:9, baseChance:0, rewardMin:2500, rewardMax:4500, jail:1200, wanted:20, enabled:true },
     { key:'president', name:'Uniesť prezidenta', level:12, baseChance:5, rewardMin:6000, rewardMax:10000, jail:1800, wanted:35, enabled:true }
   ],
-  timers: { attack_seconds: 60, mission_seconds: 0, crime_seconds: 90, surrender_jail_seconds: 600, car_theft_seconds: 180, race_seconds: 180, shooting_seconds: 390, boxing_seconds: 300, hi_lo_seconds: 300, safe_seconds: 300, case_seconds: 1800, truck_robbery_seconds: 900, flight_seconds: 900, gym_seconds: 43200 },
+  timers: { attack_seconds: 60, mission_seconds: 1800, crime_seconds: 90, surrender_jail_seconds: 600, car_theft_seconds: 180, race_seconds: 180, shooting_seconds: 390, boxing_seconds: 300, hi_lo_seconds: 300, safe_seconds: 300, case_seconds: 1800, truck_robbery_seconds: 900, flight_seconds: 900, gym_seconds: 43200 },
   vip: { bank_actions: 25, stock_fee: 0.015, construction_speed: 1.15, construction_discount: 0.10, junkyard_hours: 18, garage_slots: 3 }
 };
 async function getGameSettings() {
@@ -129,6 +130,7 @@ async function getGameSettings() {
     registration_rewards: { ...DEFAULT_GAME_SETTINGS.registration_rewards, ...(stored.registration_rewards || {}) },
     exchange_prices: { ...DEFAULT_GAME_SETTINGS.exchange_prices, ...(stored.exchange_prices || {}) },
     rewards: { ...DEFAULT_GAME_SETTINGS.rewards, ...(stored.rewards || {}) },
+    difficulty: ['easy','medium','hard'].includes(stored.difficulty) ? stored.difficulty : DEFAULT_GAME_SETTINGS.difficulty,
     crime_catalog: Array.isArray(stored.crime_catalog) ? stored.crime_catalog : DEFAULT_GAME_SETTINGS.crime_catalog,
     shooting: { ...DEFAULT_GAME_SETTINGS.shooting, ...(stored.shooting || {}) },
     combat: { ...DEFAULT_GAME_SETTINGS.combat, ...(stored.combat || {}) },
@@ -152,7 +154,7 @@ function publicPlayer(row) {
     protection_until: Number(row.protection_until || 0),
     cash: Number(row.cash || 0),
     bank: Number(row.bank || 0),
-    level: Math.max(1, Number(row.level || 1), Math.floor(xp / 100) + 1),
+    level: Math.max(1, Number(row.level || 1), Math.floor(xp / 1000) + 1),
     xp,
     respect: Number(row.respect || 0),
     weapon_power: Number(row.weapon_power || 1),
@@ -343,18 +345,19 @@ app.post('/api/action/mission', auth, async (req, res) => {
     const now = Date.now();
     if (Number(row.jail_until || 0) > now) return res.status(400).json({ error: 'Si vo väzení. Najprv si odpykaj trest.' });
     const settings = await getGameSettings();
-    const missionCooldown = Number(settings.timers.mission_seconds || 0) * 1000;
+    const missionCooldown = Number(settings.timers.mission_seconds || 1800) * 1000;
     if (Number(row.next_mission_at || 0) > now) return res.status(429).json({ error: 'Ďalšiu misiu môžeš vykonať po uplynutí časovača.' });
 
     const { data: config } = await supabase.from('config').select('happy_hour_multiplier').eq('id', 1).maybeSingle();
     const multiplier = Math.max(1, Math.min(5, Number(config?.happy_hour_multiplier || 1)));
     const reward = Math.floor((Number(settings.rewards.mission_cash_min) + Math.random() * (Number(settings.rewards.mission_cash_max) - Number(settings.rewards.mission_cash_min) + 1)) * multiplier);
-    const gainedXp = Math.floor((Number(settings.rewards.mission_xp_min) + Math.random() * (Number(settings.rewards.mission_xp_max) - Number(settings.rewards.mission_xp_min) + 1)) * multiplier);
+    const difficultyXp = settings.difficulty === 'hard' ? 0.6 : settings.difficulty === 'easy' ? 1 : 0.8;
+    const gainedXp = Math.max(1, Math.floor((Number(settings.rewards.mission_xp_min) + Math.random() * (Number(settings.rewards.mission_xp_max) - Number(settings.rewards.mission_xp_min) + 1)) * multiplier * difficultyXp));
     const newXp = Number(row.xp || 0) + gainedXp;
     const patch = {
       cash: Number(row.cash) + reward,
       xp: newXp,
-      level: Math.floor(newXp / 100) + 1,
+      level: Math.floor(newXp / 1000) + 1,
       respect: Number(row.respect || 0) + Math.max(1, Math.floor(gainedXp / 3)),
       last_mission_at: now,
       next_mission_at: now + missionCooldown,
@@ -408,10 +411,11 @@ app.get('/api/crimes', auth, async (req, res) => {
     if (!row) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
     const settings = await getGameSettings();
     const catalog = settings.crime_catalog || DEFAULT_GAME_SETTINGS.crime_catalog;
-    const levelBonus = Math.max(0, Math.floor((Number(row.level || 1) - 1) / 2));
+    const levelBonus = Math.max(0, Math.floor((Number(row.level || 1) - 1) / 3));
+    const difficultyBonus = settings.difficulty === 'easy' ? 15 : settings.difficulty === 'hard' ? -15 : 0;
     res.json({ crimes: catalog.filter(c => c.enabled !== false).map(c => {
       const base = Math.max(0, Math.min(95, Number(c.baseChance ?? 0)));
-      const chance = Math.max(0, Math.min(95, base + levelBonus + Math.min(10, Number(row.weapon_power || 1) - 1)));
+      const chance = Math.max(5, Math.min(90, base + levelBonus + Math.min(10, Number(row.weapon_power || 1) - 1) + difficultyBonus));
       return {
         ...c, description: c.description || 'Kriminálna akcia v meste.',
         reward: Number(c.rewardMin || 0) + '-' + Number(c.rewardMax || 0),
@@ -446,11 +450,13 @@ app.post('/api/crimes/commit', auth, async (req, res) => {
     }
     if (Number(row.level || 1) < Number(crime.level || 1)) return res.status(400).json({ error: 'Na tento zločin potrebuješ úroveň ' + crime.level + '.' });
 
-    const successChance = Math.max(0, Math.min(95, Number(crime.baseChance || 0) + Math.max(0, Math.floor((Number(row.level || 1) - 1) / 2)) + Math.min(10, Number(row.weapon_power || 1) - 1)));
+    const difficultyBonus = settings.difficulty === 'easy' ? 15 : settings.difficulty === 'hard' ? -15 : 0;
+    const successChance = Math.max(5, Math.min(90, Number(crime.baseChance || 0) + Math.max(0, Math.floor((Number(row.level || 1) - 1) / 3)) + Math.min(10, Number(row.weapon_power || 1) - 1) + difficultyBonus));
     const success = Math.random() * 100 < successChance;
     const xpMin = Number(crime.xpMin || Math.max(3, Math.floor(Number(crime.level || 1) * 3)));
     const xpMax = Number(crime.xpMax || xpMin + 6);
-    const gainedXp = success ? Math.floor(xpMin + Math.random() * (xpMax - xpMin + 1)) : Math.max(1, Math.floor(xpMin / 3));
+    const xpMultiplier = settings.difficulty === 'hard' ? 0.55 : settings.difficulty === 'easy' ? 1 : 0.75;
+    const gainedXp = success ? Math.max(1, Math.floor((xpMin + Math.random() * (xpMax - xpMin + 1)) * xpMultiplier)) : 0;
     const rewardMin = Number(crime.rewardMin || 0), rewardMax = Number(crime.rewardMax || rewardMin);
     const reward = success ? Math.floor(rewardMin + Math.random() * (rewardMax - rewardMin + 1)) : 0;
     const caught = !success && Math.random() < 0.65;
@@ -458,10 +464,10 @@ app.post('/api/crimes/commit', auth, async (req, res) => {
     const patch = {
       cash: Number(row.cash || 0) + reward,
       xp: newXp,
-      level: Math.max(Number(row.level || 1), Math.floor(newXp / 100) + 1),
+      level: Math.max(Number(row.level || 1), Math.floor(newXp / 1000) + 1),
       respect: Number(row.respect || 0) + (success ? Math.max(1, Math.floor(gainedXp / 3)) : 0),
       wanted: Math.min(100, Number(row.wanted || 0) + (success ? Number(crime.wanted || 1) : Number(crime.wanted || 1) * 2)),
-      jail_until: caught ? now + Math.round(Number(crime.jail || 300) * (1.25 - successChance / 100)) * 1000 : Number(row.jail_until || 0),
+      jail_until: caught ? now + Math.round(Number(crime.jail || 300) * (settings.difficulty === 'hard' ? 1.25 : settings.difficulty === 'easy' ? 0.8 : 1) * (1.25 - successChance / 100)) * 1000 : Number(row.jail_until || 0),
       last_crime_at: now,
       [cooldownField]: now + crimeCooldown,
       last_active: new Date().toISOString()
@@ -973,7 +979,7 @@ app.get('/api/player/:username', auth, async (req, res) => {
     const rankIndex = RANKS.reduce((n, item, i) => xp >= item.xp ? i : n, 0);
     res.json({ profile: {
       username: row.username, role: row.role || 'player', rank: rankForXp(xp), rankIndex,
-      level: Math.max(1, Number(row.level || 1), Math.floor(xp / 100) + 1), xp,
+      level: Math.max(1, Number(row.level || 1), Math.floor(xp / 1000) + 1), xp,
       health: Number(row.health ?? 100), cash: Number(row.cash || 0), bank: Number(row.bank || 0),
       respect: Number(row.respect || 0), credits: Number(row.credits || 0),
       country: row.country || 'Slovensko', strength: Number(row.strength || 1),
@@ -1029,7 +1035,7 @@ app.post('/api/player/action', auth, async (req, res) => {
       if (doubleAttack) actorPatch.double_attack_charges = Number(actor.double_attack_charges || 0) - 1;
       if (success) {
         actorPatch.xp = Number(actor.xp || 0) + Number(settings.combat.attack_xp || 20);
-        actorPatch.level = Math.max(Number(actor.level || 1), Math.floor(actorPatch.xp / 100) + 1);
+        actorPatch.level = Math.max(Number(actor.level || 1), Math.floor(actorPatch.xp / 1000) + 1);
         actorPatch.respect = Number(actor.respect || 0) + Number(settings.combat.attack_respect || 5);
         await supabase.from('players').update({
           health: Math.max(0, Number(target.health ?? 100) - damage),
@@ -1049,7 +1055,6 @@ app.post('/api/player/action', auth, async (req, res) => {
       const now=Date.now();
       if(Number(actor.jail_until||0)>now||Number(target.jail_until||0)>now)return res.status(400).json({error:'Z väzenia nemôžeš kradnúť auto ani byť okradnutý.'});
       if(Number(actor.protection_until||0)>now||Number(target.protection_until||0)>now)return res.status(400).json({error:'Aktívna ochrana bráni krádeži auta.'});
-      if((actor.country||'')!==(target.country||''))return res.status(400).json({error:'Auto môžeš ukradnúť iba hráčovi v rovnakej krajine.'});
       if(Number(actor.next_car_theft_at||0)>now)return res.status(429).json({error:'Na ďalšiu krádež auta ešte čakáš.'});
       const {data:cars,error:carsError}=await supabase.from('player_cars').select('id,car_key').eq('username',target.username).order('purchased_at',{ascending:true}).limit(1);
       if(carsError)throw carsError;
@@ -1057,7 +1062,8 @@ app.post('/api/player/action', auth, async (req, res) => {
       const settings=await getGameSettings();
       const baseCooldown=Number(settings.timers.car_theft_seconds||180)*1000;
       const cooldown=Number(actor.vip_until||0)>now?Math.round(baseCooldown*8/9):baseCooldown;
-      const chance=Math.max(5,Math.min(85,25+(actorRank-targetRank)*3+Number(actor.weapon_power||1)*4));
+      const difficultyBonus=settings.difficulty==='easy'?15:settings.difficulty==='hard'?-15:0;
+      const chance=Math.max(5,Math.min(85,25+(actorRank-targetRank)*3+Number(actor.weapon_power||1)*4+difficultyBonus));
       const success=Math.random()*100<chance;
       const caught=!success&&Math.random()<0.6;
       if(success){
@@ -1146,7 +1152,7 @@ app.get('/api/leaderboard', async (_req, res) => {
     res.json({ players: (data || []).map(p => ({
       username: p.username,
       role: p.role || 'player',
-      level: Math.max(1, Number(p.level || 1), Math.floor(Number(p.xp || 0) / 100) + 1),
+      level: Math.max(1, Number(p.level || 1), Math.floor(Number(p.xp || 0) / 1000) + 1),
       xp: Number(p.xp || 0),
       respect: Number(p.respect || 0),
       is_vip: Number(p.vip_until || 0) > Date.now()
@@ -1350,6 +1356,10 @@ app.patch('/api/owner/settings', auth, ownerOnly, async (req, res) => {
       if (!Number.isFinite(n) || n < min || n > max || (integer && !Number.isSafeInteger(n))) throw new Error('Neplatná hodnota: ' + key);
       return n;
     };
+    if (input.difficulty !== undefined) {
+      if (!['easy','medium','hard'].includes(input.difficulty)) throw new Error('Vyber ľahkú, strednú alebo ťažkú obtiažnosť.');
+      next.difficulty = input.difficulty;
+    }
     if (input.registration_rewards) {
       next.registration_rewards = {
         cash: numberField(input.registration_rewards, 'cash', 0, 1000000000),
