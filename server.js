@@ -102,6 +102,7 @@ async function auth(req, res, next) {
 const DEFAULT_GAME_SETTINGS = {
   registration_rewards: { cash: 1000000, bank: 3000000, credits: 0, ammo: 100, vip_days: 3 },
   exchange_prices: { health: 20, rename: 500, vip2: 50, vip15: 300, vip30: 500, bank1m: 60, bank5m: 275, bank15m: 700, bankActions5: 10, bankActions30: 30, stone: 100, protection12: 20, protection24: 30, protection48: 50, ammo500: 200, ammo5000: 1500 },
+  rewards: { mission_cash_min: 70, mission_cash_max: 180, mission_xp_min: 12, mission_xp_max: 25 },
   timers: { attack_seconds: 60, mission_seconds: 0, crime_seconds: 90 },
   vip: { bank_actions: 25, stock_fee: 0.015, construction_speed: 1.15, construction_discount: 0.10, junkyard_hours: 18, garage_slots: 3 }
 };
@@ -112,6 +113,7 @@ async function getGameSettings() {
   return { ...DEFAULT_GAME_SETTINGS, ...stored,
     registration_rewards: { ...DEFAULT_GAME_SETTINGS.registration_rewards, ...(stored.registration_rewards || {}) },
     exchange_prices: { ...DEFAULT_GAME_SETTINGS.exchange_prices, ...(stored.exchange_prices || {}) },
+    rewards: { ...DEFAULT_GAME_SETTINGS.rewards, ...(stored.rewards || {}) },
     timers: { ...DEFAULT_GAME_SETTINGS.timers, ...(stored.timers || {}) },
     vip: { ...DEFAULT_GAME_SETTINGS.vip, ...(stored.vip || {}) }
   };
@@ -325,8 +327,8 @@ app.post('/api/action/mission', auth, async (req, res) => {
 
     const { data: config } = await supabase.from('config').select('happy_hour_multiplier').eq('id', 1).maybeSingle();
     const multiplier = Math.max(1, Math.min(5, Number(config?.happy_hour_multiplier || 1)));
-    const reward = Math.floor((70 + Math.random() * 111) * multiplier);
-    const gainedXp = Math.floor((12 + Math.random() * 14) * multiplier);
+    const reward = Math.floor((Number(settings.rewards.mission_cash_min) + Math.random() * (Number(settings.rewards.mission_cash_max) - Number(settings.rewards.mission_cash_min) + 1)) * multiplier);
+    const gainedXp = Math.floor((Number(settings.rewards.mission_xp_min) + Math.random() * (Number(settings.rewards.mission_xp_max) - Number(settings.rewards.mission_xp_min) + 1)) * multiplier);
     const newXp = Number(row.xp || 0) + gainedXp;
     const patch = {
       cash: Number(row.cash) + reward,
@@ -1093,6 +1095,15 @@ app.patch('/api/owner/settings', auth, ownerOnly, async (req, res) => {
         vip_days: numberField(input.registration_rewards, 'vip_days', 0, 365)
       };
     }
+    if (input.rewards) {
+      next.rewards = {
+        mission_cash_min: numberField(input.rewards, 'mission_cash_min', 0, 1000000000),
+        mission_cash_max: numberField(input.rewards, 'mission_cash_max', 0, 1000000000),
+        mission_xp_min: numberField(input.rewards, 'mission_xp_min', 0, 1000000),
+        mission_xp_max: numberField(input.rewards, 'mission_xp_max', 0, 1000000)
+      };
+      if (next.rewards.mission_cash_max < next.rewards.mission_cash_min || next.rewards.mission_xp_max < next.rewards.mission_xp_min) throw new Error('Maximálna odmena musí byť aspoň taká veľká ako minimálna.');
+    }
     if (input.exchange_prices) {
       next.exchange_prices = { ...current.exchange_prices };
       for (const key of Object.keys(current.exchange_prices)) if (input.exchange_prices[key] !== undefined)
@@ -1127,7 +1138,8 @@ app.post('/api/owner/gift', auth, ownerOnly, async (req, res) => {
     const patch = {};
     for (const key of allowed) {
       const value = Number(req.body[key] || 0);
-      if (!Number.isSafeInteger(value) || value < 0 || value > 1000000000) return res.status(400).json({ error: 'Neplatný dar: ' + key });
+      const maxGift = key === 'vip_days' ? 3650 : 1000000000;
+      if (!Number.isSafeInteger(value) || value < 0 || value > maxGift) return res.status(400).json({ error: 'Neplatný dar: ' + key });
       if (!value) continue;
       const column = key === 'vip_days' ? 'vip_until' : key;
       patch[column] = key === 'vip_days' ? Math.max(Date.now(), Number(target.vip_until || 0)) + value * 86400000 : Number(target[column] || 0) + value;
@@ -1223,7 +1235,7 @@ app.post('/api/owner/reset-game', auth, ownerOnly, async (req, res) => {
     const start = settings.registration_rewards;
     const patch = {
       cash: Number(start.cash), bank: Number(start.bank), credits: Number(start.credits || 0), level: 1, xp: 0, respect: 0,
-      health: 100, ammo: Number(start.ammo), bank_actions: Number(settings.vip.bank_actions || 25), bank_actions_bonus: 0, bank_actions_day: new Date().toISOString().slice(0, 10),
+      health: 100, energy: 100, max_energy: 100, ammo: Number(start.ammo), bank_actions: Number(settings.vip.bank_actions || 25), bank_actions_bonus: 0, bank_actions_day: new Date().toISOString().slice(0, 10),
       miracle_stones: 0, strength: 1, weapon_power: 1, wanted: 0, jail_until: 0, vip_until: Date.now() + Number(start.vip_days) * 86400000,
       protection_until: 0, last_attack_at: 0, last_crime_at: 0, last_mission_at: 0, country: 'Slovensko', is_banned: false, ban_until: 0, ban_reason: '', muted_until: 0, mute_reason: ''
     };
