@@ -12,6 +12,8 @@ const money = n =>
 
 async function api(url, body) {
   const response = await fetch(url, {
+    credentials: "same-origin",
+    cache: "no-store",
     method: url.startsWith("/api/owner/") && ["/api/owner/player","/api/owner/staff","/api/owner/settings"].includes(url) ? "PATCH" : (body !== undefined ? "POST" : "GET"),
     headers: body !== undefined
       ? { "Content-Type": "application/json" }
@@ -595,6 +597,8 @@ async function loadOwnerSettings() {
     set("setRegCredits",s.registration_rewards.credits); set("setRegAmmo",s.registration_rewards.ammo); set("setRegVip",s.registration_rewards.vip_days);
     set("setMissionCashMin",s.rewards.mission_cash_min); set("setMissionCashMax",s.rewards.mission_cash_max); set("setMissionXpMin",s.rewards.mission_xp_min); set("setMissionXpMax",s.rewards.mission_xp_max);
     set("setAttackTimer",s.timers.attack_seconds); set("setMissionTimer",s.timers.mission_seconds); set("setCrimeTimer",s.timers.crime_seconds);
+    const timerIds={car_theft_seconds:"setCarTheftTimer",race_seconds:"setRaceTimer",shooting_seconds:"setShootingTimer",boxing_seconds:"setBoxingTimer",hi_lo_seconds:"setHiLoTimer",safe_seconds:"setSafeTimer",case_seconds:"setCaseTimer",truck_robbery_seconds:"setTruckTimer",flight_seconds:"setFlightTimer",gym_seconds:"setGymTimer"};
+    for(const [key,id] of Object.entries(timerIds))set(id,s.timers[key]);
     set("setVipBank",s.vip.bank_actions); set("setVipStock",Number(s.vip.stock_fee)*100);
     set("setVipBuildSpeed",s.vip.construction_speed); set("setVipBuildDiscount",Number(s.vip.construction_discount)*100);
     set("setVipJunkyard",s.vip.junkyard_hours); set("setVipGarage",s.vip.garage_slots);
@@ -605,10 +609,10 @@ async function loadOwnerSettings() {
 }
 if ($("ownerSaveSettings")) $("ownerSaveSettings").onclick = async () => {
   const num = id => Number($(id).value);
-  const fields=["setRegCash","setRegBank","setRegCredits","setRegAmmo","setRegVip","setMissionCashMin","setMissionCashMax","setMissionXpMin","setMissionXpMax","setAttackTimer","setMissionTimer","setCrimeTimer","setVipBank","setVipStock","setVipBuildSpeed","setVipBuildDiscount","setVipJunkyard","setVipGarage","priceHealth","priceRename","priceVip2","priceVip15","priceVip30","priceBank1m","priceBank5m","priceBank15m","priceBankActions5","priceBankActions30","priceStone","priceProtection12","priceProtection24","priceProtection48","priceAmmo500","priceAmmo5000"];
+  const fields=["setRegCash","setRegBank","setRegCredits","setRegAmmo","setRegVip","setMissionCashMin","setMissionCashMax","setMissionXpMin","setMissionXpMax","setAttackTimer","setMissionTimer","setCrimeTimer","setCarTheftTimer","setRaceTimer","setShootingTimer","setBoxingTimer","setHiLoTimer","setSafeTimer","setCaseTimer","setTruckTimer","setFlightTimer","setGymTimer","setVipBank","setVipStock","setVipBuildSpeed","setVipBuildDiscount","setVipJunkyard","setVipGarage","priceHealth","priceRename","priceVip2","priceVip15","priceVip30","priceBank1m","priceBank5m","priceBank15m","priceBankActions5","priceBankActions30","priceStone","priceProtection12","priceProtection24","priceProtection48","priceAmmo500","priceAmmo5000"];
   if(fields.some(id=>!Number.isFinite(num(id))||num(id)<0)){ $("ownerSettingsNotice").textContent="Skontroluj všetky hodnoty."; return; }
   const prices={health:num("priceHealth"),rename:num("priceRename"),vip2:num("priceVip2"),vip15:num("priceVip15"),vip30:num("priceVip30"),bank1m:num("priceBank1m"),bank5m:num("priceBank5m"),bank15m:num("priceBank15m"),bankActions5:num("priceBankActions5"),bankActions30:num("priceBankActions30"),stone:num("priceStone"),protection12:num("priceProtection12"),protection24:num("priceProtection24"),protection48:num("priceProtection48"),ammo500:num("priceAmmo500"),ammo5000:num("priceAmmo5000")};
-  const settings={registration_rewards:{cash:num("setRegCash"),bank:num("setRegBank"),credits:num("setRegCredits"),ammo:num("setRegAmmo"),vip_days:num("setRegVip")},rewards:{mission_cash_min:num("setMissionCashMin"),mission_cash_max:num("setMissionCashMax"),mission_xp_min:num("setMissionXpMin"),mission_xp_max:num("setMissionXpMax")},timers:{attack_seconds:num("setAttackTimer"),mission_seconds:num("setMissionTimer"),crime_seconds:num("setCrimeTimer")},vip:{bank_actions:num("setVipBank"),stock_fee:num("setVipStock")/100,construction_speed:num("setVipBuildSpeed"),construction_discount:num("setVipBuildDiscount")/100,junkyard_hours:num("setVipJunkyard"),garage_slots:num("setVipGarage")},exchange_prices:prices};
+  const settings={registration_rewards:{cash:num("setRegCash"),bank:num("setRegBank"),credits:num("setRegCredits"),ammo:num("setRegAmmo"),vip_days:num("setRegVip")},rewards:{mission_cash_min:num("setMissionCashMin"),mission_cash_max:num("setMissionCashMax"),mission_xp_min:num("setMissionXpMin"),mission_xp_max:num("setMissionXpMax")},timers:{attack_seconds:num("setAttackTimer"),mission_seconds:num("setMissionTimer"),crime_seconds:num("setCrimeTimer"),car_theft_seconds:num("setCarTheftTimer"),race_seconds:num("setRaceTimer"),shooting_seconds:num("setShootingTimer"),boxing_seconds:num("setBoxingTimer"),hi_lo_seconds:num("setHiLoTimer"),safe_seconds:num("setSafeTimer"),case_seconds:num("setCaseTimer"),truck_robbery_seconds:num("setTruckTimer"),flight_seconds:num("setFlightTimer"),gym_seconds:num("setGymTimer")},vip:{bank_actions:num("setVipBank"),stock_fee:num("setVipStock")/100,construction_speed:num("setVipBuildSpeed"),construction_discount:num("setVipBuildDiscount")/100,junkyard_hours:num("setVipJunkyard"),garage_slots:num("setVipGarage")},exchange_prices:prices};
   try { const data=await api("/api/owner/settings",{settings});$("ownerSettingsNotice").textContent=data.result;toast(data.result); }
   catch(e){$("ownerSettingsNotice").textContent=e.message;}
 };
