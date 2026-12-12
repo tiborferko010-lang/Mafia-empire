@@ -1,6 +1,7 @@
 
 let mode = "login";
 let player = null;
+let selectedPlayer = "";
 
 const $ = id => document.getElementById(id);
 
@@ -228,7 +229,7 @@ async function loadBoard() {
     board.innerHTML = data.players.map((p, index) => `
       <div class="leader-row">
         <span class="rank">#${index + 1}</span>
-        <b>${esc(p.username)}</b>
+        <button class="player-link role-text-${esc(p.role || 'player')}" data-player-profile="${esc(p.username)}" type="button">${esc(p.username)}</button>
         <span>LVL ${esc(p.level)}</span>
         <span>${esc(p.xp)} XP</span>
       </div>
@@ -389,6 +390,14 @@ function fillOwnerFields() {
   $("ownerLevel").value = p.level ?? 1;
   $("ownerXp").value = p.xp ?? 0;
   $("ownerWanted").value = p.wanted ?? 0;
+  $("ownerHealth").value = p.health ?? 100;
+  $("ownerAmmo").value = p.ammo ?? 0;
+  $("ownerStrength").value = p.strength ?? 1;
+  $("ownerWeapon").value = p.weapon_power ?? 1;
+  $("ownerRespect").value = p.respect ?? 0;
+  $("ownerVip").value = p.vip_until ?? 0;
+  $("ownerStones").value = p.miracle_stones ?? 0;
+  $("ownerBankActions").value = p.bank_actions ?? 20;
 }
 if ($("ownerPlayer")) $("ownerPlayer").onchange = fillOwnerFields;
 if ($("ownerRefresh")) $("ownerRefresh").onclick = loadOwnerPlayers;
@@ -396,7 +405,7 @@ if ($("ownerSave")) $("ownerSave").onclick = async () => {
   const username = $("ownerPlayer").value;
   if (!username) { $("ownerNotice").textContent = "Najprv vyber hráča."; return; }
   const body = { username };
-  for (const [field,id] of [["cash","ownerCash"],["bank","ownerBank"],["credits","ownerCredits"],["level","ownerLevel"],["xp","ownerXp"],["wanted","ownerWanted"]]) {
+  for (const [field,id] of [["cash","ownerCash"],["bank","ownerBank"],["credits","ownerCredits"],["level","ownerLevel"],["xp","ownerXp"],["wanted","ownerWanted"],["health","ownerHealth"],["ammo","ownerAmmo"],["strength","ownerStrength"],["weapon_power","ownerWeapon"],["respect","ownerRespect"],["vip_until","ownerVip"],["miracle_stones","ownerStones"],["bank_actions","ownerBankActions"]]) {
     const value = Number($(id).value);
     if (!Number.isSafeInteger(value) || value < 0) { $("ownerNotice").textContent = "Skontroluj zadané hodnoty."; return; }
     body[field] = value;
@@ -411,6 +420,19 @@ if ($("ownerSave")) $("ownerSave").onclick = async () => {
   } catch (error) { $("ownerNotice").textContent = error.message; }
 };
 
+if ($("ownerResetPlayer")) $("ownerResetPlayer").onclick = async () => {
+  const username = $("ownerPlayer").value;
+  if (!username) return toast("Najprv vyber hráča.");
+  if (!confirm("Naozaj resetovať celý herný účet hráča " + username + "?")) return;
+  try {
+    const data = await api("/api/owner/reset-player", { username });
+    $("ownerNotice").textContent = data.result;
+    toast(data.result);
+    await loadOwnerPlayers();
+    $("ownerPlayer").value = username;
+    fillOwnerFields();
+  } catch(e) { $("ownerNotice").textContent = e.message; }
+};
 async function loadCrimes() {
   const box = $("crimeGrid");
   if (!box || !player) return;
@@ -468,6 +490,53 @@ if ($("shopGrid")) $("shopGrid").addEventListener("click", async event => {
     loadShop();
   } catch (error) { toast(error.message); loadShop(); }
 });
+async function openPlayerProfile(username) {
+  if (!username || !player) return;
+  selectedPlayer = username;
+  $("playerModal").hidden = false;
+  $("modalPlayerName").textContent = username;
+  $("modalPlayerDetails").textContent = "Načítavam profil…";
+  $("playerActionNotice").textContent = "";
+  try {
+    const data = await api("/api/player/" + encodeURIComponent(username));
+    const p = data.profile;
+    const roleName = ({owner:"MAJITEĽ",admin:"ADMINISTRÁTOR",moderator:"MODERÁTOR",team:"TÍM"})[p.role] || "HRÁČ";
+    $("modalPlayerName").innerHTML = esc(p.username) + ' <span class="role-tag role-' + esc(p.role) + '">' + roleName + '</span>';
+    $("modalPlayerDetails").innerHTML = [
+      ["Hodnosť",p.rank],["Úroveň",p.level],["XP",Number(p.xp).toLocaleString("sk-SK")],
+      ["Zdravie",p.health+" %"],["Krajina",p.country],["Hotovosť",money(p.cash)],
+      ["Banka",money(p.bank)],["Kredity",p.credits],["Rešpekt",p.respect],
+      ["Sila / box",p.strength],["Výbava",p.weapon_power],["Munícia",p.ammo],
+      ["VIP",p.vip?"Áno":"Nie"]
+    ].map(([k,v])=>'<div class="profile-meta"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>').join("");
+    const blocked = p.role === "owner" || p.username.toLowerCase() === player.username.toLowerCase();
+    ["playerAttack","playerGiveCash","playerGiveRespect","playerRemoveRespect"].forEach(id=>$(id).disabled=blocked);
+    if (blocked) $("playerActionNotice").textContent = "Tento profil je len na zobrazenie.";
+  } catch(e) { $("modalPlayerDetails").textContent = e.message; }
+}
+async function runPlayerAction(action) {
+  if (!selectedPlayer) return;
+  const amount = Number($("playerActionAmount").value);
+  if (action !== "attack" && (!Number.isSafeInteger(amount) || amount < 1)) return toast("Zadaj platnú sumu.");
+  try {
+    const data = await api("/api/player/action",{username:selectedPlayer,action,amount});
+    if (data.player) render(data.player);
+    $("playerActionNotice").textContent = data.result;
+    toast(data.result);
+    await openPlayerProfile(selectedPlayer);
+    loadBoard();
+  } catch(e) { $("playerActionNotice").textContent = e.message; toast(e.message); }
+}
+if ($("leaderboard")) $("leaderboard").addEventListener("click",event=>{
+  const username=event.target.closest("[data-player-profile]")?.dataset.playerProfile;
+  if(username) openPlayerProfile(username);
+});
+if ($("closePlayerModal")) $("closePlayerModal").onclick=()=>{$("playerModal").hidden=true;selectedPlayer="";};
+if ($("playerAttack")) $("playerAttack").onclick=()=>runPlayerAction("attack");
+if ($("playerGiveCash")) $("playerGiveCash").onclick=()=>runPlayerAction("cash");
+if ($("playerGiveRespect")) $("playerGiveRespect").onclick=()=>runPlayerAction("respect");
+if ($("playerRemoveRespect")) $("playerRemoveRespect").onclick=()=>runPlayerAction("remove_respect");
+
 async function loadProfile() {
   if (!player) return;
   try {
