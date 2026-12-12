@@ -115,7 +115,7 @@ const DEFAULT_GAME_SETTINGS = {
     { key:'museum', name:'Ukradnúť umenie z múzea', level:9, baseChance:0, rewardMin:2500, rewardMax:4500, jail:1200, wanted:20, enabled:true },
     { key:'president', name:'Uniesť prezidenta', level:12, baseChance:5, rewardMin:6000, rewardMax:10000, jail:1800, wanted:35, enabled:true }
   ],
-  timers: { attack_seconds: 60, mission_seconds: 0, crime_seconds: 90, car_theft_seconds: 180, race_seconds: 180, shooting_seconds: 300, boxing_seconds: 300, hi_lo_seconds: 300, safe_seconds: 300, case_seconds: 1800, truck_robbery_seconds: 900, flight_seconds: 900, gym_seconds: 43200 },
+  timers: { attack_seconds: 60, mission_seconds: 0, crime_seconds: 90, surrender_jail_seconds: 600, car_theft_seconds: 180, race_seconds: 180, shooting_seconds: 300, boxing_seconds: 300, hi_lo_seconds: 300, safe_seconds: 300, case_seconds: 1800, truck_robbery_seconds: 900, flight_seconds: 900, gym_seconds: 43200 },
   vip: { bank_actions: 25, stock_fee: 0.015, construction_speed: 1.15, construction_discount: 0.10, junkyard_hours: 18, garage_slots: 3 }
 };
 async function getGameSettings() {
@@ -707,6 +707,24 @@ app.post('/api/bank', auth, async (req, res) => {
   } catch (error) {
     console.error('Banka:', error.message);
     res.status(500).json({ error: 'Bankovú operáciu sa nepodarilo vykonať.' });
+  }
+});
+
+app.post('/api/action/surrender', auth, async (req, res) => {
+  try {
+    const row = await loadPlayer(req.username);
+    if (!row) return res.status(404).json({ error:'Hráč sa nenašiel.' });
+    const now = Date.now();
+    if (Number(row.jail_until || 0) > now) return res.status(400).json({ error:'Už si vo väzení.' });
+    const settings = await getGameSettings();
+    const seconds = Math.max(60, Math.min(86400, Number(settings.timers.surrender_jail_seconds || 600)));
+    const { data: updated, error } = await supabase.from('players').update({ jail_until:now+seconds*1000 }).eq('username',req.username).select('*').single();
+    if (error) throw error;
+    await writeAudit(req.username,'voluntary_jail',req.username,{seconds});
+    res.json({player:publicPlayer(updated),result:'Dobrovoľne si nastúpil do väzenia na '+Math.floor(seconds/60)+' minút.'});
+  } catch(error) {
+    console.error('Dobrovoľné väzenie:',error.message);
+    res.status(500).json({error:'Nástup do väzenia sa nepodaril.'});
   }
 });
 
