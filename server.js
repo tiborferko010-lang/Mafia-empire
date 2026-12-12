@@ -278,6 +278,117 @@ app.post('/api/action/mission', auth, async (req, res) => {
   }
 });
 
+
+const CRIMES = [
+  { key: 'pickpocket', name: 'Vrecková krádež', level: 1, reward: [80, 150], xp: [8, 14], risk: 12, wanted: 3, jail: 45, description: 'Malá akcia v rušnej časti mesta.' },
+  { key: 'shop', name: 'Vykradnutie obchodu', level: 1, reward: [180, 320], xp: [14, 22], risk: 20, wanted: 6, jail: 90, description: 'Rýchly lup v miestnom obchode.' },
+  { key: 'car', name: 'Krádež auta', level: 2, reward: [350, 600], xp: [20, 32], risk: 27, wanted: 9, jail: 150, description: 'Zmocni sa cudzieho vozidla.' },
+  { key: 'robbery', name: 'Ozbrojená lúpež', level: 4, reward: [650, 1100], xp: [30, 48], risk: 34, wanted: 14, jail: 240, description: 'Riskantná lúpež s vysokou odmenou.' },
+  { key: 'bank', name: 'Prepad bankového transportu', level: 7, reward: [1300, 2200], xp: [55, 80], risk: 43, wanted: 22, jail: 420, description: 'Veľká akcia pre skúsených kriminálnikov.' }
+];
+
+app.get('/api/crimes', auth, async (req, res) => {
+  try {
+    const row = await loadPlayer(req.username);
+    if (!row) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
+    res.json({ crimes: CRIMES.map(crime => ({
+      ...crime,
+      reward: crime.reward[0] + '-' + crime.reward[1],
+      unlocked: Number(row.level || 1) >= crime.level,
+      in_jail: Number(row.jail_until || 0) > Date.now()
+    })) });
+  } catch (error) {
+    console.error('Zločiny:', error.message);
+    res.status(500).json({ error: 'Zločiny sa nepodarilo načítať.' });
+  }
+});
+
+app.post('/api/crimes/commit', auth, async (req, res) => {
+  try {
+    const crime = CRIMES.find(item => item.key === String(req.body.crime_key || ''));
+    if (!crime) return res.status(400).json({ error: 'Tento zločin neexistuje.' });
+    const row = await loadPlayer(req.username);
+    if (!row) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
+    if (Number(row.jail_until || 0) > Date.now()) return res.status(400).json({ error: 'Si vo väzení. Počkaj na koniec trestu.' });
+    if (Number(row.level || 1) < crime.level) return res.status(400).json({ error: 'Na tento zločin potrebuješ úroveň ' + crime.level + '.' });
+
+    const success = Math.random() * 100 >= crime.risk;
+    const now = Date.now();
+    const gainedXp = success
+      ? Math.floor(crime.xp[0] + Math.random() * (crime.xp[1] - crime.xp[0] + 1))
+      : Math.max(2, Math.floor(crime.xp[0] / 3));
+    const reward = success
+      ? Math.floor(crime.reward[0] + Math.random() * (crime.reward[1] - crime.reward[0] + 1))
+      : 0;
+    const caught = !success && Math.random() < 0.55;
+    const newXp = Number(row.xp || 0) + gainedXp;
+    const patch = {
+      cash: Number(row.cash || 0) + reward,
+      xp: newXp,
+      level: Math.max(Number(row.level || 1), Math.floor(newXp / 100) + 1),
+      respect: Number(row.respect || 0) + (success ? Math.max(1, Math.floor(gainedXp / 3)) : 0),
+      wanted: Math.min(100, Number(row.wanted || 0) + (success ? crime.wanted : crime.wanted * 2)),
+      jail_until: caught ? now + crime.jail * 1000 : Number(row.jail_until || 0),
+      last_active: new Date().toISOString()
+    };
+    const { data: updated, error } = await supabase.from('players')
+      .update(patch).eq('username', req.username).select('*').single();
+    if (error) throw error;
+    const message = success
+      ? 'Zločin vyšiel! Získal si ' + reward.toLocaleString('sk-SK') + ' € a ' + gainedXp + ' XP.'
+      : caught
+        ? 'Polícia ťa chytila! Dostal si ' + crime.jail + ' sekúnd väzenia. Získal si ' + gainedXp + ' XP.'
+        : 'Zločin sa nepodaril, ale unikol si polícii. Získal si ' + gainedXp + ' XP.';
+    res.json({ player: publicPlayer(updated), success, caught, result: message });
+  } catch (error) {
+    console.error('Vykonanie zločinu:', error.message);
+    res.status(500).json({ error: 'Zločin sa nepodarilo vykonať.' });
+  }
+});
+
+const WEAPON_SHOP = [
+  { level: 2, name: 'Vystužený boxer', price: 1200, power: 2, description: 'Základná ochrana v pouličných konfliktoch.' },
+  { level: 3, name: 'Teleskopický obušok', price: 3500, power: 3, description: 'Spoľahlivá výbava pre mestské akcie.' },
+  { level: 4, name: 'Profesionálna výbava', price: 8000, power: 4, description: 'Silnejšia výbava pre skúsených hráčov.' },
+  { level: 5, name: 'Mafiánsky arzenál', price: 18000, power: 5, description: 'Špičková výbava pre rešpektované meno.' }
+];
+
+app.get('/api/shop', auth, async (req, res) => {
+  try {
+    const row = await loadPlayer(req.username);
+    if (!row) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
+    res.json({ items: WEAPON_SHOP.map(item => ({
+      ...item,
+      owned: Number(row.weapon_power || 1) >= item.power,
+      current: Number(row.weapon_power || 1)
+    })) });
+  } catch (error) {
+    console.error('Obchod:', error.message);
+    res.status(500).json({ error: 'Obchod sa nepodarilo načítať.' });
+  }
+});
+
+app.post('/api/shop/buy', auth, async (req, res) => {
+  try {
+    const item = WEAPON_SHOP.find(entry => entry.power === Number(req.body.power));
+    if (!item) return res.status(400).json({ error: 'Táto výbava nie je v ponuke.' });
+    const row = await loadPlayer(req.username);
+    if (!row) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
+    if (Number(row.weapon_power || 1) >= item.power) return res.status(409).json({ error: 'Túto výbavu už vlastníš alebo máš lepšiu.' });
+    if (Number(row.weapon_power || 1) !== item.power - 1) return res.status(400).json({ error: 'Najprv si kúp predchádzajúci stupeň výbavy.' });
+    if (Number(row.cash || 0) < item.price) return res.status(400).json({ error: 'Nemáš dostatok hotovosti.' });
+    const { data: updated, error } = await supabase.from('players').update({
+      cash: Number(row.cash) - item.price,
+      weapon_power: item.power
+    }).eq('username', req.username).select('*').single();
+    if (error) throw error;
+    res.json({ player: publicPlayer(updated), result: 'Kúpil si: ' + item.name + '.' });
+  } catch (error) {
+    console.error('Nákup v obchode:', error.message);
+    res.status(500).json({ error: 'Nákup sa nepodarilo dokončiť.' });
+  }
+});
+
 app.post('/api/bank', auth, async (req, res) => {
   try {
     const amount = safeAmount(req.body.amount);
@@ -402,6 +513,25 @@ app.post('/api/cars/select', auth, async (req, res) => {
   } catch (error) {
     console.error('Výber auta:', error.message);
     res.status(500).json({ error: 'Vozidlo sa nepodarilo vybrať.' });
+  }
+});
+
+app.get('/api/profile', auth, async (req, res) => {
+  try {
+    const row = await loadPlayer(req.username);
+    if (!row) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
+    const { count: carCount, error: carError } = await supabase.from('player_cars')
+      .select('id', { count: 'exact', head: true }).eq('username', req.username);
+    if (carError) throw carError;
+    res.json({ profile: {
+      ...publicPlayer(row),
+      cars: carCount || 0,
+      joined: row.created_at || null,
+      weapon_power: Number(row.weapon_power || 1)
+    }});
+  } catch (error) {
+    console.error('Profil:', error.message);
+    res.status(500).json({ error: 'Profil sa nepodarilo načítať.' });
   }
 });
 
