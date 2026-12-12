@@ -245,6 +245,19 @@ async function loadBoard() {
   }
 }
 
+async function searchPlayers() {
+  const q = $("playerSearchInput").value.trim();
+  if (q.length < 2) { $("playerSearchResults").textContent = "Zadaj aspoň 2 znaky."; return; }
+  try {
+    const data = await api("/api/players/search?q=" + encodeURIComponent(q));
+    $("playerSearchResults").innerHTML = (data.players || []).map(p =>
+      '<div class="leader-row"><button class="player-link role-text-' + esc(p.role || 'player') + '" data-player-profile="' + esc(p.username) + '" type="button">' + esc(p.username) + '</button><span>' + esc(p.role || 'player') + '</span><span>LVL ' + esc(p.level || 1) + '</span><span>' + esc(p.xp || 0) + ' XP</span></div>'
+    ).join("") || "Hráč sa nenašiel.";
+  } catch(e) { $("playerSearchResults").textContent = e.message; }
+}
+if ($("playerSearchButton")) $("playerSearchButton").onclick = searchPlayers;
+if ($("playerSearchInput")) $("playerSearchInput").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();searchPlayers();}});
+
 function addMessage(message) {
   const container = $("messages");
   if (!container) return;
