@@ -660,7 +660,16 @@ async function loadExchange() {
 if($("exchangeGrid")) $("exchangeGrid").addEventListener("click",async event=>{
   const item=event.target.closest("[data-credit-buy]")?.dataset.creditBuy;
   if(!item) return;
-  try{const data=await api("/api/exchange/buy",{item});render(data.player);toast(data.result);loadExchange();}
+  try{
+    const body = { item };
+    if (item === "rename") {
+      const newUsername = prompt("Zadaj nové herné meno (3–20 znakov):");
+      if (!newUsername) return;
+      body.newUsername = newUsername.trim();
+    }
+    const data=await api("/api/exchange/buy",body);
+    render(data.player);toast(data.result);loadExchange();loadBoard();
+  }
   catch(e){toast(e.message);}
 });
 
