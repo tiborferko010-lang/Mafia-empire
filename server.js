@@ -1086,7 +1086,7 @@ app.get('/api/player/:username', auth, async (req, res) => {
     const xp = Number(row.xp || 0);
     const rankIndex = RANKS.reduce((n, item, i) => xp >= item.xp ? i : n, 0);
     res.json({ profile: {
-      username: row.username, role: row.role || 'player', rank: rankForXp(xp), rankIndex,
+      username: row.username, role: row.role || 'player', staff_title: row.staff_title || '', staff_color: row.staff_color || '#b88a43', rank: rankForXp(xp), rankIndex,
       level: Math.max(1, Number(row.level || 1), Math.floor(xp / 1000) + 1), xp,
       health: Number(row.health ?? 100), cash: Number(row.cash || 0), bank: Number(row.bank || 0),
       respect: Number(row.respect || 0), credits: Number(row.credits || 0),
@@ -1229,11 +1229,11 @@ app.get('/api/players/search', auth, async (req, res) => {
 app.get('/api/leaderboard', async (_req, res) => {
   try {
     const { data, error } = await supabase.from('players')
-      .select('username, role, level, xp, respect, vip_until').order('xp', { ascending: false }).limit(20);
+      .select('username, role, staff_title, staff_color, level, xp, respect, vip_until').order('xp', { ascending: false }).limit(20);
     if (error) throw error;
     res.json({ players: (data || []).map(p => ({
       username: p.username,
-      role: p.role || 'player',
+      role: p.role || 'player', staff_title:p.staff_title||'', staff_color:p.staff_color||'#b88a43',
       level: Math.max(1, Number(p.level || 1), Math.floor(Number(p.xp || 0) / 1000) + 1),
       xp: Number(p.xp || 0),
       respect: Number(p.respect || 0),
@@ -1361,7 +1361,7 @@ app.post('/api/owner/reset-player', auth, ownerOnly, async (req, res) => {
 app.get('/api/owner/team', auth, ownerOnly, async (_req, res) => {
   try {
     const { data, error } = await supabase.from('players')
-      .select('username, role, staff_permissions, staff_color').in('role', ['admin', 'moderator', 'team'])
+      .select('username, role, staff_permissions, staff_color, staff_title').in('role', ['admin', 'moderator', 'team'])
       .order('username', { ascending: true }).limit(200);
     if (error) throw error;
     res.json({ members: data || [] });
@@ -1378,6 +1378,7 @@ app.patch('/api/owner/staff', auth, ownerOnly, async (req, res) => {
     const allowedRoles = ['player', 'admin', 'moderator', 'team'];
     const permissionKeys = ['player_management', 'chat_moderation', 'view_logs', 'game_settings'];
     const staffColor = /^#[0-9a-fA-F]{6}$/.test(String(req.body.staff_color||'')) ? String(req.body.staff_color) : '#b88a43';
+    const staffTitle = String(req.body.staff_title||'').trim().slice(0,32);
     const permissions = {};
     for (const key of permissionKeys) permissions[key] = req.body.permissions?.[key] === true;
     if (!username || !allowedRoles.includes(role)) return res.status(400).json({ error: 'Vyber hráča a platnú rolu.' });
@@ -1386,10 +1387,10 @@ app.patch('/api/owner/staff', auth, ownerOnly, async (req, res) => {
     if (!target) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
     if (target.role === 'owner') return res.status(400).json({ error: 'Majiteľský účet nemožno meniť cez správu tímu.' });
     const { data, error } = await supabase.from('players').update({
-      role, staff_permissions: role === 'player' ? {} : permissions, staff_color: staffColor
+      role, staff_permissions: role === 'player' ? {} : permissions, staff_color: staffColor, staff_title: role === 'player' ? '' : staffTitle
     }).eq('username', username).select('username, role, staff_permissions, staff_color').single();
     if (error) throw error;
-    await writeAudit(req.username, 'staff_permissions_changed', username, { role, permissions, staffColor });
+    await writeAudit(req.username, 'staff_permissions_changed', username, { role, permissions, staffColor, staffTitle });
     res.json({ member: data });
   } catch (error) {
     console.error('Majiteľ - práva tímu:', error.message);
