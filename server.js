@@ -94,8 +94,6 @@ function publicPlayer(row) {
     level: Math.max(1, Number(row.level || 1), Math.floor(xp / 100) + 1),
     xp,
     respect: Number(row.respect || 0),
-    energy: Number(row.energy || 0),
-    max_energy: Number(row.max_energy || 100),
     weapon_power: Number(row.weapon_power || 1),
     wanted: Number(row.wanted || 0),
     credits: Number(row.credits || 0),
@@ -105,29 +103,10 @@ function publicPlayer(row) {
   };
 }
 
-async function loadPlayer(username, regenerate = true) {
+async function loadPlayer(username) {
   const { data, error } = await supabase
     .from('players').select('*').eq('username', username).maybeSingle();
   if (error) throw error;
-  if (!data) return null;
-
-  if (regenerate) {
-    const now = Date.now();
-    const last = Number(data.last_energy_update || 0);
-    const interval = 5 * 60 * 1000;
-    const elapsed = last > 0 ? Math.floor((now - last) / interval) : 0;
-    if (elapsed > 0 && Number(data.energy) < Number(data.max_energy)) {
-      const energy = Math.min(Number(data.max_energy), Number(data.energy) + elapsed);
-      const nextUpdate = energy >= Number(data.max_energy) ? now : last + elapsed * interval;
-      const { data: updated, error: updateError } = await supabase
-        .from('players')
-        .update({ energy, last_energy_update: nextUpdate, last_active: new Date().toISOString() })
-        .eq('username', username).select('*').single();
-      if (updateError) throw updateError;
-      return updated;
-    }
-  }
-
   return data;
 }
 
@@ -330,6 +309,99 @@ app.post('/api/action/jail', auth, async (req, res) => {
   } catch (error) {
     console.error('Väzenie:', error.message);
     res.status(500).json({ error: 'Stav väzenia sa nepodarilo načítať.' });
+  }
+});
+
+
+const CAR_CATALOG = [
+  { key: 'compact', name: 'Mestský kompakt', type: 'Základné vozidlo', price: 2500, power: 80, description: 'Nenápadné auto do mestských ulíc.' },
+  { key: 'sedan', name: 'Luxusný sedan', type: 'Komfort', price: 7500, power: 120, description: 'Elegantný sedan pre rešpektovaných hráčov.' },
+  { key: 'suv', name: 'Terénne SUV', type: 'Odolné vozidlo', price: 15000, power: 160, description: 'Robustné vozidlo na každú cestu.' },
+  { key: 'sports', name: 'Športové kupé', type: 'Športové vozidlo', price: 40000, power: 240, description: 'Rýchle auto, ktoré pritiahne pozornosť.' },
+  { key: 'luxury', name: 'Mafiánska limuzína', type: 'Prémiové vozidlo', price: 90000, power: 300, description: 'Vrchol luxusu a postavenia v meste.' }
+];
+
+app.get('/api/cars', auth, async (req, res) => {
+  try {
+    const { data, error } = await supabase.from('player_cars')
+      .select('car_key, purchased_at, is_active')
+      .eq('username', req.username);
+    if (error) throw error;
+    const owned = data || [];
+    res.json({
+      cars: CAR_CATALOG.map(car => ({
+        ...car,
+        owned: owned.some(item => item.car_key === car.key),
+        active: owned.some(item => item.car_key === car.key && item.is_active),
+        purchased_at: owned.find(item => item.car_key === car.key)?.purchased_at || null
+      }))
+    });
+  } catch (error) {
+    console.error('Garáž:', error.message);
+    res.status(500).json({ error: 'Garáž sa nepodarilo načítať.' });
+  }
+});
+
+app.post('/api/cars/buy', auth, async (req, res) => {
+  try {
+    const carKey = String(req.body.car_key || '');
+    if (!CAR_CATALOG.some(car => car.key === carKey)) {
+      return res.status(400).json({ error: 'Vybrané vozidlo neexistuje.' });
+    }
+    const { data, error } = await supabase.rpc('purchase_player_car', {
+      p_username: req.username,
+      p_car_key: carKey
+    });
+    if (error) {
+      const message = error.message || '';
+      if (message.includes('NOT_ENOUGH_CASH')) return res.status(400).json({ error: 'Nemáš dostatok hotovosti.' });
+      if (message.includes('CAR_ALREADY_OWNED')) return res.status(409).json({ error: 'Toto vozidlo už vlastníš.' });
+      if (message.includes('INVALID_CAR')) return res.status(400).json({ error: 'Vybrané vozidlo neexistuje.' });
+      throw error;
+    }
+    const [row, carsResult] = await Promise.all([
+      loadPlayer(req.username),
+      supabase.from('player_cars').select('car_key, purchased_at, is_active').eq('username', req.username)
+    ]);
+    if (carsResult.error) throw carsResult.error;
+    res.json({ player: publicPlayer(row), cars: CAR_CATALOG.map(car => ({
+      ...car,
+      owned: (carsResult.data || []).some(item => item.car_key === car.key),
+      active: (carsResult.data || []).some(item => item.car_key === car.key && item.is_active)
+    })), result: 'Kúpil si vozidlo: ' + CAR_CATALOG.find(car => car.key === carKey).name + '.' });
+  } catch (error) {
+    console.error('Kúpa auta:', error.message);
+    res.status(500).json({ error: 'Vozidlo sa nepodarilo kúpiť.' });
+  }
+});
+
+app.post('/api/cars/select', auth, async (req, res) => {
+  try {
+    const carKey = String(req.body.car_key || '');
+    if (!CAR_CATALOG.some(car => car.key === carKey)) {
+      return res.status(400).json({ error: 'Vybrané vozidlo neexistuje.' });
+    }
+    const { error } = await supabase.rpc('set_active_player_car', {
+      p_username: req.username,
+      p_car_key: carKey
+    });
+    if (error) {
+      if ((error.message || '').includes('CAR_NOT_OWNED')) {
+        return res.status(400).json({ error: 'Toto vozidlo nevlastníš.' });
+      }
+      throw error;
+    }
+    const { data, error: carsError } = await supabase.from('player_cars')
+      .select('car_key, purchased_at, is_active').eq('username', req.username);
+    if (carsError) throw carsError;
+    res.json({ cars: CAR_CATALOG.map(car => ({
+      ...car,
+      owned: (data || []).some(item => item.car_key === car.key),
+      active: (data || []).some(item => item.car_key === car.key && item.is_active)
+    })), result: 'Aktívne vozidlo: ' + CAR_CATALOG.find(car => car.key === carKey).name + '.' });
+  } catch (error) {
+    console.error('Výber auta:', error.message);
+    res.status(500).json({ error: 'Vozidlo sa nepodarilo vybrať.' });
   }
 });
 
