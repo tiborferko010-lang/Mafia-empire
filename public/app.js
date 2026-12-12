@@ -554,6 +554,10 @@ if ($("leaderboard")) $("leaderboard").addEventListener("click",event=>{
   const username=event.target.closest("[data-player-profile]")?.dataset.playerProfile;
   if(username) openPlayerProfile(username);
 });
+if ($("playerSearchResults")) $("playerSearchResults").addEventListener("click",event=>{
+  const username=event.target.closest("[data-player-profile]")?.dataset.playerProfile;
+  if(username) openPlayerProfile(username);
+});
 if ($("closePlayerModal")) $("closePlayerModal").onclick=()=>{$("playerModal").hidden=true;selectedPlayer="";};
 if ($("playerAttack")) $("playerAttack").onclick=()=>runPlayerAction("attack");
 if ($("playerGiveCash")) $("playerGiveCash").onclick=()=>runPlayerAction("cash");
