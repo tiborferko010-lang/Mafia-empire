@@ -805,6 +805,22 @@ app.post('/api/player/action', auth, async (req, res) => {
   }
 });
 
+app.get('/api/players/search', auth, async (req, res) => {
+  try {
+    const query = String(req.query.q || '').trim().slice(0, 20);
+    if (query.length < 2) return res.json({ players: [] });
+    const { data, error } = await supabase.from('players')
+      .select('username, role, level, xp')
+      .ilike('username', '%' + query + '%')
+      .order('xp', { ascending: false }).limit(20);
+    if (error) throw error;
+    res.json({ players: data || [] });
+  } catch (error) {
+    console.error('Vyhľadávanie hráčov:', error.message);
+    res.status(500).json({ error: 'Hráčov sa nepodarilo vyhľadať.' });
+  }
+});
+
 app.get('/api/leaderboard', async (_req, res) => {
   try {
     const { data, error } = await supabase.from('players')
