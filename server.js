@@ -607,7 +607,7 @@ app.post('/api/exchange/buy', auth, async (req, res) => {
         p_old_username: req.username, p_new_username: newUsername, p_cost: item.price
       });
       if (renameError) return res.status(400).json({ error: renameError.message });
-      setSessionCookie(res, jwt.sign({ username: newUsername }, JWT_SECRET, { expiresIn: '90d' }));
+      setSessionCookie(res, jwt.sign({ username: newUsername }, JWT_SECRET, { expiresIn: '90d' }), req);
       const renamed = await loadPlayer(newUsername);
       await writeAudit(newUsername, 'player_name_changed', newUsername, { oldUsername: req.username, newUsername });
       return res.json({ player: publicPlayer(renamed), result: 'Herné meno bolo zmenené na ' + newUsername + '.' });
