@@ -520,7 +520,7 @@ async function loadGroupRobbery(){
     $("groupRobberyJoin").disabled=d.used>=d.limit;
   }catch(e){$("groupRobberyRooms").textContent=e.message;}
 }
-setInterval(()=>{if(document.querySelector('[data-page-panel="crimes"]')?.classList.contains("active"))loadGroupRobbery();},15000);
+setInterval(()=>{if(document.querySelector('[data-page-panel="group-robbery"]')?.classList.contains("active"))loadGroupRobbery();},15000);
 if($("groupRobberyJoin"))$("groupRobberyJoin").onclick=async()=>{
   $("groupRobberyJoin").disabled=true;
   try{
@@ -883,13 +883,17 @@ function activatePage(page) {
   document.querySelectorAll("[data-page-panel]").forEach(panel => panel.classList.toggle("active", panel.dataset.pagePanel === page));
   if (page === "timers") loadTimers();
   if (["public-team","public-rules","public-info"].includes(page)) loadPublicSiteContent();
-  if (page === "crimes") { loadCrimes(); loadPharaoh(); }
+  if (page === "crimes") loadCrimes();
+  if (page === "group-robbery") loadGroupRobbery();
+  if (page === "pharaoh") loadPharaoh();
   if (page === "missions") loadMissions();
   if (page === "cars") loadGarage();
+  if (page === "racing") loadGarage();
   if (page === "car-thefts") loadCars();
   if (page === "boxing") loadBoxing();
   if (page === "shooting") loadShooting();
   if (page === "world") loadWorld();
+  if (page === "mystery-package") loadMysteryPackage();
   if (page === "exchange") loadExchange();
 }
 document.querySelectorAll("[data-page]").forEach(button => button.addEventListener("click", () => activatePage(button.dataset.page)));
