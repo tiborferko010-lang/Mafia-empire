@@ -809,7 +809,8 @@ function activatePage(page) {
   if (page === "timers") loadTimers();
   if (page === "crimes") { loadCrimes(); loadPharaoh(); }
   if (page === "missions") loadMissions();
-  if (page === "cars") { loadCars(); loadGarage(); }
+  if (page === "cars") loadGarage();
+  if (page === "car-thefts") loadCars();
   if (page === "boxing") loadBoxing();
   if (page === "shooting") loadShooting();
   if (page === "world") loadWorld();
@@ -825,7 +826,7 @@ if ($("timerGrid")) $("timerGrid").addEventListener("click", event => {
   else if (key === "boxing") activatePage("boxing");
   else if (key === "mission") activatePage("missions");
   else if (key === "player_robbery") activatePage("crimes");
-  else if (key === "player_car") activatePage("crimes");
+  else if (key === "player_car") activatePage("car-thefts");
   else if (key === "race") activatePage("cars");
 });
 
