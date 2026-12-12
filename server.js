@@ -1,178 +1,310 @@
-const express = require('express');
-const cors = require('cors');
+require('dotenv').config();
 const path = require('path');
+const express = require('express');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const { createClient } = require('@supabase/supabase-js');
 
 const app = express();
-const PORT = process.env.PORT || 3000;
-
-app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Tajné heslo pre Admin Dashboard (zmeň si ho podľa seba)
-const ADMIN_PASSWORD = 'boss123';
+const PORT = process.env.PORT || 3000;
+const JWT_SECRET = process.env.JWT_SECRET || 'zmen-tento-tajny-kluc-na-renderi';
+const supabase = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_ROLE_KEY
+);
 
-// Herné dáta v pamäti (pri reštarte servera sa resetujú - neskôr napojíme na DB)
-let gameConfig = {
-    happyHourMultiplier: 1,
-    announcement: 'Vitajte v podsvetí! Plňte zločiny a staňte sa Kmotrom.'
-};
+const RANKS = [
+  { minRespect: 0, name: 'Nováček' },
+  { minRespect: 100, name: 'Vreckár' },
+  { minRespect: 350, name: 'Vymáhač' },
+  { minRespect: 800, name: 'Capo' },
+  { minRespect: 2000, name: 'Kmotr podsvetia' }
+];
 
-let players = {
-    'DonCorleone': {
-        username: 'DonCorleone',
-        cash: 500,
-        respect: 10,
-        energy: 100,
-        maxEnergy: 100,
-        weaponPower: 1,
-        jailUntil: 0
-    }
-};
+function getRank(respect) {
+  let current = RANKS[0].name;
+  for (const r of RANKS) {
+    if (respect >= r.minRespect) current = r.name;
+  }
+  return current;
+}
 
-// Automatické dopĺňanie energie (+5 každých 10 sekúnd)
-setInterval(() => {
-    for (let key in players) {
-        if (players[key].energy < players[key].maxEnergy) {
-            players[key].energy = Math.min(players[key].maxEnergy, players[key].energy + 5);
-        }
-    }
-}, 10000);
+function formatPlayer(row) {
+  const now = Date.now();
+  const jailMs = row.jail_until ? Math.max(0, new Date(row.jail_until).getTime() - now) : 0;
+  return {
+    id: row.id,
+    username: row.username,
+    role: row.role,
+    cash: Number(row.cash),
+    respect: Number(row.respect),
+    energy: Number(row.energy),
+    maxEnergy: Number(row.max_energy),
+    weaponPower: Number(row.weapon_power),
+    rank: getRank(Number(row.respect)),
+    jailSecondsLeft: Math.ceil(jailMs / 1000)
+  };
+}
 
-// Prihlásenie / Registrácia hráča
-app.post('/api/login', (req, res) => {
-    const { username } = req.body;
-    if (!username || username.trim().length < 3) {
-        return res.status(400).json({ error: 'Meno musí mať aspoň 3 znaky.' });
-    }
-    const cleanName = username.trim();
-    if (!players[cleanName]) {
-        players[cleanName] = {
-            username: cleanName,
-            cash: 250,
-            respect: 0,
-            energy: 100,
-            maxEnergy: 100,
-            weaponPower: 1,
-            jailUntil: 0
-        };
-    }
-    res.json({ player: players[cleanName], config: gameConfig });
+function authMiddleware(req, res, next) {
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : null;
+  if (!token) return res.status(401).json({ error: 'Nie si prihlásený.' });
+
+  try {
+    const payload = jwt.verify(token, JWT_SECRET);
+    req.userId = payload.userId;
+    next();
+  } catch {
+    return res.status(401).json({ error: 'Platnosť prihlásenia vypršala.' });
+  }
+}
+
+async function requireAdmin(req, res, next) {
+  const { data: player, error } = await supabase
+    .from('players')
+    .select('id, role')
+    .eq('id', req.userId)
+    .single();
+
+  if (error || !player) return res.status(401).json({ error: 'Účet neexistuje.' });
+  if (!['admin', 'owner'].includes(player.role)) {
+    return res.status(403).json({ error: 'Na túto akciu nemáš oprávnenie.' });
+  }
+  next();
+}
+
+// Verejný prehľad sveta pre úvodnú obrazovku
+app.get('/api/overview', async (req, res) => {
+  const fifteenMinAgo = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+
+  const [{ count: totalPlayers }, { count: onlinePlayers }, { data: world }] = await Promise.all([
+    supabase.from('players').select('*', { count: 'exact', head: true }),
+    supabase.from('players').select('*', { count: 'exact', head: true }).gte('last_active', fifteenMinAgo),
+    supabase.from('world_settings').select('*').eq('id', 1).single()
+  ]);
+
+  res.json({
+    totalPlayers: totalPlayers || 0,
+    onlinePlayers: onlinePlayers || 0,
+    happyHour: Boolean(world?.happy_hour),
+    announcement: world?.announcement || ''
+  });
 });
 
-// Získanie aktuálneho stavu hráča a rebríčka
-app.get('/api/state/:username', (req, res) => {
-    const player = players[req.params.username];
-    if (!player) return res.status(404).json({ error: 'Hráč neexistuje' });
+// Registrácia nového hráča
+app.post('/api/register', async (req, res) => {
+  const username = String(req.body.username || '').trim();
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const password = String(req.body.password || '');
 
-    const leaderboard = Object.values(players)
-        .sort((a, b) => b.respect - a.respect)
-        .slice(0, 10);
+  if (username.length < 3 || username.length > 20) {
+    return res.status(400).json({ error: 'Herné meno musí mať 3 až 20 znakov.' });
+  }
+  if (!email.includes('@')) {
+    return res.status(400).json({ error: 'Zadaj platný e-mail.' });
+  }
+  if (password.length < 6) {
+    return res.status(400).json({ error: 'Heslo musí mať aspoň 6 znakov.' });
+  }
 
-    res.json({ player, leaderboard, config: gameConfig });
+  const { data: existing } = await supabase
+    .from('players')
+    .select('id')
+    .or(`username.ilike.${username},email.eq.${email}`)
+    .limit(1);
+
+  if (existing && existing.length > 0) {
+    return res.status(409).json({ error: 'Také meno alebo e-mail už v podsvetí existuje.' });
+  }
+
+  const passwordHash = await bcrypt.hash(password, 10);
+
+  const { data: created, error } = await supabase
+    .from('players')
+    .insert({
+      username,
+      email,
+      password_hash: passwordHash,
+      role: 'player'
+    })
+    .select('*')
+    .single();
+
+  if (error) {
+    return res.status(500).json({ error: 'Nepodarilo sa vytvoriť účet.' });
+  }
+
+  const token = jwt.sign({ userId: created.id }, JWT_SECRET, { expiresIn: '14d' });
+  res.json({ token, player: formatPlayer(created) });
+});
+
+// Prihlásenie podľa mena alebo e-mailu
+app.post('/api/login', async (req, res) => {
+  const login = String(req.body.login || '').trim();
+  const password = String(req.body.password || '');
+  const remember14d = Boolean(req.body.remember);
+
+  if (!login || !password) {
+    return res.status(400).json({ error: 'Vyplň meno/e-mail aj heslo.' });
+  }
+
+  const { data: player, error } = await supabase
+    .from('players')
+    .select('*')
+    .or(`username.ilike.${login},email.eq.${login.toLowerCase()}`)
+    .single();
+
+  if (error || !player) {
+    return res.status(401).json({ error: 'Nesprávne prihlasovacie údaje.' });
+  }
+
+  const valid = await bcrypt.compare(password, player.password_hash);
+  if (!valid) {
+    return res.status(401).json({ error: 'Nesprávne prihlasovacie údaje.' });
+  }
+
+  await supabase
+    .from('players')
+    .update({ last_active: new Date().toISOString() })
+    .eq('id', player.id);
+
+  const token = jwt.sign({ userId: player.id }, JWT_SECRET, {
+    expiresIn: remember14d ? '14d' : '24h'
+  });
+
+  res.json({ token, player: formatPlayer(player) });
+});
+
+// Načítanie aktuálneho profilu
+app.get('/api/me', authMiddleware, async (req, res) => {
+  const { data: player, error } = await supabase
+    .from('players')
+    .select('*')
+    .eq('id', req.userId)
+    .single();
+
+  if (error || !player) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
+
+  await supabase
+    .from('players')
+    .update({ last_active: new Date().toISOString() })
+    .eq('id', player.id);
+
+  res.json({ player: formatPlayer(player) });
 });
 
 // Vykonanie zločinu
-app.post('/api/crime', (req, res) => {
-    const { username, crimeType } = req.body;
-    const player = players[username];
-    if (!player) return res.status(404).json({ error: 'Hráč neexistuje' });
+app.post('/api/crime', authMiddleware, async (req, res) => {
+  const crimes = {
+    pocket: { name: 'Vrecková krádež', energy: 10, minCash: 60, maxCash: 150, respect: 8, failChance: 0.2, jailSec: 15 },
+    car: { name: 'Krádež auta', energy: 25, minCash: 280, maxCash: 650, respect: 22, failChance: 0.35, jailSec: 30 },
+    bank: { name: 'Prepad banky', energy: 50, minCash: 1400, maxCash: 3200, respect: 60, failChance: 0.5, jailSec: 60 }
+  };
 
-    const now = Date.now();
-    if (player.jailUntil > now) {
-        const secondsLeft = Math.ceil((player.jailUntil - now) / 1000);
-        return res.status(400).json({ error: `Si vo väzení! Zostáva ${secondsLeft} sekúnd.` });
-    }
+  const crime = crimes[req.body.type];
+  if (!crime) return res.status(400).json({ error: 'Neznámy zločin.' });
 
-    const crimes = {
-        pickpocket: { energy: 10, baseChance: 0.85, minCash: 50, maxCash: 120, respect: 5, jailSec: 15 },
-        carTheft:   { energy: 25, baseChance: 0.65, minCash: 250, maxCash: 600, respect: 18, jailSec: 30 },
-        bankHeist:  { energy: 50, baseChance: 0.40, minCash: 1200, maxCash: 3000, respect: 50, jailSec: 60 }
-    };
+  const { data: player } = await supabase
+    .from('players')
+    .select('*')
+    .eq('id', req.userId)
+    .single();
 
-    const crime = crimes[crimeType];
-    if (!crime) return res.status(400).json({ error: 'Neznámy zločin' });
-    if (player.energy < crime.energy) return res.status(400).json({ error: 'Nemáš dostatok energie!' });
+  if (!player) return res.status(404).json({ error: 'Hráč neexistuje.' });
 
-    player.energy -= crime.energy;
-    const successChance = Math.min(0.95, crime.baseChance + (player.weaponPower * 0.03));
-    const isSuccess = Math.random() <= successChance;
+  const now = Date.now();
+  if (player.jail_until && new Date(player.jail_until).getTime() > now) {
+    const left = Math.ceil((new Date(player.jail_until).getTime() - now) / 1000);
+    return res.status(400).json({ error: `Sedíš v base! Zostáva ešte ${left} s.` });
+  }
 
-    if (isSuccess) {
-        const earned = Math.floor((Math.random() * (crime.maxCash - crime.minCash + 1) + crime.minCash) * gameConfig.happyHourMultiplier);
-        const repEarned = Math.floor(crime.respect * gameConfig.happyHourMultiplier);
-        player.cash += earned;
-        player.respect += repEarned;
-        return res.json({
-            success: true,
-            message: `Úspech! Zarobil si $${earned} a získal +${repEarned} rešpektu.`,
-            player
-        });
-    } else {
-        player.jailUntil = now + (crime.jailSec * 1000);
-        return res.json({
-            success: false,
-            message: `Chytila ťa polícia! Ideš do väzenia na ${crime.jailSec} sekúnd.`,
-            player
-        });
-    }
-});
+  if (player.energy < crime.energy) {
+    return res.status(400).json({ error: 'Nemáš dosť energie na túto akciu.' });
+  }
 
-// Čierny trh - nákup zbrane
-app.post('/api/shop', (req, res) => {
-    const { username, item } = req.body;
-    const player = players[username];
-    if (!player) return res.status(404).json({ error: 'Hráč neexistuje' });
+  const { data: world } = await supabase
+    .from('world_settings')
+    .select('happy_hour')
+    .eq('id', 1)
+    .single();
 
-    const items = {
-        knife: { cost: 300, power: 1, name: 'Vyskakovací nôž' },
-        pistol: { cost: 1500, power: 3, name: 'Glock 19' },
-        tommygun: { cost: 5000, power: 8, name: 'Thompson Samopal' }
-    };
+  const multiplier = world?.happy_hour ? 2 : 1;
+  const newEnergy = player.energy - crime.energy;
+  const weaponBonus = Math.min(0.15, (player.weapon_power - 1) * 0.01);
+  const actualFailChance = Math.max(0.05, crime.failChance - weaponBonus);
 
-    const selected = items[item];
-    if (!selected) return res.status(400).json({ error: 'Položka neexistuje' });
-    if (player.cash < selected.cost) return res.status(400).json({ error: 'Nemáš dosť peňazí!' });
+  const failed = Math.random() < actualFailChance;
 
-    player.cash -= selected.cost;
-    player.weaponPower += selected.power;
+  if (failed) {
+    const jailUntil = new Date(now + crime.jailSec * 1000).toISOString();
+    const { data: updated } = await supabase
+      .from('players')
+      .update({
+        energy: newEnergy,
+        jail_until: jailUntil,
+        last_active: new Date().toISOString()
+      })
+      .eq('id', player.id)
+      .select('*')
+      .single();
 
-    res.json({
-        success: true,
-        message: `Kúpil si ${selected.name}! Tvoja sila zbraní je teraz ${player.weaponPower}.`,
-        player
+    return res.json({
+      success: false,
+      message: `Chytili ťa policajti pri akcii „${crime.name}“! Končíš v base na ${crime.jailSec} s.`,
+      player: formatPlayer(updated)
     });
+  }
+
+  const rawCash = Math.floor(Math.random() * (crime.maxCash - crime.minCash + 1)) + crime.minCash;
+  const gainedCash = rawCash * multiplier;
+  const gainedRespect = crime.respect * multiplier;
+
+  const { data: updated } = await supabase
+    .from('players')
+    .update({
+      energy: newEnergy,
+      cash: Number(player.cash) + gainedCash,
+      respect: Number(player.respect) + gainedRespect,
+      last_active: new Date().toISOString()
+    })
+    .eq('id', player.id)
+    .select('*')
+    .single();
+
+  res.json({
+    success: true,
+    message: `Akcia „${crime.name}“ vyšla! Získal si $${gainedCash} a +${gainedRespect} rešpektu.`,
+    player: formatPlayer(updated)
+  });
 });
 
-// --- ADMIN DASHBOARD API ---
-app.post('/api/admin/action', (req, res) => {
-    const { password, action, targetUser, amount, announcement } = req.body;
-    if (password !== ADMIN_PASSWORD) {
-        return res.status(403).json({ error: 'Nesprávne admin heslo!' });
-    }
+// Admin akcia: pripísanie hotovosti
+app.post('/api/admin/give-cash', authMiddleware, requireAdmin, async (req, res) => {
+  const targetUsername = String(req.body.username || '').trim();
+  const amount = Number(req.body.amount);
 
-    if (action === 'giveCash' && players[targetUser]) {
-        players[targetUser].cash += Number(amount);
-        return res.json({ message: `Hráčovi ${targetUser} bolo pridaných $${amount}.` });
-    }
+  if (!targetUsername || !Number.isFinite(amount) || amount <= 0 || amount > 10000000) {
+    return res.status(400).json({ error: 'Zadaj platné meno hráča a kladnú sumu.' });
+  }
 
-    if (action === 'toggleHappyHour') {
-        gameConfig.happyHourMultiplier = gameConfig.happyHourMultiplier === 1 ? 2 : 1;
-        return res.json({ message: `Happy Hour je teraz ${gameConfig.happyHourMultiplier}x!` });
-    }
+  const { data: target } = await supabase
+    .from('players')
+    .select('id, username, cash')
+    .ilike('username', targetUsername)
+    .single();
 
-    if (action === 'setAnnouncement') {
-        gameConfig.announcement = announcement;
-        return res.json({ message: 'Oznam bol aktualizovaný.' });
-    }
+  if (!target) return res.status(404).json({ error: 'Cieľový hráč neexistuje.' });
 
-    if (action === 'getAllPlayers') {
-        return res.json({ players: Object.values(players), config: gameConfig });
-    }
+  const newCash = Number(target.cash) + amount;
+  await supabase.from('players').update({ cash: newCash }).eq('id', target.id);
 
-    res.status(400).json({ error: 'Neplatná akcia alebo hráč neexistuje.' });
+  res.json({ message: `Hráčovi ${target.username} bolo pripísaných $${amount}.` });
 });
 
 app.listen(PORT, () => {
-    console.log(`Mafia server beží na http://localhost:${PORT}`);
+  console.log(`Server beží na porte ${PORT}`);
 });
