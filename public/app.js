@@ -519,6 +519,8 @@ async function loadCrimes() {
   if (!box || !player) return;
   try {
     const data = await api("/api/crimes");
+    playerRobberyReadyAt = Number(data.playerRobberyReadyAt || 0);
+    updatePlayerRobberyButton();
     loadGroupRobbery();
     loadPharaoh();
     box.innerHTML = (data.crimes || []).map(crime => `
@@ -804,6 +806,8 @@ function formatCountdown(seconds) {
   return h+":"+m+":"+sec;
 }
 let timerData=[];
+let playerRobberyReadyAt=0;
+function updatePlayerRobberyButton(){const b=$("randomPlayerRobbery");if(!b)return;const left=Math.max(0,Math.ceil((playerRobberyReadyAt-Date.now())/1000));const jailed=Number(player?.jail_until||0)>Date.now();b.disabled=left>0||jailed;b.textContent=jailed?"VO VÄZENÍ":left>0?"ĎALŠIA LÚPEŽ O "+formatCountdown(left):"OKRADNÚŤ NÁHODNÉHO HRÁČA";}
 async function loadTimers() {
   if(!player || !$("timerGrid")) return;
   try {
@@ -820,6 +824,7 @@ setInterval(()=>{
   if(!timerData.length) return;
   timerData=timerData.map(t=>({...t,remaining:Math.max(0,t.remaining-1)}));
   renderTimers();
+  updatePlayerRobberyButton();
 },1000);
 
 function activatePage(page) {
