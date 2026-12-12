@@ -129,6 +129,23 @@ async function currentPlayer(req, res) {
   }
 }
 
+
+async function writeAudit(actorUsername, action, targetUsername = null, details = {}) {
+  try {
+    const actor = await supabase.from('players').select('role').eq('username', actorUsername).maybeSingle();
+    const { error } = await supabase.from('game_audit_logs').insert({
+      actor_username: actorUsername,
+      actor_role: actor.data?.role || 'player',
+      action,
+      target_username: targetUsername,
+      details
+    });
+    if (error) console.error('Audit zápis:', error.message);
+  } catch (error) {
+    console.error('Audit zápis:', error.message);
+  }
+}
+
 function safeAmount(value) {
   const amount = Math.floor(Number(value));
   return Number.isSafeInteger(amount) && amount > 0 && amount <= 10000000 ? amount : null;
@@ -571,6 +588,7 @@ app.post('/api/chat', auth, async (req, res) => {
     const { data, error } = await supabase.from('chat_messages')
       .insert({ username: req.username, message }).select('id, username, message, created_at').single();
     if (error) throw error;
+    await writeAudit(req.username, 'chat_message', null, { message_id: data.id, message });
     res.status(201).json({ message: data });
   } catch (error) {
     console.error('Chat odoslanie:', error.message);
@@ -622,10 +640,76 @@ app.patch('/api/owner/player', auth, ownerOnly, async (req, res) => {
       .select('username, role, cash, bank, credits, level, xp, wanted, jail_until, country').maybeSingle();
     if (error) throw error;
     if (!data) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
+    await writeAudit(_req.username, 'player_update', username, patch);
     res.json({ player: data });
   } catch (error) {
     console.error('Majiteľ - úprava hráča:', error.message);
     res.status(500).json({ error: 'Zmenu hráča sa nepodarilo uložiť.' });
+  }
+});
+
+
+app.get('/api/owner/team', auth, ownerOnly, async (_req, res) => {
+  try {
+    const { data, error } = await supabase.from('players')
+      .select('username, role, staff_permissions').in('role', ['admin', 'moderator', 'team'])
+      .order('username', { ascending: true }).limit(200);
+    if (error) throw error;
+    res.json({ members: data || [] });
+  } catch (error) {
+    console.error('Majiteľ - tím:', error.message);
+    res.status(500).json({ error: 'Tím sa nepodarilo načítať.' });
+  }
+});
+
+app.patch('/api/owner/staff', auth, ownerOnly, async (req, res) => {
+  try {
+    const username = String(req.body.username || '').trim();
+    const role = String(req.body.role || 'player');
+    const allowedRoles = ['player', 'admin', 'moderator', 'team'];
+    const permissionKeys = ['player_management', 'chat_moderation', 'view_logs', 'game_settings'];
+    const permissions = {};
+    for (const key of permissionKeys) permissions[key] = req.body.permissions?.[key] === true;
+    if (!username || !allowedRoles.includes(role)) return res.status(400).json({ error: 'Vyber hráča a platnú rolu.' });
+    const { data: target, error: findError } = await supabase.from('players').select('role').eq('username', username).maybeSingle();
+    if (findError) throw findError;
+    if (!target) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
+    if (target.role === 'owner') return res.status(400).json({ error: 'Majiteľský účet nemožno meniť cez správu tímu.' });
+    const { data, error } = await supabase.from('players').update({
+      role, staff_permissions: role === 'player' ? {} : permissions
+    }).eq('username', username).select('username, role, staff_permissions').single();
+    if (error) throw error;
+    await writeAudit(req.username, 'staff_permissions_changed', username, { role, permissions });
+    res.json({ member: data });
+  } catch (error) {
+    console.error('Majiteľ - práva tímu:', error.message);
+    res.status(500).json({ error: 'Práva člena tímu sa nepodarilo uložiť.' });
+  }
+});
+
+app.get('/api/owner/audit', auth, ownerOnly, async (req, res) => {
+  try {
+    const { data, error } = await supabase.from('game_audit_logs')
+      .select('id, actor_username, actor_role, action, target_username, details, created_at')
+      .order('created_at', { ascending: false }).limit(150);
+    if (error) throw error;
+    res.json({ logs: data || [] });
+  } catch (error) {
+    console.error('Majiteľ - záznamy:', error.message);
+    res.status(500).json({ error: 'Záznamy sa nepodarilo načítať.' });
+  }
+});
+
+app.get('/api/owner/chat-history', auth, ownerOnly, async (_req, res) => {
+  try {
+    const { data, error } = await supabase.from('chat_messages')
+      .select('id, username, message, created_at')
+      .order('created_at', { ascending: false }).limit(150);
+    if (error) throw error;
+    res.json({ messages: data || [] });
+  } catch (error) {
+    console.error('Majiteľ - história chatu:', error.message);
+    res.status(500).json({ error: 'Históriu chatu sa nepodarilo načítať.' });
   }
 });
 
