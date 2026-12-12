@@ -566,7 +566,7 @@ async function openPlayerProfile(username) {
   try {
     const data = await api("/api/player/" + encodeURIComponent(username));
     const p = data.profile;
-    const roleName = ({owner:"MAJITEĽ",admin:"ADMINISTRÁTOR",moderator:"MODERÁTOR",team:"TÍM"})[p.role] || "HRÁČ";
+    const roleName = p.staff_title || ({owner:"MAJITEĽ",admin:"ADMINISTRÁTOR",moderator:"MODERÁTOR",team:"TÍM"})[p.role] || "HRÁČ";
     $("modalPlayerName").innerHTML = esc(p.username) + ' <span class="role-tag role-' + esc(p.role) + '">' + roleName + '</span>';
     $("modalPlayerDetails").innerHTML = [
       ["Hodnosť",p.rank],["Úroveň",p.level],["XP",Number(p.xp).toLocaleString("sk-SK")],
@@ -719,11 +719,11 @@ async function loadOwnerTeam() {
     const previous = select.value;
     select.innerHTML = '<option value="">Vyber hráča</option>' + (players.players || []).map(p => '<option value="' + esc(p.username) + '">' + esc(p.username) + '</option>').join("");
     if ([...select.options].some(o => o.value === previous)) select.value = previous;
-    const selectedMember=(team.members||[]).find(m=>m.username===select.value);if(selectedMember&&$("staffColor"))$("staffColor").value=/^#[0-9a-fA-F]{6}$/.test(selectedMember.staff_color||"")?selectedMember.staff_color:"#b88a43";
+    const selectedMember=(team.members||[]).find(m=>m.username===select.value);if(selectedMember&&$("staffColor"))$("staffColor").value=/^#[0-9a-fA-F]{6}$/.test(selectedMember.staff_color||"")?selectedMember.staff_color:"#b88a43";if($("staffTitle"))$("staffTitle").value=selectedMember?.staff_title||"";
     $("ownerTeamList").innerHTML = (team.members || []).map(m => '<div class="owner-log-row"><b style="color:'+(/^#[0-9a-fA-F]{6}$/.test(m.staff_color||"")?m.staff_color:"#b88a43")+'">'+esc(m.username)+'</b><span>'+esc(m.role)+'</span><small>'+esc(Object.entries(m.staff_permissions||{}).filter(x=>x[1]).map(x=>x[0]).join(", ")||"bez práv")+'</small></div>').join("") || '<p class="owner-help">Tím zatiaľ nemá členov.</p>';
   } catch(e) { $("ownerTeamList").textContent = e.message; }
 }
-if($("staffPlayer"))$("staffPlayer").onchange=async()=>{try{const d=await api("/api/owner/team");const m=(d.members||[]).find(x=>x.username===$("staffPlayer").value);if(m){$("staffRole").value=m.role;$("staffColor").value=/^#[0-9a-fA-F]{6}$/.test(m.staff_color||"")?m.staff_color:"#b88a43";for(const [id,key] of [["permPlayers","player_management"],["permChat","chat_moderation"],["permLogs","view_logs"],["permSettings","game_settings"]])$(id).checked=!!m.staff_permissions?.[key];}}catch(e){toast(e.message);}};
+if($("staffPlayer"))$("staffPlayer").onchange=async()=>{try{const d=await api("/api/owner/team");const m=(d.members||[]).find(x=>x.username===$("staffPlayer").value);if(m){$("staffRole").value=m.role;$("staffColor").value=/^#[0-9a-fA-F]{6}$/.test(m.staff_color||"")?m.staff_color:"#b88a43";$("staffTitle").value=m.staff_title||"";for(const [id,key] of [["permPlayers","player_management"],["permChat","chat_moderation"],["permLogs","view_logs"],["permSettings","game_settings"]])$(id).checked=!!m.staff_permissions?.[key];}}catch(e){toast(e.message);}};
 if ($("staffSave")) $("staffSave").onclick = async () => {
   const username = $("staffPlayer").value;
   if (!username) { toast("Najprv vyber hráča."); return; }
@@ -734,7 +734,7 @@ if ($("staffSave")) $("staffSave").onclick = async () => {
     game_settings: $("permSettings").checked
   };
   try {
-    await api("/api/owner/staff", { username, role: $("staffRole").value, permissions, staff_color: $("staffColor").value });
+    await api("/api/owner/staff", { username, role: $("staffRole").value, permissions, staff_color: $("staffColor").value, staff_title: $("staffTitle").value });
     toast("Rola a práva boli uložené.");
     loadOwnerTeam();
   } catch(e) { toast(e.message); }
