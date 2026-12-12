@@ -49,7 +49,8 @@
   <p id="ownerNotice" class="notice"></p>
   </div>
   <div id="ownerSettingsTab" class="owner-tab" hidden>
-    <h4>ODMĚNY ZA REGISTRACI</h4>
+    <h4>OBTIAŽNOSŤ HRY</h4><p class="owner-help">Ovplyvňuje šancu na úspech, skúsenosti a prísnosť trestov pri zločinoch a krádežiach áut.</p><div class="owner-fields"><label>ÚROVEŇ OBTIAŽNOSTI<select id="setDifficulty"><option value="easy">Ľahká</option><option value="medium">Stredná</option><option value="hard">Ťažká</option></select></label></div>
+    <h4>ODMĚNY ZA REGISTRÁCIU</h4>
     <p class="owner-help">Zmeny sa použijú iba na nové registrácie. Existujúce účty sa nemenia.</p>
     <div class="owner-fields">
       <label>HOTOVOSŤ €<input id="setRegCash" type="number" min="0"></label>
@@ -201,7 +202,6 @@
 </section>
 <section class="page-panel active" data-page-panel="timers">
   <section class="game-section"><div class="section-head"><div><p class="eyebrow">MESTO</p><h3>ČAKACIE DOBY</h3></div><span class="tag">ODPOČÍTAVANIE DO ĎALŠEJ AKCIE</span></div><p class="owner-help">Tu vidíš, kedy môžeš znovu vykonať jednotlivé činnosti. Časovače sa obnovujú automaticky.</p><div id="timerGrid" class="timer-grid"></div>
-    <div class="quick-actions card"><div><p class="eyebrow">RÝCHLE AKCIE</p><h4>ČO CHCEŠ UROBIŤ?</h4><p class="owner-help">Prejdi priamo na akciu bez hľadania v menu.</p></div><button class="primary" type="button" id="quickCrime">♠ SPÁCHAŤ ZLOČIN</button><button class="danger-btn" type="button" id="quickCarTheft">🚗 UKRADNÚŤ AUTO HRÁČOVI</button></div>
     <div class="mini-chat card"><div class="section-head"><div><p class="eyebrow">ŽIVÉ SPOJENIE</p><h3>MINI MESTSKÝ CHAT</h3></div><span class="live-dot"></span></div><div id="miniMessages" class="messages"></div><form id="miniChatForm"><input id="miniChatInput" maxlength="240" placeholder="Napíš správu do mesta..."><button class="send" aria-label="Odoslať správu">➤</button></form></div>
   </section>
 </section>
@@ -209,7 +209,7 @@
   <section id="crimeSection" class="game-section"><div class="section-head"><div><p class="eyebrow">KRIMINALITA</p><h3>ZLOČINY A LÚPEŽE</h3></div><span class="tag">ÚSPECH NIE JE ZARUČENÝ</span></div><p class="owner-help">Vyber si zločin. Pri neúspechu ťa môže chytiť polícia a poslať do väzenia. Vyššia úspešnosť skracuje prípadný trest.</p><div id="crimeGrid" class="crime-grid"></div><div class="group-robbery card"><div class="section-head"><div><p class="eyebrow">SPOJENCI A PENIAZE</p><h3>SKUPINOVÁ LÚPEŽ</h3></div><span class="tag">MIN. 3 HRÁČI</span></div><p>Vytvor alebo sa pridaj k skupine v tvojej krajine. Keď sa nazbierajú aspoň traja hráči, lúpež sa automaticky vyhodnotí. Každý hráč má najviac 7 pokusov denne.</p><div class="group-robbery-stats">DNEŠNÉ POKUSY: <b id="groupRobberyDaily">0 / 7</b></div><div id="groupRobberyRooms" class="leaderboard"></div><button class="gold-btn" id="groupRobberyJoin">PRIDAŤ SA DO LÚPEŽE</button><p class="notice" id="groupRobberyNotice"></p><p class="owner-help" id="groupRobberyLastResult"></p></div></section>
 </section>
 <section class="page-panel" data-page-panel="shop"><section id="shopSection" class="game-section"><div class="section-head"><div><p class="eyebrow">VÝBAVA A VYLEPŠENIA</p><h3>MAFIÁNSKY OBCHOD</h3></div><span class="tag">PLATBA HOTOVOSŤOU</span></div><div id="shopGrid" class="shop-grid"></div></section></section>
-<section class="page-panel" data-page-panel="cars"><section id="garageSection" class="garage-section"><div class="section-head"><div><p class="eyebrow">TVOJ VOZOVÝ PARK</p><h3>GARÁŽ A AUTÁ</h3></div><span class="tag">GARÁŽ</span></div><div id="carGrid" class="car-grid"></div></section></section>
+<section class="page-panel" data-page-panel="cars"><section id="garageSection" class="garage-section"><div class="section-head"><div><p class="eyebrow">KRIMINALITA</p><h3>KRÁDEŽ AUTA HRÁČOVI</h3></div><span class="tag">ŽIADNA KÚPA AUTA</span></div><p class="owner-help">Vyhľadaj ľubovoľného hráča a otvor jeho profil. Ak vlastní auto, môžeš sa ho pokúsiť ukradnúť. Úspech nie je zaručený; pri neúspechu ťa môže chytiť polícia.</p><div class="player-search"><input id="carTheftSearchInput" type="search" maxlength="20" placeholder="Meno hráča, ktorému chceš ukradnúť auto"><button class="gold-btn" id="carTheftSearchButton" type="button">VYHĽADAŤ HRÁČA</button></div><div id="carTheftSearchResults" class="leaderboard card"></div><div id="carGrid" hidden></div></section></section>
 <section class="page-panel" data-page-panel="boxing">
   <div class="section-head"><div><p class="eyebrow">SILA A REŠPEKT</p><h3>BOXERSKÝ KLUB</h3></div><span class="tag">TRÉNING 250 €</span></div>
   <div class="boxing-layout"><div class="boxing-card card"><div class="boxing-glove">🥊</div><p class="eyebrow">TVOJA SILA</p><div class="strength-number" id="boxingStrength">1</div><p>Každý tréning pridá jeden bod sily.</p><button class="primary" id="boxingTrain">TRÉNOVAŤ ZA 250 €</button></div><div class="boxing-card card"><p class="eyebrow">VÝZVA NA SÚBOJ</p><h3>VYBER SÚPERA</h3><select id="fightOpponent"><option value="">Načítavam hráčov...</option></select><button class="gold-btn" id="boxingFight">VSTÚPIŤ DO RINGU</button><p id="boxingResult" class="notice"></p></div></div>
