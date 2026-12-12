@@ -61,16 +61,18 @@ function readCookies(req) {
   return result;
 }
 
-function setSessionCookie(res, token) {
-  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+function cookieIsSecure(req) {
+  return req.secure || String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https' || process.env.NODE_ENV === 'production';
+}
+function setSessionCookie(res, token, req) {
+  const secure = cookieIsSecure(req) ? '; Secure' : '';
   res.setHeader('Set-Cookie',
     COOKIE_NAME + '=' + encodeURIComponent(token) +
-    '; HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000' + secure
+    '; HttpOnly; Path=/; SameSite=Lax; Max-Age=7776000' + secure
   );
 }
-
-function clearSessionCookie(res) {
-  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+function clearSessionCookie(res, req) {
+  const secure = cookieIsSecure(req) ? '; Secure' : '';
   res.setHeader('Set-Cookie',
     COOKIE_NAME + '=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0' + secure
   );
@@ -84,16 +86,16 @@ async function auth(req, res, next) {
     req.username = payload.username;
     const { data: account, error } = await supabase.from('players').select('is_banned, ban_until, ban_reason').eq('username', req.username).maybeSingle();
     if (error) throw error;
-    if (!account) { clearSessionCookie(res); return res.status(401).json({ error: 'Hráčsky účet sa nenašiel.' }); }
+    if (!account) { clearSessionCookie(res, req); return res.status(401).json({ error: 'Hráčsky účet sa nenašiel.' }); }
     if (account.is_banned && (!Number(account.ban_until || 0) || Number(account.ban_until) > Date.now())) {
-      clearSessionCookie(res);
+      clearSessionCookie(res, req);
       return res.status(403).json({ error: 'Tento účet je zablokovaný. Dôvod: ' + (account.ban_reason || 'Bez uvedenia dôvodu') });
     }
     if (account.is_banned) await supabase.from('players').update({ is_banned: false, ban_until: 0, ban_reason: '' }).eq('username', req.username);
-    setSessionCookie(res, jwt.sign({ username: req.username }, JWT_SECRET, { expiresIn: '30d' }));
+    setSessionCookie(res, jwt.sign({ username: req.username }, JWT_SECRET, { expiresIn: '90d' }), req);
     next();
   } catch (error) {
-    if (error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError') { clearSessionCookie(res); return res.status(401).json({ error: 'Prihlásenie vypršalo. Prihlás sa znova.' }); }
+    if (error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError') { clearSessionCookie(res, req); return res.status(401).json({ error: 'Prihlásenie vypršalo. Prihlás sa znova.' }); }
     console.error('Overenie relácie:', error.message);
     return res.status(503).json({ error: 'Prihlásenie sa dočasne nepodarilo overiť.' });
   }
@@ -103,7 +105,7 @@ const DEFAULT_GAME_SETTINGS = {
   registration_rewards: { cash: 1000000, bank: 3000000, credits: 0, ammo: 100, vip_days: 3 },
   exchange_prices: { health: 20, rename: 500, vip2: 50, vip15: 300, vip30: 500, bank1m: 60, bank5m: 275, bank15m: 700, bankActions5: 10, bankActions30: 30, stone: 100, protection12: 20, protection24: 30, protection48: 50, ammo500: 200, ammo5000: 1500 },
   rewards: { mission_cash_min: 70, mission_cash_max: 180, mission_xp_min: 12, mission_xp_max: 25 },
-  timers: { attack_seconds: 60, mission_seconds: 0, crime_seconds: 90 },
+  timers: { attack_seconds: 60, mission_seconds: 0, crime_seconds: 90, car_theft_seconds: 180, race_seconds: 180, shooting_seconds: 300, boxing_seconds: 300, hi_lo_seconds: 300, safe_seconds: 300, case_seconds: 1800, truck_robbery_seconds: 900, flight_seconds: 900, gym_seconds: 43200 },
   vip: { bank_actions: 25, stock_fee: 0.015, construction_speed: 1.15, construction_discount: 0.10, junkyard_hours: 18, garage_slots: 3 }
 };
 async function getGameSettings() {
@@ -158,7 +160,7 @@ async function currentPlayer(req, res) {
   try {
     const row = await loadPlayer(req.username);
     if (!row) {
-      clearSessionCookie(res);
+      clearSessionCookie(res, req);
       res.status(401).json({ error: 'Hráčsky účet sa nenašiel.' });
       return null;
     }
@@ -251,10 +253,10 @@ app.post('/api/register', async (req, res) => {
     const { data: created, error } = await supabase.from('players').insert({
       username, email, password_hash, role,
       cash: Number(start.cash), bank: Number(start.bank), credits: Number(start.credits || 0), respect: 0, energy: 100, max_energy: 100,
-      health: 100, ammo: Number(start.ammo), bank_actions: Number(settings.vip.bank_actions || 25), miracle_stones: 0, protection_until: 0, registration_ip: req.ip || null,
+      health: 100, ammo: Number(start.ammo), bank_actions: Number(start.vip_days) > 0 ? Number(settings.vip.bank_actions || 25) : 20, miracle_stones: 0, protection_until: 0, registration_ip: req.ip || null,
       weapon_power: 1, strength: 1, vip_until: Date.now() + Number(start.vip_days) * 86400000,
       jail_until: 0, last_energy_update: now,
-      level: 1, xp: 0, wanted: 0, credits: 0, country: 'Slovensko',
+      level: 1, xp: 0, wanted: 0, country: 'Slovensko',
       last_active: new Date().toISOString()
     }).select('*').single();
 
@@ -262,8 +264,8 @@ app.post('/api/register', async (req, res) => {
       if (error.code === '23505') return res.status(409).json({ error: 'Toto mafiánske meno už niekto používa.' });
       throw error;
     }
-    const token = jwt.sign({ username: created.username }, JWT_SECRET, { expiresIn: '30d' });
-    setSessionCookie(res, token);
+    const token = jwt.sign({ username: created.username }, JWT_SECRET, { expiresIn: '90d' });
+    setSessionCookie(res, token, req);
     res.status(201).json({ player: publicPlayer(created) });
   } catch (error) {
     console.error('Registrácia:', error.message);
@@ -293,8 +295,8 @@ app.post('/api/login', async (req, res) => {
     if (player.is_banned && (!Number(player.ban_until || 0) || Number(player.ban_until) > Date.now())) return res.status(403).json({ error: 'Tento účet je zablokovaný. Dôvod: ' + (player.ban_reason || 'Bez uvedenia dôvodu') });
     if (player.is_banned) await supabase.from('players').update({ is_banned: false, ban_until: 0, ban_reason: '' }).eq('username', player.username);
 
-    const token = jwt.sign({ username: player.username }, JWT_SECRET, { expiresIn: '30d' });
-    setSessionCookie(res, token);
+    const token = jwt.sign({ username: player.username }, JWT_SECRET, { expiresIn: '90d' });
+    setSessionCookie(res, token, req);
     await supabase.from('players')
       .update({ last_active: new Date().toISOString() })
       .eq('username', player.username);
@@ -306,7 +308,7 @@ app.post('/api/login', async (req, res) => {
 });
 
 app.post('/api/logout', (_req, res) => {
-  clearSessionCookie(res);
+  clearSessionCookie(res, req);
   res.json({ success: true });
 });
 
@@ -384,9 +386,16 @@ app.post('/api/crimes/commit', auth, async (req, res) => {
     if (Number(row.jail_until || 0) > Date.now()) return res.status(400).json({ error: 'Si vo väzení. Počkaj na koniec trestu.' });
     const now = Date.now();
     const settings = await getGameSettings();
-    const baseCrimeCooldown = Number(settings.timers.crime_seconds || 0) * 1000;
-    const crimeCooldown = Number(row.vip_until || 0) > now ? Math.round(baseCrimeCooldown * 8 / 9) : baseCrimeCooldown;
-    if (Number(row.next_crime_at || 0) > now) return res.status(429).json({ error: 'Ďalší zločin môžeš vykonať po uplynutí časovača.' });
+    const isVip = Number(row.vip_until || 0) > now;
+    const isCarTheft = crime.key === 'car';
+    const cooldownField = isCarTheft ? 'next_car_theft_at' : 'next_crime_at';
+    const baseCrimeCooldown = Number(isCarTheft ? settings.timers.car_theft_seconds : settings.timers.crime_seconds) * 1000;
+    const vipCrimeCooldown = isCarTheft ? Math.round(baseCrimeCooldown * 8 / 9) : Math.round(baseCrimeCooldown * 8 / 9);
+    const crimeCooldown = isVip ? vipCrimeCooldown : baseCrimeCooldown;
+    if (Number(row[cooldownField] || 0) > now) {
+      const remaining = Math.ceil((Number(row[cooldownField]) - now) / 1000);
+      return res.status(429).json({ error: 'Ďalšiu akciu môžeš vykonať o ' + remaining + ' sekúnd.' });
+    }
     if (Number(row.level || 1) < crime.level) return res.status(400).json({ error: 'Na tento zločin potrebuješ úroveň ' + crime.level + '.' });
 
     const successChance = Math.max(20, Math.min(95, 100 - crime.risk + Math.min(10, Number(row.weapon_power || 1) * 2) + Math.min(10, Math.floor(Number(row.strength || 1) / 5))));
@@ -407,7 +416,7 @@ app.post('/api/crimes/commit', auth, async (req, res) => {
       wanted: Math.min(100, Number(row.wanted || 0) + (success ? crime.wanted : crime.wanted * 2)),
       jail_until: caught ? now + crime.jail * 1000 : Number(row.jail_until || 0),
       last_crime_at: now,
-      next_crime_at: now + crimeCooldown,
+      [cooldownField]: now + crimeCooldown,
       last_active: new Date().toISOString()
     };
     const { data: updated, error } = await supabase.from('players')
@@ -503,7 +512,15 @@ app.post('/api/boxing/fight', auth, async (req, res) => {
     if (!target || target.toLowerCase() === req.username.toLowerCase()) return res.status(400).json({ error: 'Vyber iného hráča.' });
     const [attacker, defender] = await Promise.all([loadPlayer(req.username), loadPlayer(target)]);
     if (!attacker || !defender) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
-    if (Number(attacker.jail_until || 0) > Date.now()) return res.status(400).json({ error: 'Z väzenia nemôžeš vstúpiť do ringu.' });
+    const now = Date.now();
+    if (Number(attacker.jail_until || 0) > now) return res.status(400).json({ error: 'Z väzenia nemôžeš vstúpiť do ringu.' });
+    const boxingSettings = await getGameSettings();
+    if (Number(attacker.next_boxing_at || 0) > now) {
+      const remaining = Math.ceil((Number(attacker.next_boxing_at) - now) / 1000);
+      return res.status(429).json({ error: 'Do ďalšieho boxerského súboja zostáva ' + remaining + ' sekúnd.' });
+    }
+    const boxingBase = Number(boxingSettings.timers.boxing_seconds || 300) * 1000;
+    const boxingCooldown = Number(attacker.vip_until || 0) > now ? Math.round(boxingBase * 4 / 5) : boxingBase;
     const aPower = Number(attacker.strength || 1) + Number(attacker.weapon_power || 1) * 3;
     const dPower = Number(defender.strength || 1) + Number(defender.weapon_power || 1) * 3;
     const aScore = aPower * (0.8 + Math.random() * 0.4);
@@ -514,6 +531,9 @@ app.post('/api/boxing/fight', auth, async (req, res) => {
       winner_username: winner, attacker_strength: aPower, defender_strength: dPower
     });
     if (logError) throw logError;
+    const { error: cooldownError } = await supabase.from('players')
+      .update({ next_boxing_at: now + boxingCooldown }).eq('username', attacker.username);
+    if (cooldownError) throw cooldownError;
     const loser = winner === attacker.username ? defender : attacker;
     const { error: rewardError } = await supabase.from('players').update({
       respect: Number((winner === attacker.username ? attacker : defender).respect || 0) + 10
@@ -587,7 +607,7 @@ app.post('/api/exchange/buy', auth, async (req, res) => {
         p_old_username: req.username, p_new_username: newUsername, p_cost: item.price
       });
       if (renameError) return res.status(400).json({ error: renameError.message });
-      setSessionCookie(res, jwt.sign({ username: newUsername }, JWT_SECRET, { expiresIn: '30d' }));
+      setSessionCookie(res, jwt.sign({ username: newUsername }, JWT_SECRET, { expiresIn: '90d' }));
       const renamed = await loadPlayer(newUsername);
       await writeAudit(newUsername, 'player_name_changed', newUsername, { oldUsername: req.username, newUsername });
       return res.json({ player: publicPlayer(renamed), result: 'Herné meno bolo zmenené na ' + newUsername + '.' });
@@ -996,7 +1016,7 @@ app.post('/api/owner/reset-player', auth, ownerOnly, async (req, res) => {
       cash: 1000000, bank: 3000000, credits: 0, level: 1, xp: 0, respect: 0,
       health: 100, energy: 100, max_energy: 100, ammo: 100, bank_actions: 20, bank_actions_bonus: 0, bank_actions_day: new Date().toISOString().slice(0, 10), miracle_stones: 0,
       strength: 1, weapon_power: 1, wanted: 0, jail_until: 0, vip_until: 0,
-      protection_until: 0, last_attack_at: 0, last_crime_at: 0, last_mission_at: 0, next_attack_at: 0, next_crime_at: 0, next_mission_at: 0, country: 'Slovensko'
+      protection_until: 0, last_attack_at: 0, last_crime_at: 0, last_mission_at: 0, next_attack_at: 0, next_crime_at: 0, next_car_theft_at: 0, next_boxing_at: 0, next_mission_at: 0, country: 'Slovensko'
     };
     const { error } = await supabase.from('players').update(patch).eq('username', username);
     if (error) throw error;
@@ -1176,8 +1196,10 @@ app.post('/api/owner/ban', auth, ownerOnly, async (req, res) => {
 
 app.post('/api/owner/unban', auth, ownerOnly, async (req, res) => {
   const username = String(req.body.username || '').trim();
+  if (!username) return res.status(400).json({ error: 'Vyber hráča.' });
   const target = await loadPlayer(username);
   if (!target) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
+  if (target.role === 'owner') return res.status(403).json({ error: 'Majiteľský účet nemožno meniť.' });
   const { error } = await supabase.from('players').update({ is_banned: false, ban_until: 0, ban_reason: '' }).eq('username', username);
   if (error) return res.status(500).json({ error: 'Ban sa nepodarilo zrušiť.' });
   await writeAudit(req.username, 'player_unbanned', username, {});
@@ -1203,6 +1225,10 @@ app.post('/api/owner/mute', auth, ownerOnly, async (req, res) => {
 
 app.post('/api/owner/unmute', auth, ownerOnly, async (req, res) => {
   const username = String(req.body.username || '').trim();
+  if (!username) return res.status(400).json({ error: 'Vyber hráča.' });
+  const target = await loadPlayer(username);
+  if (!target) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
+  if (target.role === 'owner') return res.status(403).json({ error: 'Majiteľský účet nemožno meniť.' });
   const { error } = await supabase.from('players').update({ muted_until: 0, mute_reason: '' }).eq('username', username);
   if (error) return res.status(500).json({ error: 'Mute sa nepodarilo zrušiť.' });
   await writeAudit(req.username, 'player_unmuted', username, {});
@@ -1241,7 +1267,7 @@ app.post('/api/owner/reset-game', auth, ownerOnly, async (req, res) => {
       cash: Number(start.cash), bank: Number(start.bank), credits: Number(start.credits || 0), level: 1, xp: 0, respect: 0,
       health: 100, energy: 100, max_energy: 100, ammo: Number(start.ammo), bank_actions: Number(settings.vip.bank_actions || 25), bank_actions_bonus: 0, bank_actions_day: new Date().toISOString().slice(0, 10),
       miracle_stones: 0, strength: 1, weapon_power: 1, wanted: 0, jail_until: 0, vip_until: Date.now() + Number(start.vip_days) * 86400000,
-      protection_until: 0, last_attack_at: 0, last_crime_at: 0, last_mission_at: 0, next_attack_at: 0, next_crime_at: 0, next_mission_at: 0, country: 'Slovensko', is_banned: false, ban_until: 0, ban_reason: '', muted_until: 0, mute_reason: ''
+      protection_until: 0, last_attack_at: 0, last_crime_at: 0, last_mission_at: 0, next_attack_at: 0, next_crime_at: 0, next_car_theft_at: 0, next_boxing_at: 0, next_mission_at: 0, country: 'Slovensko', is_banned: false, ban_until: 0, ban_reason: '', muted_until: 0, mute_reason: ''
     };
     const { error } = await supabase.from('players').update(patch).neq('role', 'owner');
     if (error) throw error;
