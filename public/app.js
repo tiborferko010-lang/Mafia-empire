@@ -403,6 +403,10 @@ function fillOwnerFields() {
   $("ownerVip").value = p.vip_until ?? 0;
   $("ownerStones").value = p.miracle_stones ?? 0;
   $("ownerBankActions").value = p.bank_actions ?? 20;
+  $("ownerBankActionsBonus").value = p.bank_actions_bonus ?? 0;
+  $("ownerJail").value = p.jail_until ?? 0;
+  $("ownerProtection").value = p.protection_until ?? 0;
+  $("ownerCountry").value = p.country ?? "Slovensko";
 }
 if ($("ownerPlayer")) $("ownerPlayer").onchange = fillOwnerFields;
 if ($("ownerRefresh")) $("ownerRefresh").onclick = loadOwnerPlayers;
@@ -410,11 +414,12 @@ if ($("ownerSave")) $("ownerSave").onclick = async () => {
   const username = $("ownerPlayer").value;
   if (!username) { $("ownerNotice").textContent = "Najprv vyber hráča."; return; }
   const body = { username };
-  for (const [field,id] of [["cash","ownerCash"],["bank","ownerBank"],["credits","ownerCredits"],["level","ownerLevel"],["xp","ownerXp"],["wanted","ownerWanted"],["health","ownerHealth"],["ammo","ownerAmmo"],["strength","ownerStrength"],["weapon_power","ownerWeapon"],["respect","ownerRespect"],["vip_until","ownerVip"],["miracle_stones","ownerStones"],["bank_actions","ownerBankActions"]]) {
+  for (const [field,id] of [["cash","ownerCash"],["bank","ownerBank"],["credits","ownerCredits"],["level","ownerLevel"],["xp","ownerXp"],["wanted","ownerWanted"],["health","ownerHealth"],["ammo","ownerAmmo"],["strength","ownerStrength"],["weapon_power","ownerWeapon"],["respect","ownerRespect"],["vip_until","ownerVip"],["miracle_stones","ownerStones"],["bank_actions","ownerBankActions"],["bank_actions_bonus","ownerBankActionsBonus"],["jail_until","ownerJail"],["protection_until","ownerProtection"]]) {
     const value = Number($(id).value);
     if (!Number.isSafeInteger(value) || value < 0) { $("ownerNotice").textContent = "Skontroluj zadané hodnoty."; return; }
     body[field] = value;
   }
+  body.country = $("ownerCountry").value.trim();
   try {
     await api("/api/owner/player", body);
     $("ownerNotice").textContent = "Zmeny boli uložené.";
