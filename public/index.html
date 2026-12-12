@@ -5,7 +5,16 @@
 <header><div class="brand"><div class="sigil">M</div><div><div class="eyebrow">UNDERWORLD NETWORK</div><h1>MAFIA <span>EMPIRE</span></h1></div></div><div class="header-right"><span class="live-dot"></span> ONLINE MESTO <b id="onlineCount">LIVE</b></div></header>
 <section id="auth" class="auth card"><div class="auth-art"><div class="crest">♛</div><p class="eyebrow">MESTO NIKDY NESPI</p><h2>VSTÚP DO<br><em>PODSVETIA.</em></h2><p>Vybuduj si meno. Získaj rešpekt. Ovládni mesto.</p></div><form id="authForm"><div class="tabs"><button type="button" class="tab active" data-mode="login">PRIHLÁSENIE</button><button type="button" class="tab" data-mode="register">REGISTRÁCIA</button></div><label id="usernameLabel">MAFIÁNSKE MENO ALEBO E-MAIL<input id="username" required minlength="3" maxlength="20" placeholder="napr. DonVito" autocomplete="username"></label><label id="emailLabel" hidden>E-MAILOVÁ ADRESA<input id="email" type="email" maxlength="254" placeholder="meno@email.sk" autocomplete="email"></label><label id="passwordLabel">HESLO<input id="password" type="password" required minlength="8" maxlength="72" placeholder="Minimálne 8 znakov" autocomplete="current-password"></label><label id="confirmPasswordLabel" hidden>POTVRDENIE HESLA<input id="confirmPassword" type="password" minlength="8" maxlength="72" placeholder="Zopakuj heslo" autocomplete="new-password"></label><button class="primary" type="submit" id="authSubmit">VSTÚPIŤ DO MESTA <span>↗</span></button><p class="notice" id="authNotice"></p><small>Demo verzia • Účet a postup sa ukladajú na serveri.</small></form></section>
 <section id="game" hidden>
-<div class="welcome"><div><p class="eyebrow">VITAJ SPÄŤ V ULICIACH</p><h2 id="welcomeName">DON, <em>HRÁČ</em></h2></div><button class="ghost" id="logout">ODHLÁSIŤ SA ↗</button></div>
+<div class="welcome"><div><p class="eyebrow">VITAJ SPÄŤ V ULICIACH</p><h2 id="welcomeName">DON, <em>HRÁČ</em></h2></div></div>
+<nav class="empire-topnav" aria-label="Hlavná navigácia">
+  <button type="button" data-page="timers" class="active"><span>⌂</span> HLAVNÁ STRÁNKA</button>
+  <button type="button" data-page="public-team"><span>♟</span> ČLENOVIA TÍMU</button>
+  <button type="button" data-page="public-contact"><span>✉</span> KONTAKT</button>
+  <button type="button" data-page="public-rules"><span>§</span> PRAVIDLÁ HRY</button>
+  <button type="button" data-page="public-info"><span>◆</span> INFORMÁCIE</button>
+  <button type="button" id="logout" class="nav-logout"><span>↪</span> ODHLÁSIŤ</button>
+</nav>
+
 
 
 <section id="ownerPanel" class="owner-panel card page-panel" data-page-panel="owner" hidden>
@@ -49,6 +58,12 @@
   <p id="ownerNotice" class="notice"></p>
   </div>
   <div id="ownerSettingsTab" class="owner-tab" hidden>
+
+    <h4>OBSAH VEREJNEJ STRÁNKY</h4>
+    <p class="owner-help">Tieto texty a členov tímu uvidia všetci hráči. Upravovať ich môže iba majiteľ.</p>
+    <label>ČLENOVIA TÍMU – jeden člen na riadok vo formáte Meno | Funkcia<textarea id="siteTeamEditor" rows="6" placeholder="Meno | Majiteľ&#10;Meno | Administrátor" style="width:100%;margin:10px 0;padding:14px;background:#0b0b0b;border:1px solid #59422a;color:var(--text)"></textarea></label>
+    <label>PRAVIDLÁ HRY<textarea id="siteRulesEditor" rows="8" style="width:100%;margin:10px 0;padding:14px;background:#0b0b0b;border:1px solid #59422a;color:var(--text)"></textarea></label>
+    <label>INFORMÁCIE O HRE A OZNAMY<textarea id="siteInfoEditor" rows="8" style="width:100%;margin:10px 0;padding:14px;background:#0b0b0b;border:1px solid #59422a;color:var(--text)"></textarea></label>
     <h4>SVET A KRAJINY</h4>
     <p class="owner-help">Spravuj až 100 krajín. Každú krajinu môžeš zapnúť/vypnúť, nastaviť cenu cestovania a určiť, ktoré udalosti sa v nej objavia. Funkcie: mystery_packages (záhadné balíčky), pharaoh (Faraón), misie, zločiny, lúpeže hráčov, krádeže áut, skupinové lúpeže, preteky a strelnica.</p>
     <div class="owner-toolbar"><input id="newCountryName" type="text" maxlength="60" placeholder="Názov novej krajiny"><input id="newCountryFee" type="number" min="0" max="100000000" value="0" placeholder="Cena cesty (€)"><button class="gold-btn" id="addCountryButton" type="button">+ PRIDAŤ KRAJINU</button></div><div id="countriesEditor" class="countries-editor"></div>
@@ -219,6 +234,11 @@
   <div class="sidebar-foot"><span class="sidebar-online"></span><span>MESTO JE ONLINE</span><b>LIVE</b></div>
 </aside>
 <button class="owner-float" data-page="owner" id="ownerNav" hidden>♛ Majiteľský panel</button>
+
+<section class="page-panel" data-page-panel="public-team"><section class="game-section public-content-panel"><div class="section-head"><div><p class="eyebrow">MAFIA EMPIRE</p><h3>ČLENOVIA TÍMU</h3></div><span class="tag">NÁŠ TÍM</span></div><div id="publicTeamList" class="public-team-grid"><p class="owner-help">Načítavam členov tímu…</p></div></section></section>
+<section class="page-panel" data-page-panel="public-contact"><section class="game-section public-content-panel"><div class="section-head"><div><p class="eyebrow">SPOJENIE S NAMI</p><h3>KONTAKT</h3></div></div><div class="public-copy">Kontaktný e-mail bude doplnený neskôr.</div></section></section>
+<section class="page-panel" data-page-panel="public-rules"><section class="game-section public-content-panel"><div class="section-head"><div><p class="eyebrow">FAIR PLAY</p><h3>PRAVIDLÁ HRY</h3></div></div><div id="publicRulesText" class="public-copy"></div></section></section>
+<section class="page-panel" data-page-panel="public-info"><section class="game-section public-content-panel"><div class="section-head"><div><p class="eyebrow">MAFIA EMPIRE</p><h3>INFORMÁCIE O HRE</h3></div></div><div id="publicInfoText" class="public-copy"></div></section></section>
 <section class="page-panel" data-page-panel="home" hidden>
   <div class="home-grid">
     <div class="chat card"><div class="section-head"><div><p class="eyebrow">ŽIVÉ SPOJENIE</p><h3>MESTSKÝ CHAT</h3></div><span class="live-dot"></span></div><div id="messages" class="messages"></div><form id="chatForm"><input id="chatInput" maxlength="240" placeholder="Napíš správu..."><button class="send" aria-label="Odoslať">➤</button></form></div>
@@ -269,4 +289,4 @@
 <section class="page-panel" data-page-panel="police"><div class="section-head"><div><p class="eyebrow">POLÍCIA</p><h3>VÄZENIE A HĽADANOSŤ</h3></div></div><div class="action-card card"><div class="action-icon">⚖</div><div class="action-copy"><p>Hľadanosť: <b id="wanted">0%</b>. Pozor na príliš veľký rozruch.</p><button class="ghost" id="jail">STAV POLÍCIE</button><button class="danger-btn" id="jailSurrender" type="button">CHCEM DO VÄZENIA</button><button class="gold-btn" id="jailBail" type="button">VYKÚPIŤ SA Z VÄZENIA</button><small id="jailStatus"></small></div></div></section>
 </section>
 <footer><span>MAFIA EMPIRE © 2026</span><span>VLASTNÉ PODSVETIE. VLASTNÉ PRAVIDLÁ.</span></footer>
-</main><div id="toast" class="toast"></div><script src="/app.js?v=20261213-groupresult1"></script></body></html>
+</main><div id="toast" class="toast"></div><script src="/app.js?v=20261213-site-nav1"></script></body></html>
