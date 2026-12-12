@@ -6,6 +6,23 @@
 <section id="auth" class="auth card"><div class="auth-art"><div class="crest">♛</div><p class="eyebrow">MESTO NIKDY NESPI</p><h2>VSTÚP DO<br><em>PODSVETIA.</em></h2><p>Vybuduj si meno. Získaj rešpekt. Ovládni mesto.</p></div><form id="authForm"><div class="tabs"><button type="button" class="tab active" data-mode="login">PRIHLÁSENIE</button><button type="button" class="tab" data-mode="register">REGISTRÁCIA</button></div><label id="usernameLabel">MAFIÁNSKE MENO ALEBO E-MAIL<input id="username" required minlength="3" maxlength="20" placeholder="napr. DonVito" autocomplete="username"></label><label id="emailLabel" hidden>E-MAILOVÁ ADRESA<input id="email" type="email" maxlength="254" placeholder="meno@email.sk" autocomplete="email"></label><label id="passwordLabel">HESLO<input id="password" type="password" required minlength="8" maxlength="72" placeholder="Minimálne 8 znakov" autocomplete="current-password"></label><label id="confirmPasswordLabel" hidden>POTVRDENIE HESLA<input id="confirmPassword" type="password" minlength="8" maxlength="72" placeholder="Zopakuj heslo" autocomplete="new-password"></label><button class="primary" type="submit" id="authSubmit">VSTÚPIŤ DO MESTA <span>↗</span></button><p class="notice" id="authNotice"></p><small>Demo verzia • Účet a postup sa ukladajú na serveri.</small></form></section>
 <section id="game" hidden>
 <div class="welcome"><div><p class="eyebrow">VITAJ SPÄŤ V ULICIACH</p><h2 id="welcomeName">DON, <em>HRÁČ</em></h2></div><button class="ghost" id="logout">ODHLÁSIŤ SA ↗</button></div>
+
+<section id="ownerPanel" class="owner-panel card" hidden>
+  <div class="section-head"><div><p class="eyebrow">IBA PRE MAJITEĽA</p><h3>MAJITEĽSKÝ PANEL</h3></div><span class="tag">OWNER ACCESS</span></div>
+  <p class="owner-help">Správa hráčov a ich herných hodnôt. Zmeny sa ukladajú priamo do hry.</p>
+  <div class="owner-toolbar"><button class="gold-btn" id="ownerRefresh" type="button">OBNOVIŤ ZOZNAM</button><select id="ownerPlayer"><option value="">Vyber hráča</option></select></div>
+  <div class="owner-fields">
+    <label>HOTOVOSŤ<input id="ownerCash" type="number" min="0"></label>
+    <label>BANKA<input id="ownerBank" type="number" min="0"></label>
+    <label>KREDITY<input id="ownerCredits" type="number" min="0"></label>
+    <label>ÚROVEŇ<input id="ownerLevel" type="number" min="0"></label>
+    <label>SKÚSENOSTI (XP)<input id="ownerXp" type="number" min="0"></label>
+    <label>HĽADANOSŤ %<input id="ownerWanted" type="number" min="0"></label>
+  </div>
+  <button class="primary" id="ownerSave" type="button">ULOŽIŤ ZMENY HRÁČA ↗</button>
+  <p id="ownerNotice" class="notice"></p>
+</section>
+
 <div class="stats"><div class="stat"><span>HOTOVOSŤ</span><strong id="cash">$0</strong><small>Pri sebe</small></div><div class="stat"><span>V BANKE</span><strong id="bank">$0</strong><small>Bezpečne uložené</small></div><div class="stat"><span>ÚROVEŇ</span><strong id="level">1</strong><small id="xp">0 XP</small></div><div class="stat"><span>ENERGIA</span><strong id="energy">100%</strong><small>Akcie spotrebujú 20</small></div></div>
 <div class="columns"><div class="main-col">
 <div class="section-head"><div><p class="eyebrow">TVOJE IMPÉRIUM</p><h3>OPERÁCIE V MESTE</h3></div><span class="tag">SEKTOR 01 / DOWNTOWN</span></div>
