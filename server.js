@@ -532,7 +532,7 @@ app.post('/api/exchange/buy', auth, async (req, res) => {
     if (Number(row.credits || 0) < item.price) return res.status(400).json({ error: 'Nemáš dostatok kreditov.' });
     if (item.rename) {
       const newUsername = String(req.body.newUsername || '').trim();
-      if (!/^[\\p{L}\\p{N}_-]{3,20}$/u.test(newUsername)) return res.status(400).json({ error: 'Meno musí mať 3–20 znakov (písmená, čísla, _ alebo -).' });
+      if (!/^[\p{L}\p{N}_-]{3,20}$/u.test(newUsername)) return res.status(400).json({ error: 'Meno musí mať 3–20 znakov (písmená, čísla, _ alebo -).' });
       const { error: renameError } = await supabase.rpc('rename_player_account', {
         p_old_username: req.username, p_new_username: newUsername, p_cost: item.price
       });
