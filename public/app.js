@@ -12,7 +12,7 @@ const money = n =>
 
 async function api(url, body) {
   const response = await fetch(url, {
-    method: url.startsWith("/api/owner/") && (url === "/api/owner/player" || url === "/api/owner/staff") ? "PATCH" : (body !== undefined ? "POST" : "GET"),
+    method: url.startsWith("/api/owner/") && ["/api/owner/player","/api/owner/staff","/api/owner/settings"].includes(url) ? "PATCH" : (body !== undefined ? "POST" : "GET"),
     headers: body !== undefined
       ? { "Content-Type": "application/json" }
       : {},
@@ -67,7 +67,7 @@ function render(p) {
   if ($("logout")) $("logout").hidden = false;
 
   $("welcomeName").innerHTML =
-    'DON, <em>' + esc(p.username.toUpperCase()) + '</em>' + (p.role && p.role !== 'player' ? ' <span class="role-tag role-' + esc(p.role) + '">' + esc(({owner:'MAJITEĽ',admin:'ADMIN',moderator:'MODERÁTOR',team:'TÍM'})[p.role] || 'HRÁČ') + '</span>' : '');
+    'DON, <em>' + esc(p.username.toUpperCase()) + '</em>' + (p.is_vip ? ' <span class="vip-star" title="VIP účet">★</span>' : '') + (p.role && p.role !== 'player' ? ' <span class="role-tag role-' + esc(p.role) + '">' + esc(({owner:'MAJITEĽ',admin:'ADMIN',moderator:'MODERÁTOR',team:'TÍM'})[p.role] || 'HRÁČ') + '</span>' : '');
 
   setText("cash", money(p.cash));
   setText("bank", money(p.bank));
@@ -388,6 +388,13 @@ async function loadOwnerPlayers() {
   try {
     const data = await api("/api/owner/players");
     ownerPlayers = data.players || [];
+    for (const id of ["giftPlayer", "moderationPlayer"]) {
+      const target = $(id);
+      if (!target) continue;
+      const previousValue = target.value;
+      target.innerHTML = '<option value="">Vyber hráča</option>' + ownerPlayers.map(p => '<option value="' + esc(p.username) + '">' + esc(p.username) + (p.role === "owner" ? " (MAJITEĽ)" : "") + '</option>').join("");
+      if (ownerPlayers.some(p => p.username === previousValue)) target.value = previousValue;
+    }
     const select = $("ownerPlayer");
     const previous = select.value;
     select.innerHTML = '<option value="">Vyber hráča</option>' + ownerPlayers.map(p =>
@@ -578,14 +585,82 @@ async function loadProfile() {
 }
 
 
+
+async function loadOwnerSettings() {
+  try {
+    const data = await api("/api/owner/settings");
+    const s = data.settings;
+    const set = (id, value) => { if ($(id)) $(id).value = value ?? 0; };
+    set("setRegCash",s.registration_rewards.cash); set("setRegBank",s.registration_rewards.bank);
+    set("setRegCredits",s.registration_rewards.credits); set("setRegAmmo",s.registration_rewards.ammo); set("setRegVip",s.registration_rewards.vip_days);
+    set("setAttackTimer",s.timers.attack_seconds); set("setMissionTimer",s.timers.mission_seconds); set("setCrimeTimer",s.timers.crime_seconds);
+    set("setVipBank",s.vip.bank_actions); set("setVipStock",Number(s.vip.stock_fee)*100);
+    set("setVipBuildSpeed",s.vip.construction_speed); set("setVipBuildDiscount",Number(s.vip.construction_discount)*100);
+    set("setVipJunkyard",s.vip.junkyard_hours); set("setVipGarage",s.vip.garage_slots);
+    const priceIds={health:"priceHealth",rename:"priceRename",vip2:"priceVip2",vip15:"priceVip15",vip30:"priceVip30",bank1m:"priceBank1m",bank5m:"priceBank5m",bank15m:"priceBank15m",bankActions5:"priceBankActions5",bankActions30:"priceBankActions30",stone:"priceStone",protection12:"priceProtection12",protection24:"priceProtection24",protection48:"priceProtection48",ammo500:"priceAmmo500",ammo5000:"priceAmmo5000"};
+    for(const [key,id] of Object.entries(priceIds))set(id,s.exchange_prices[key]);
+    $("ownerSettingsNotice").textContent="";
+  } catch(e) { $("ownerSettingsNotice").textContent=e.message; }
+}
+if ($("ownerSaveSettings")) $("ownerSaveSettings").onclick = async () => {
+  const num = id => Number($(id).value);
+  const fields=["setRegCash","setRegBank","setRegCredits","setRegAmmo","setRegVip","setAttackTimer","setMissionTimer","setCrimeTimer","setVipBank","setVipStock","setVipBuildSpeed","setVipBuildDiscount","setVipJunkyard","setVipGarage","priceHealth","priceRename","priceVip2","priceVip15","priceVip30","priceBank1m","priceBank5m","priceBank15m","priceBankActions5","priceBankActions30","priceStone","priceProtection12","priceProtection24","priceProtection48","priceAmmo500","priceAmmo5000"];
+  if(fields.some(id=>!Number.isFinite(num(id))||num(id)<0)){ $("ownerSettingsNotice").textContent="Skontroluj všetky hodnoty."; return; }
+  const prices={health:num("priceHealth"),rename:num("priceRename"),vip2:num("priceVip2"),vip15:num("priceVip15"),vip30:num("priceVip30"),bank1m:num("priceBank1m"),bank5m:num("priceBank5m"),bank15m:num("priceBank15m"),bankActions5:num("priceBankActions5"),bankActions30:num("priceBankActions30"),stone:num("priceStone"),protection12:num("priceProtection12"),protection24:num("priceProtection24"),protection48:num("priceProtection48"),ammo500:num("priceAmmo500"),ammo5000:num("priceAmmo5000")};
+  const settings={registration_rewards:{cash:num("setRegCash"),bank:num("setRegBank"),credits:num("setRegCredits"),ammo:num("setRegAmmo"),vip_days:num("setRegVip")},timers:{attack_seconds:num("setAttackTimer"),mission_seconds:num("setMissionTimer"),crime_seconds:num("setCrimeTimer")},vip:{bank_actions:num("setVipBank"),stock_fee:num("setVipStock")/100,construction_speed:num("setVipBuildSpeed"),construction_discount:num("setVipBuildDiscount")/100,junkyard_hours:num("setVipJunkyard"),garage_slots:num("setVipGarage")},exchange_prices:prices};
+  try { const data=await api("/api/owner/settings",settings);$("ownerSettingsNotice").textContent=data.result;toast(data.result); }
+  catch(e){$("ownerSettingsNotice").textContent=e.message;}
+};
+if ($("ownerSendGift")) $("ownerSendGift").onclick = async () => {
+  const username=$("giftPlayer").value;if(!username){$("ownerGiftNotice").textContent="Vyber hráča.";return;}
+  const body={username,cash:Number($("giftCash").value),bank:Number($("giftBank").value),credits:Number($("giftCredits").value),xp:Number($("giftXp").value),respect:Number($("giftRespect").value),ammo:Number($("giftAmmo").value),miracle_stones:Number($("giftStones").value),vip_days:Number($("giftVip").value)};
+  try{const d=await api("/api/owner/gift",body);$("ownerGiftNotice").textContent=d.result;toast(d.result);await loadOwnerPlayers();}
+  catch(e){$("ownerGiftNotice").textContent=e.message;}
+};
+if ($("ownerFillAll")) $("ownerFillAll").onclick = async () => {
+  const username=$("giftPlayer").value;if(!username){$("ownerGiftNotice").textContent="Vyber hráča.";return;}
+  if(!confirm("Doplniť hráčovi hotovosť, banku, kredity, zdravie, náboje, energiu a VIP?"))return;
+  try{const d=await api("/api/owner/player",{username,cash:1000000000,bank:1000000000,credits:1000000,health:100,ammo:1000000,energy:100,max_energy:100,vip_until:Date.now()+365*86400000});$("ownerGiftNotice").textContent="Hráč bol doplnený.";toast("Hodnoty boli doplnené.");await loadOwnerPlayers();}
+  catch(e){$("ownerGiftNotice").textContent=e.message;}
+};
+async function ownerModeration(action,body) {
+  const username=$("moderationPlayer").value;if(!username){$("ownerModerationNotice").textContent="Vyber hráča.";return;}
+  try{const d=await api("/api/owner/"+action,{username,...body});$("ownerModerationNotice").textContent=d.result||"Hotovo.";toast(d.result||"Hotovo.");await loadOwnerPlayers();}
+  catch(e){$("ownerModerationNotice").textContent=e.message;}
+}
+if($("ownerBan"))$("ownerBan").onclick=()=>ownerModeration("ban",{hours:Number($("moderationBanHours").value),reason:$("moderationReason").value});
+if($("ownerPermanentBan"))$("ownerPermanentBan").onclick=()=>{if(confirm("Naozaj udeliť permanentný ban?"))ownerModeration("ban",{hours:0,reason:$("moderationReason").value});};
+if($("ownerUnban"))$("ownerUnban").onclick=()=>ownerModeration("unban",{});
+if($("ownerMute"))$("ownerMute").onclick=()=>ownerModeration("mute",{hours:Number($("moderationMuteHours").value),reason:$("moderationReason").value});
+if($("ownerUnmute"))$("ownerUnmute").onclick=()=>ownerModeration("unmute",{});
+async function loadMultiAccounts(){
+  try{const d=await api("/api/owner/multi-accounts");$("multiAccountNote").textContent=d.note+" Skontrolovaných registrácií: "+d.checked+".";
+    $("ownerMultiList").innerHTML=(d.groups||[]).map(g=>'<div class="owner-log-row"><b>Spoločná IP: '+esc(g.ip)+'</b><span>'+g.players.map(p=>esc(p.username)+" ("+new Date(p.created_at).toLocaleDateString("sk-SK")+")").join(", ")+'</span></div>').join("")||'<p class="owner-help">Nenašli sa účty so zhodnou uloženou IP.</p>';
+  }catch(e){$("ownerMultiList").textContent=e.message;}
+}
+if($("ownerCheckMulti"))$("ownerCheckMulti").onclick=loadMultiAccounts;
+if($("ownerResetChat"))$("ownerResetChat").onclick=async()=>{
+  if(!confirm("Naozaj vymazať všetky správy v mestskom chate?"))return;
+  try{const d=await api("/api/owner/reset-chat",{});$("ownerResetNotice").textContent=d.result;toast(d.result);loadChat();}
+  catch(e){$("ownerResetNotice").textContent=e.message;}
+};
+if($("ownerResetGame"))$("ownerResetGame").onclick=async()=>{
+  if(!confirm("POZOR: resetovať postup všetkých hráčov okrem majiteľa? Účty zostanú, ale peniaze a postup sa vrátia na začiatok."))return;
+  if(!confirm("Posledné potvrdenie: táto akcia sa nedá vrátiť. Pokračovať?"))return;
+  try{const d=await api("/api/owner/reset-game",{});$("ownerResetNotice").textContent=d.result;toast(d.result);await loadOwnerPlayers();}
+  catch(e){$("ownerResetNotice").textContent=e.message;}
+};
+
 const ownerTabButtons = document.querySelectorAll("[data-owner-tab]");
 ownerTabButtons.forEach(button => button.onclick = () => {
   const tab = button.dataset.ownerTab;
   document.querySelectorAll(".owner-tab").forEach(el => el.hidden = true);
   const target = $("owner" + tab[0].toUpperCase() + tab.slice(1) + "Tab");
   if (target) target.hidden = false;
+  if (tab === "settings") loadOwnerSettings();
   if (tab === "team") loadOwnerTeam();
   if (tab === "audit") loadOwnerAudit();
+  if (tab === "multi") loadMultiAccounts();
   if (tab === "chat") loadOwnerChatHistory();
 });
 async function loadOwnerTeam() {
