@@ -403,7 +403,9 @@ app.get('/api/timers', auth, async (req, res) => {
       { key:'car', icon:'🚗', name:'Krádež auta', readyAt:Number(row.next_car_theft_at || 0) },
       { key:'attack', icon:'🎯', name:'Útok na hráča', readyAt:Number(row.next_attack_at || 0) },
       { key:'shooting', icon:'🎯', name:'Strelnica', readyAt:Number(row.next_shooting_at || 0) },
-      { key:'race', icon:'🏁', name:'Preteky', readyAt:Number(row.next_race_at || 0) },\n      { key:'player_robbery', icon:'💰', name:'Okradnúť hráča', readyAt:Number(row.next_player_robbery_at || 0) },\n      { key:'player_car', icon:'🚘', name:'Ukradnúť hráčovi auto', readyAt:Number(row.next_player_car_theft_at || 0) },
+      { key:'race', icon:'🏁', name:'Preteky', readyAt:Number(row.next_race_at || 0) },
+      { key:'player_robbery', icon:'💰', name:'Okradnúť hráča', readyAt:Number(row.next_player_robbery_at || 0) },
+      { key:'player_car', icon:'🚘', name:'Ukradnúť hráčovi auto', readyAt:Number(row.next_player_car_theft_at || 0) },
       { key:'boxing', icon:'🥊', name:'Boxerský klub', readyAt:Number(row.next_boxing_at || 0) },
       { key:'mission', icon:'📋', name:'Misie', readyAt:Number(row.next_mission_at || 0) }
     ].map(t => ({ ...t, remaining:Math.max(0, Math.ceil((t.readyAt-now)/1000)), ready:t.readyAt <= now }));
