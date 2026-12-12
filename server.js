@@ -120,13 +120,13 @@ const DEFAULT_GAME_SETTINGS = {
   ],
   crime_catalog: [
     { key:'candy', name:'Ukradnúť dieťaťu sladkosti', level:1, baseChance:67, rewardMin:20, rewardMax:55, jail:90, wanted:1, enabled:true },
-    { key:'beggar', name:'Okradnúť žobráka', level:1, baseChance:14, rewardMin:45, rewardMax:100, jail:180, wanted:2, enabled:true },
-    { key:'pickpocket', name:'Vrecková krádež na ulici', level:2, baseChance:7, rewardMin:100, rewardMax:240, jail:300, wanted:4, enabled:true },
-    { key:'scooter', name:'Ukradnúť skúter', level:3, baseChance:0, rewardMin:250, rewardMax:500, jail:420, wanted:6, enabled:true },
-    { key:'atm', name:'Vykradnúť bankomat', level:5, baseChance:0, rewardMin:600, rewardMax:1100, jail:600, wanted:10, enabled:true },
-    { key:'jewels', name:'Ukradnúť šperky', level:7, baseChance:0, rewardMin:1200, rewardMax:2200, jail:900, wanted:14, enabled:true },
-    { key:'museum', name:'Ukradnúť umenie z múzea', level:9, baseChance:0, rewardMin:2500, rewardMax:4500, jail:1200, wanted:20, enabled:true },
-    { key:'president', name:'Uniesť prezidenta', level:12, baseChance:5, rewardMin:6000, rewardMax:10000, jail:1800, wanted:35, enabled:true }
+    { key:'beggar', name:'Okradnúť žobráka', level:1, baseChance:35, rewardMin:45, rewardMax:100, jail:180, wanted:2, enabled:true },
+    { key:'pickpocket', name:'Vrecková krádež na ulici', level:2, baseChance:30, rewardMin:100, rewardMax:240, jail:300, wanted:4, enabled:true },
+    { key:'scooter', name:'Ukradnúť skúter', level:3, baseChance:26, rewardMin:250, rewardMax:500, jail:420, wanted:6, enabled:true },
+    { key:'atm', name:'Vykradnúť bankomat', level:5, baseChance:22, rewardMin:600, rewardMax:1100, jail:600, wanted:10, enabled:true },
+    { key:'jewels', name:'Ukradnúť šperky', level:7, baseChance:18, rewardMin:1200, rewardMax:2200, jail:900, wanted:14, enabled:true },
+    { key:'museum', name:'Ukradnúť umenie z múzea', level:9, baseChance:16, rewardMin:2500, rewardMax:4500, jail:1200, wanted:20, enabled:true },
+    { key:'president', name:'Uniesť prezidenta', level:12, baseChance:15, rewardMin:6000, rewardMax:10000, jail:1800, wanted:35, enabled:true }
   ],
   timers: { attack_seconds: 60, mission_seconds: 1800, crime_seconds: 90, surrender_jail_seconds: 600, car_theft_seconds: 180, race_seconds: 180, shooting_seconds: 390, boxing_seconds: 300, hi_lo_seconds: 300, safe_seconds: 300, case_seconds: 1800, truck_robbery_seconds: 900, flight_seconds: 900, gym_seconds: 43200 },
   vip: { bank_actions: 25, stock_fee: 0.015, construction_speed: 1.15, construction_discount: 0.10, junkyard_hours: 18, garage_slots: 3 },
@@ -143,7 +143,8 @@ async function getGameSettings() {
     exchange_prices: { ...DEFAULT_GAME_SETTINGS.exchange_prices, ...(stored.exchange_prices || {}) },
     rewards: { ...DEFAULT_GAME_SETTINGS.rewards, ...(stored.rewards || {}) },
     difficulty: ['easy','medium','hard'].includes(stored.difficulty) ? stored.difficulty : DEFAULT_GAME_SETTINGS.difficulty,
-    crime_catalog: Array.isArray(stored.crime_catalog) ? stored.crime_catalog : DEFAULT_GAME_SETTINGS.crime_catalog,
+    crime_catalog: (Array.isArray(stored.crime_catalog) ? stored.crime_catalog : DEFAULT_GAME_SETTINGS.crime_catalog).map(c => ({ ...c, baseChance: Math.max(15, Number(c.baseChance ?? 15)) })),
+    
     shooting: { ...DEFAULT_GAME_SETTINGS.shooting, ...(stored.shooting || {}) },
     combat: { ...DEFAULT_GAME_SETTINGS.combat, ...(stored.combat || {}) },
     group_robbery: { ...DEFAULT_GAME_SETTINGS.group_robbery, ...(stored.group_robbery || {}) },
@@ -157,7 +158,7 @@ async function getGameSettings() {
     player_car_theft: { ...DEFAULT_GAME_SETTINGS.player_car_theft, ...(stored.player_car_theft || {}) },
     jail: { ...DEFAULT_GAME_SETTINGS.jail, ...(stored.jail || {}) },
     mission_catalog: Array.isArray(stored.mission_catalog) ? stored.mission_catalog : DEFAULT_GAME_SETTINGS.mission_catalog,
-    car_theft_catalog: Array.isArray(stored.car_theft_catalog) ? stored.car_theft_catalog : CAR_THEFT_CATALOG
+    car_theft_catalog: (Array.isArray(stored.car_theft_catalog) ? stored.car_theft_catalog : CAR_THEFT_CATALOG).map(c => ({ ...c, baseChance: Math.max(15, Number(c.baseChance ?? 15)) }))
   };
 }
 
@@ -480,7 +481,7 @@ app.get('/api/crimes', auth, async (req, res) => {
     const difficultyBonus = settings.difficulty === 'easy' ? 15 : settings.difficulty === 'hard' ? -15 : 0;
     res.json({ playerRobberyReadyAt: Number(row.next_player_robbery_at || 0), crimes: catalog.filter(c => c.enabled !== false).map(c => {
       const base = Math.max(0, Math.min(95, Number(c.baseChance ?? 0)));
-      const chance = Math.max(5, Math.min(90, base + levelBonus + Math.min(10, Number(row.weapon_power || 1) - 1) + difficultyBonus));
+      const chance = Math.max(15, Math.min(90, base + levelBonus + Math.min(10, Number(row.weapon_power || 1) - 1) + difficultyBonus));
       return {
         ...c, description: c.description || 'Kriminálna akcia v meste.',
         reward: Number(c.rewardMin || 0) + '-' + Number(c.rewardMax || 0),
@@ -519,8 +520,11 @@ app.post('/api/crimes/commit', auth, async (req, res) => {
     if (Number(row.level || 1) < Number(crime.level || 1)) return res.status(400).json({ error: 'Na tento zločin potrebuješ úroveň ' + crime.level + '.' });
 
     const difficultyBonus = settings.difficulty === 'easy' ? 15 : settings.difficulty === 'hard' ? -15 : 0;
-    const successChance = Math.max(5, Math.min(90, Number(crime.baseChance || 0) + Math.max(0, Math.floor((Number(row.level || 1) - 1) / 3)) + Math.min(10, Number(row.weapon_power || 1) - 1) + difficultyBonus));
-    const success = Math.random() * 100 < successChance;
+    const successChance = Math.max(15, Math.min(90, Number(crime.baseChance || 0) + Math.max(0, Math.floor((Number(row.level || 1) - 1) / 3)) + Math.min(10, Number(row.weapon_power || 1) - 1) + difficultyBonus));
+    const { data: recentCrimeAttempts, error: recentCrimeError } = await supabase.from('game_audit_logs').select('details').eq('actor_username', req.username).eq('action', 'crime_committed').order('created_at', { ascending: false }).limit(3);
+    if (recentCrimeError) throw recentCrimeError;
+    const guaranteedCrimeSuccess = recentCrimeAttempts?.length === 3 && recentCrimeAttempts.every(entry => entry.details?.success === false);
+    const success = guaranteedCrimeSuccess || Math.random() * 100 < successChance;
     const xpMin = Number(crime.xpMin || Math.max(3, Math.floor(Number(crime.level || 1) * 3)));
     const xpMax = Number(crime.xpMax || xpMin + 6);
     const xpMultiplier = settings.difficulty === 'hard' ? 0.55 : settings.difficulty === 'easy' ? 1 : 0.75;
@@ -562,15 +566,15 @@ const CAR_THEFT_CATALOG = [
 {key:'compact',name:'Ukradnúť malé mestské auto',level:1,baseChance:68,rewardMin:180,rewardMax:420,xpMin:5,xpMax:9,jail:120,wanted:2,description:'Jednoduchá krádež staršieho mestského auta.'},
 {key:'sedan',name:'Ukradnúť rodinný sedan',level:2,baseChance:54,rewardMin:450,rewardMax:850,xpMin:8,xpMax:13,jail:240,wanted:4,description:'Bežné auto s vyšším rizikom odhalenia.'},
 {key:'van',name:'Ukradnúť dodávku',level:4,baseChance:42,rewardMin:800,rewardMax:1500,xpMin:12,xpMax:18,jail:360,wanted:6,description:'Väčšie vozidlo, ktoré sa dá výhodne speňažiť.'},
-{key:'sport',name:'Ukradnúť športové auto',level:6,baseChance:30,rewardMin:1800,rewardMax:3200,xpMin:17,xpMax:25,jail:600,wanted:10,description:'Drahšie vozidlo s lepším zabezpečením.'},
-{key:'luxury',name:'Ukradnúť luxusné auto',level:9,baseChance:20,rewardMin:3500,rewardMax:6000,xpMin:24,xpMax:34,jail:900,wanted:15,description:'Veľká odmena, ale vysoké riziko.'},
-{key:'supercar',name:'Ukradnúť superšport',level:13,baseChance:12,rewardMin:7000,rewardMax:11000,xpMin:32,xpMax:45,jail:1500,wanted:22,description:'Veľmi náročná krádež pre skúsených mafiánov.'}
+{key:'sport',name:'Ukradnúť športové auto',level:6,baseChance:32,rewardMin:1800,rewardMax:3200,xpMin:17,xpMax:25,jail:600,wanted:10,description:'Drahšie vozidlo s lepším zabezpečením.'},
+{key:'luxury',name:'Ukradnúť luxusné auto',level:9,baseChance:24,rewardMin:3500,rewardMax:6000,xpMin:24,xpMax:34,jail:900,wanted:15,description:'Veľká odmena, ale vysoké riziko.'},
+{key:'supercar',name:'Ukradnúť superšport',level:13,baseChance:18,rewardMin:7000,rewardMax:11000,xpMin:32,xpMax:45,jail:1500,wanted:22,description:'Veľmi náročná krádež pre skúsených mafiánov.'}
 ];
 app.get('/api/car-thefts',auth,async(req,res)=>{
-try{const row=await loadPlayer(req.username);if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});const settings=await getGameSettings();const now=Date.now();const difficultyBonus=settings.difficulty==='easy'?15:settings.difficulty==='hard'?-15:0;const levelBonus=Math.max(0,Math.floor((Number(row.level||1)-1)/3));res.json({thefts:(settings.car_theft_catalog||CAR_THEFT_CATALOG).filter(item=>item.enabled!==false).map(item=>({...item,success_chance:Math.max(5,Math.min(90,item.baseChance+levelBonus+Math.min(10,Number(row.weapon_power||1)-1)+difficultyBonus)),unlocked:Number(row.level||1)>=item.level,in_jail:Number(row.jail_until||0)>now})),remaining:Math.max(0,Math.ceil((Number(row.next_car_theft_at||0)-now)/1000))});}catch(error){console.error('Krádeže áut:',error.message);res.status(500).json({error:'Krádeže áut sa nepodarilo načítať.'});}
+try{const row=await loadPlayer(req.username);if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});const settings=await getGameSettings();const now=Date.now();const difficultyBonus=settings.difficulty==='easy'?15:settings.difficulty==='hard'?-15:0;const levelBonus=Math.max(0,Math.floor((Number(row.level||1)-1)/3));res.json({thefts:(settings.car_theft_catalog||CAR_THEFT_CATALOG).filter(item=>item.enabled!==false).map(item=>({...item,success_chance:Math.max(15,Math.min(90,item.baseChance+levelBonus+Math.min(10,Number(row.weapon_power||1)-1)+difficultyBonus)),unlocked:Number(row.level||1)>=item.level,in_jail:Number(row.jail_until||0)>now})),remaining:Math.max(0,Math.ceil((Number(row.next_car_theft_at||0)-now)/1000))});}catch(error){console.error('Krádeže áut:',error.message);res.status(500).json({error:'Krádeže áut sa nepodarilo načítať.'});}
 });
 app.post('/api/car-thefts/commit',auth,async(req,res)=>{
-try{const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);const item=(settings.car_theft_catalog||CAR_THEFT_CATALOG).find(entry=>entry.key===String(req.body.theft_key||'')&&entry.enabled!==false);if(!item)return res.status(400).json({error:'Táto krádež auta neexistuje alebo je vypnutá.'});if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});const now=Date.now();if(Number(row.jail_until||0)>now)return res.status(400).json({error:'Si vo väzení. Počkaj na koniec trestu.'});if(Number(row.next_car_theft_at||0)>now)return res.status(429).json({error:'Na ďalšiu krádež auta ešte čakáš.'});if(Number(row.level||1)<item.level)return res.status(400).json({error:'Na túto krádež potrebuješ úroveň '+item.level+'.'});const difficultyBonus=settings.difficulty==='easy'?15:settings.difficulty==='hard'?-15:0;const levelBonus=Math.max(0,Math.floor((Number(row.level||1)-1)/3));const chance=Math.max(5,Math.min(90,item.baseChance+levelBonus+Math.min(10,Number(row.weapon_power||1)-1)+difficultyBonus));const success=Math.random()*100<chance;const caught=!success&&Math.random()<0.65;const reward=success?Math.floor(item.rewardMin+Math.random()*(item.rewardMax-item.rewardMin+1)):0;const xpMultiplier=settings.difficulty==='hard'?0.55:settings.difficulty==='easy'?1:0.75;const gainedXp=success?Math.max(1,Math.floor((item.xpMin+Math.random()*(item.xpMax-item.xpMin+1))*xpMultiplier)):0;const newXp=Number(row.xp||0)+gainedXp;const baseCooldown=Number(settings.timers.car_theft_seconds||180)*1000;const cooldown=Number(row.vip_until||0)>now?Math.round(baseCooldown*8/9):baseCooldown;const jailMultiplier=settings.difficulty==='hard'?1.25:settings.difficulty==='easy'?0.8:1;const jailSeconds=Math.round(item.jail*jailMultiplier*(1.25-chance/100));const patch={cash:Number(row.cash||0)+reward,xp:newXp,level:Math.max(Number(row.level||1),Math.floor(newXp/1000)+1),respect:Number(row.respect||0)+(success?Math.max(1,Math.floor(gainedXp/3)):0),wanted:Math.min(100,Number(row.wanted||0)+item.wanted*(success?1:2)),jail_until:caught?now+jailSeconds*1000:Number(row.jail_until||0),next_car_theft_at:now+cooldown,last_active:new Date().toISOString()};const {data:updated,error}=await supabase.from('players').update(patch).eq('username',req.username).select('*').single();if(error)throw error;await writeAudit(req.username,'system_car_theft',req.username,{theft:item.key,success,caught,reward,gainedXp,chance});const result=success?'Krádež sa podarila! Auto si speňažil za '+reward.toLocaleString('sk-SK')+' € a získal si '+gainedXp+' XP.':caught?'Polícia ťa chytila pri krádeži auta. Dostal si trest '+jailSeconds+' sekúnd.':'Krádež sa nepodarila, ale unikol si polícii.';res.json({player:publicPlayer(updated),success,caught,chance,reward,gainedXp,result});}catch(error){console.error('Vykonanie krádeže auta:',error.message);res.status(500).json({error:'Krádež auta sa nepodarilo vykonať.'});}
+try{const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);const item=(settings.car_theft_catalog||CAR_THEFT_CATALOG).find(entry=>entry.key===String(req.body.theft_key||'')&&entry.enabled!==false);if(!item)return res.status(400).json({error:'Táto krádež auta neexistuje alebo je vypnutá.'});if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});const now=Date.now();if(Number(row.jail_until||0)>now)return res.status(400).json({error:'Si vo väzení. Počkaj na koniec trestu.'});if(Number(row.next_car_theft_at||0)>now)return res.status(429).json({error:'Na ďalšiu krádež auta ešte čakáš.'});if(Number(row.level||1)<item.level)return res.status(400).json({error:'Na túto krádež potrebuješ úroveň '+item.level+'.'});const difficultyBonus=settings.difficulty==='easy'?15:settings.difficulty==='hard'?-15:0;const levelBonus=Math.max(0,Math.floor((Number(row.level||1)-1)/3));const chance=Math.max(5,Math.min(90,item.baseChance+levelBonus+Math.min(10,Number(row.weapon_power||1)-1)+difficultyBonus));const {data:recentCarAttempts,error:recentCarError}=await supabase.from('game_audit_logs').select('details').eq('actor_username',req.username).eq('action','system_car_theft').order('created_at',{ascending:false}).limit(3);if(recentCarError)throw recentCarError;const guaranteedCarSuccess=recentCarAttempts?.length===3&&recentCarAttempts.every(entry=>entry.details?.success===false);const success=guaranteedCarSuccess||Math.random()*100<chance;const caught=!success&&Math.random()<0.65;const reward=success?Math.floor(item.rewardMin+Math.random()*(item.rewardMax-item.rewardMin+1)):0;const xpMultiplier=settings.difficulty==='hard'?0.55:settings.difficulty==='easy'?1:0.75;const gainedXp=success?Math.max(1,Math.floor((item.xpMin+Math.random()*(item.xpMax-item.xpMin+1))*xpMultiplier)):0;const newXp=Number(row.xp||0)+gainedXp;const baseCooldown=Number(settings.timers.car_theft_seconds||180)*1000;const cooldown=Number(row.vip_until||0)>now?Math.round(baseCooldown*8/9):baseCooldown;const jailMultiplier=settings.difficulty==='hard'?1.25:settings.difficulty==='easy'?0.8:1;const jailSeconds=Math.round(item.jail*jailMultiplier*(1.25-chance/100));const patch={cash:Number(row.cash||0)+reward,xp:newXp,level:Math.max(Number(row.level||1),Math.floor(newXp/1000)+1),respect:Number(row.respect||0)+(success?Math.max(1,Math.floor(gainedXp/3)):0),wanted:Math.min(100,Number(row.wanted||0)+item.wanted*(success?1:2)),jail_until:caught?now+jailSeconds*1000:Number(row.jail_until||0),next_car_theft_at:now+cooldown,last_active:new Date().toISOString()};const {data:updated,error}=await supabase.from('players').update(patch).eq('username',req.username).select('*').single();if(error)throw error;await writeAudit(req.username,'system_car_theft',req.username,{theft:item.key,success,caught,reward,gainedXp,chance});const result=success?'Krádež sa podarila! Auto si speňažil za '+reward.toLocaleString('sk-SK')+' € a získal si '+gainedXp+' XP.':caught?'Polícia ťa chytila pri krádeži auta. Dostal si trest '+jailSeconds+' sekúnd.':'Krádež sa nepodarila, ale unikol si polícii.';res.json({player:publicPlayer(updated),success,caught,chance,reward,gainedXp,result});}catch(error){console.error('Vykonanie krádeže auta:',error.message);res.status(500).json({error:'Krádež auta sa nepodarilo vykonať.'});}
 });
 
 
