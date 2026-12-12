@@ -88,7 +88,7 @@
     <h4>VIP VÝHODY</h4><p class="owner-help">Nastavenia sa ukladajú centrálne. Výhody, pre ktoré hra zatiaľ nemá modul (napr. burza, sídlo a rozšírenie garáže), sa aktivujú po doplnení príslušnej časti hry.</p>
     <div class="owner-fields">
       <label>BANKOVÉ AKCIE ZA DEŇ<input id="setVipBank" type="number" min="0"></label>
-      <label>POPLATOK BURZY %<input id="setVipStock" type="number" min="0" max="10" step="0.1"></label>
+      <label>POPLATOK BURZY %<input id="setVipStock" type="number" min="0" max="10" step="0.1"></label><label>CENA DVOJITÉHO ÚTOKU (KREDITY)<input id="priceDoubleAttack" type="number" min="0"></label><label>TRVANIE STREĽBY (s)<input id="setShootingDuration" type="number" min="10" max="120"></label><label>XP NA ÚROVEŇ STREĽBY<input id="setShootingXp" type="number" min="1"></label><label>BODY ZA MIN. ZÁSAH<input id="setShootingMin" type="number" min="1"></label><label>BODY ZA MAX. ZÁSAH<input id="setShootingMax" type="number" min="1"></label><label>TREST ZA CIVILISTU<input id="setShootingPenalty" type="number" min="1"></label>
       <label>RÝCHLOSŤ STAVBY ×<input id="setVipBuildSpeed" type="number" min="0" step="0.05"></label>
       <label>ZĽAVA NA STAVBU %<input id="setVipBuildDiscount" type="number" min="0" step="0.1"></label>
       <label>VRAKOVISKO (HOD.)<input id="setVipJunkyard" type="number" min="0"></label>
@@ -185,7 +185,7 @@
 
 
 <div class="page-nav">
-  <button class="active" data-page="home">Domov</button><button data-page="timers">Mesto · Čakacie doby</button><button data-page="crimes">Kriminalita</button><button data-page="shop">Obchod</button><button data-page="cars">Autá</button><button data-page="boxing">Box / Súboje</button><button data-page="world">Svet</button><button data-page="exchange">Zmenáreň</button><button data-page="profile">Profil</button><button data-page="owner" id="ownerNav" hidden>Majiteľ</button><button data-page="bank">Banka</button><button data-page="police">Polícia</button>
+  <button class="active" data-page="home">Domov</button><button data-page="timers">Mesto · Čakacie doby</button><button data-page="crimes">Kriminalita</button><button data-page="shop">Obchod</button><button data-page="cars">Autá</button><button data-page="boxing">Box / Súboje</button><button data-page="shooting">Strelnica</button><button data-page="world">Svet</button><button data-page="exchange">Zmenáreň</button><button data-page="profile">Profil</button><button data-page="owner" id="ownerNav" hidden>Majiteľ</button><button data-page="bank">Banka</button><button data-page="police">Polícia</button>
 </div>
 <section class="page-panel active" data-page-panel="home">
   <div class="home-grid">
@@ -206,6 +206,7 @@
   <div class="boxing-layout"><div class="boxing-card card"><div class="boxing-glove">🥊</div><p class="eyebrow">TVOJA SILA</p><div class="strength-number" id="boxingStrength">1</div><p>Každý tréning pridá jeden bod sily.</p><button class="primary" id="boxingTrain">TRÉNOVAŤ ZA 250 €</button></div><div class="boxing-card card"><p class="eyebrow">VÝZVA NA SÚBOJ</p><h3>VYBER SÚPERA</h3><select id="fightOpponent"><option value="">Načítavam hráčov...</option></select><button class="gold-btn" id="boxingFight">VSTÚPIŤ DO RINGU</button><p id="boxingResult" class="notice"></p></div></div>
   <div class="section-head"><div><p class="eyebrow">REBRÍČEK SILY</p><h3>NAJSILNEJŠÍ HRÁČI</h3></div></div><div id="boxingLeaderboard" class="leaderboard card"></div>
 </section>
+<section class="page-panel" data-page-panel="shooting"><div class="section-head"><div><p class="eyebrow">PRESNOSŤ A REFLEXY</p><h3>STRELECKÁ SKÚŠKA</h3></div><span class="tag">30 SEKÚND</span></div><div class="shooting-layout"><div class="shooting-card card"><div class="shooting-target">◎</div><p class="eyebrow">STRELECKÁ SKÚSENOSŤ</p><div class="strength-number"><span id="shootingSkill">0</span><small> / 100</small></div><div class="shooting-progress"><span id="shootingProgress"></span></div><p id="shootingXp">0 / 100 XP do ďalšej úrovne</p><p>Náboje: <b id="shootingAmmo">0</b></p><p>Čas: <b id="shootingTime">30</b> s</p><button class="primary" id="shootingStart">ZAČAŤ STREĽBU</button></div><div class="shooting-card card"><div class="shooting-target">🎯</div><h3>TRIAFAJ TERČE</h3><p>Každý výstrel spotrebuje jeden náboj. Terč dá 1 až 3 body. Civilista znamená −3 body.</p><button class="gold-btn" id="shootingFire" disabled>VYSTRELIŤ</button><p id="shootingResult" class="notice">Najprv spusti streleckú skúšku.</p><div class="shooting-score">SKÓRE: <b id="shootingScore">0</b></div></div></div></section>
 <section class="page-panel" data-page-panel="world"><div class="section-head"><div><p class="eyebrow">CESTOVANIE PO SVETE</p><h3>VYBER SI KRAJINU</h3></div><span class="tag">LETENKY ZA HOTOVOSŤ</span></div><div class="world-card card"><div class="world-map">🌍</div><div><p>Aktuálna krajina: <b id="worldCurrent">—</b></p><label for="worldCountry">DESTINÁCIA</label><select id="worldCountry"></select><button class="primary" id="worldTravel">LETIEŤ DO KRAJINY</button><p id="worldNotice" class="notice"></p></div></div></section>
 <section class="page-panel" data-page-panel="exchange"><div class="section-head"><div><p class="eyebrow">KREDITOVÝ OBCHOD</p><h3>ZMENÁREŇ</h3></div><span class="tag">IBA KREDITY</span></div><div class="exchange-balance">Tvoje kredity: <b id="exchangeCredits">0</b></div><div id="exchangeGrid" class="shop-grid"></div></section>
 <section class="page-panel" data-page-panel="profile">
@@ -232,4 +233,4 @@
 <section class="page-panel" data-page-panel="police"><div class="section-head"><div><p class="eyebrow">POLÍCIA</p><h3>VÄZENIE A HĽADANOSŤ</h3></div></div><div class="action-card card"><div class="action-icon">⚖</div><div class="action-copy"><p>Hľadanosť: <b id="wanted">0%</b>. Pozor na príliš veľký rozruch.</p><button class="ghost" id="jail">STAV POLÍCIE</button><button class="danger-btn" id="jailSurrender" type="button">CHCEM DO VÄZENIA</button><small id="jailStatus"></small></div></div></section>
 </section>
 <footer><span>MAFIA EMPIRE © 2026</span><span>VLASTNÉ PODSVETIE. VLASTNÉ PRAVIDLÁ.</span></footer>
-</main><div id="toast" class="toast"></div><script src="/app.js?v=20261212-citycrime1"></script></body></html>
+</main><div id="toast" class="toast"></div><script src="/app.js?v=20261212-shooting1"></script></body></html>
