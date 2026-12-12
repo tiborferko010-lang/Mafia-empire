@@ -234,7 +234,7 @@ async function loadBoard() {
     board.innerHTML = data.players.map((p, index) => `
       <div class="leader-row">
         <span class="rank">#${index + 1}</span>
-        <button class="player-link role-text-${esc(p.role || 'player')}" data-player-profile="${esc(p.username)}" type="button">${esc(p.username)}</button>
+        <button class="player-link role-text-${esc(p.role || 'player')}" data-player-profile="${esc(p.username)}" type="button">${esc(p.username)}${p.is_vip ? " ★" : ""}</button>
         <span>LVL ${esc(p.level)}</span>
         <span>${esc(p.xp)} XP</span>
       </div>
@@ -251,7 +251,7 @@ async function searchPlayers() {
   try {
     const data = await api("/api/players/search?q=" + encodeURIComponent(q));
     $("playerSearchResults").innerHTML = (data.players || []).map(p =>
-      '<div class="leader-row"><button class="player-link role-text-' + esc(p.role || 'player') + '" data-player-profile="' + esc(p.username) + '" type="button">' + esc(p.username) + '</button><span>' + esc(p.role || 'player') + '</span><span>LVL ' + esc(p.level || 1) + '</span><span>' + esc(p.xp || 0) + ' XP</span></div>'
+      '<div class="leader-row"><button class="player-link role-text-' + esc(p.role || 'player') + '" data-player-profile="' + esc(p.username) + '" type="button">' + esc(p.username) + (p.is_vip ? ' ★' : '') + '</button><span>' + esc(p.role || 'player') + '</span><span>LVL ' + esc(p.level || 1) + '</span><span>' + esc(p.xp || 0) + ' XP</span></div>'
     ).join("") || "Hráč sa nenašiel.";
   } catch(e) { $("playerSearchResults").textContent = e.message; }
 }
@@ -608,7 +608,7 @@ if ($("ownerSaveSettings")) $("ownerSaveSettings").onclick = async () => {
   if(fields.some(id=>!Number.isFinite(num(id))||num(id)<0)){ $("ownerSettingsNotice").textContent="Skontroluj všetky hodnoty."; return; }
   const prices={health:num("priceHealth"),rename:num("priceRename"),vip2:num("priceVip2"),vip15:num("priceVip15"),vip30:num("priceVip30"),bank1m:num("priceBank1m"),bank5m:num("priceBank5m"),bank15m:num("priceBank15m"),bankActions5:num("priceBankActions5"),bankActions30:num("priceBankActions30"),stone:num("priceStone"),protection12:num("priceProtection12"),protection24:num("priceProtection24"),protection48:num("priceProtection48"),ammo500:num("priceAmmo500"),ammo5000:num("priceAmmo5000")};
   const settings={registration_rewards:{cash:num("setRegCash"),bank:num("setRegBank"),credits:num("setRegCredits"),ammo:num("setRegAmmo"),vip_days:num("setRegVip")},timers:{attack_seconds:num("setAttackTimer"),mission_seconds:num("setMissionTimer"),crime_seconds:num("setCrimeTimer")},vip:{bank_actions:num("setVipBank"),stock_fee:num("setVipStock")/100,construction_speed:num("setVipBuildSpeed"),construction_discount:num("setVipBuildDiscount")/100,junkyard_hours:num("setVipJunkyard"),garage_slots:num("setVipGarage")},exchange_prices:prices};
-  try { const data=await api("/api/owner/settings",settings);$("ownerSettingsNotice").textContent=data.result;toast(data.result); }
+  try { const data=await api("/api/owner/settings",{settings});$("ownerSettingsNotice").textContent=data.result;toast(data.result); }
   catch(e){$("ownerSettingsNotice").textContent=e.message;}
 };
 if ($("ownerSendGift")) $("ownerSendGift").onclick = async () => {
@@ -620,7 +620,7 @@ if ($("ownerSendGift")) $("ownerSendGift").onclick = async () => {
 if ($("ownerFillAll")) $("ownerFillAll").onclick = async () => {
   const username=$("giftPlayer").value;if(!username){$("ownerGiftNotice").textContent="Vyber hráča.";return;}
   if(!confirm("Doplniť hráčovi hotovosť, banku, kredity, zdravie, náboje, energiu a VIP?"))return;
-  try{const d=await api("/api/owner/player",{username,cash:1000000000,bank:1000000000,credits:1000000,health:100,ammo:1000000,energy:100,max_energy:100,vip_until:Date.now()+365*86400000});$("ownerGiftNotice").textContent="Hráč bol doplnený.";toast("Hodnoty boli doplnené.");await loadOwnerPlayers();}
+  try{const d=await api("/api/owner/player",{username,cash:1000000000,bank:1000000000,credits:1000000,health:100,ammo:1000000,energy:100,max_energy:100,strength:1000,weapon_power:1000,respect:1000000,miracle_stones:1000,bank_actions:1000,bank_actions_bonus:1000,vip_until:Date.now()+365*86400000});$("ownerGiftNotice").textContent="Hráč bol doplnený.";toast("Hodnoty boli doplnené.");await loadOwnerPlayers();}
   catch(e){$("ownerGiftNotice").textContent=e.message;}
 };
 async function ownerModeration(action,body) {
