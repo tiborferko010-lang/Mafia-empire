@@ -102,7 +102,7 @@ async function auth(req, res, next) {
 const DEFAULT_GAME_SETTINGS = {
   registration_rewards: { cash: 1000000, bank: 3000000, credits: 0, ammo: 100, vip_days: 3 },
   exchange_prices: { health: 20, rename: 500, vip2: 50, vip15: 300, vip30: 500, bank1m: 60, bank5m: 275, bank15m: 700, bankActions5: 10, bankActions30: 30, stone: 100, protection12: 20, protection24: 30, protection48: 50, ammo500: 200, ammo5000: 1500 },
-  timers: { attack_seconds: 60, mission_seconds: 0, crime_seconds: 0 },
+  timers: { attack_seconds: 60, mission_seconds: 0, crime_seconds: 90 },
   vip: { bank_actions: 25, stock_fee: 0.015, construction_speed: 1.15, construction_discount: 0.10, junkyard_hours: 18, garage_slots: 3 }
 };
 async function getGameSettings() {
@@ -249,7 +249,7 @@ app.post('/api/register', async (req, res) => {
     const { data: created, error } = await supabase.from('players').insert({
       username, email, password_hash, role,
       cash: Number(start.cash), bank: Number(start.bank), credits: Number(start.credits || 0), respect: 0, energy: 100, max_energy: 100,
-      health: 100, ammo: Number(start.ammo), bank_actions: 20, miracle_stones: 0, protection_until: 0, registration_ip: req.ip || null,
+      health: 100, ammo: Number(start.ammo), bank_actions: Number(settings.vip.bank_actions || 25), miracle_stones: 0, protection_until: 0, registration_ip: req.ip || null,
       weapon_power: 1, strength: 1, vip_until: Date.now() + Number(start.vip_days) * 86400000,
       jail_until: 0, last_energy_update: now,
       level: 1, xp: 0, wanted: 0, credits: 0, country: 'Slovensko',
@@ -319,6 +319,9 @@ app.post('/api/action/mission', auth, async (req, res) => {
     if (!row) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
     const now = Date.now();
     if (Number(row.jail_until || 0) > now) return res.status(400).json({ error: 'Si vo väzení. Najprv si odpykaj trest.' });
+    const settings = await getGameSettings();
+    const missionCooldown = Number(settings.timers.mission_seconds || 0) * 1000;
+    if (missionCooldown > 0 && now - Number(row.last_mission_at || 0) < missionCooldown) return res.status(429).json({ error: 'Ďalšiu misiu môžeš vykonať po uplynutí časovača.' });
 
     const { data: config } = await supabase.from('config').select('happy_hour_multiplier').eq('id', 1).maybeSingle();
     const multiplier = Math.max(1, Math.min(5, Number(config?.happy_hour_multiplier || 1)));
@@ -330,6 +333,7 @@ app.post('/api/action/mission', auth, async (req, res) => {
       xp: newXp,
       level: Math.floor(newXp / 100) + 1,
       respect: Number(row.respect || 0) + Math.max(1, Math.floor(gainedXp / 3)),
+      last_mission_at: now,
       last_active: new Date().toISOString()
     };
     const { data: updated, error } = await supabase.from('players').update(patch).eq('username', req.username).select('*').single();
@@ -375,11 +379,15 @@ app.post('/api/crimes/commit', auth, async (req, res) => {
     const row = await loadPlayer(req.username);
     if (!row) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
     if (Number(row.jail_until || 0) > Date.now()) return res.status(400).json({ error: 'Si vo väzení. Počkaj na koniec trestu.' });
+    const now = Date.now();
+    const settings = await getGameSettings();
+    const baseCrimeCooldown = Number(settings.timers.crime_seconds || 0) * 1000;
+    const crimeCooldown = Number(row.vip_until || 0) > now ? Math.round(baseCrimeCooldown * 8 / 9) : baseCrimeCooldown;
+    if (crimeCooldown > 0 && now - Number(row.last_crime_at || 0) < crimeCooldown) return res.status(429).json({ error: 'Ďalší zločin môžeš vykonať po uplynutí časovača.' });
     if (Number(row.level || 1) < crime.level) return res.status(400).json({ error: 'Na tento zločin potrebuješ úroveň ' + crime.level + '.' });
 
     const successChance = Math.max(20, Math.min(95, 100 - crime.risk + Math.min(10, Number(row.weapon_power || 1) * 2) + Math.min(10, Math.floor(Number(row.strength || 1) / 5))));
     const success = Math.random() * 100 < successChance;
-    const now = Date.now();
     const gainedXp = success
       ? Math.floor(crime.xp[0] + Math.random() * (crime.xp[1] - crime.xp[0] + 1))
       : Math.max(2, Math.floor(crime.xp[0] / 3));
@@ -395,6 +403,7 @@ app.post('/api/crimes/commit', auth, async (req, res) => {
       respect: Number(row.respect || 0) + (success ? Math.max(1, Math.floor(gainedXp / 3)) : 0),
       wanted: Math.min(100, Number(row.wanted || 0) + (success ? crime.wanted : crime.wanted * 2)),
       jail_until: caught ? now + crime.jail * 1000 : Number(row.jail_until || 0),
+      last_crime_at: now,
       last_active: new Date().toISOString()
     };
     const { data: updated, error } = await supabase.from('players')
@@ -799,7 +808,9 @@ app.post('/api/player/action', auth, async (req, res) => {
       if (actorRank - targetRank > 3) return res.status(403).json({ error: 'Môžeš útočiť najviac na hráča o tri hodnosti nižšie.' });
       if (Number(actor.health ?? 100) < 20) return res.status(400).json({ error: 'Máš príliš málo zdravia.' });
       if (Number(actor.ammo || 0) < 10) return res.status(400).json({ error: 'Na útok potrebuješ 10 nábojov.' });
-      if (now - Number(actor.last_attack_at || 0) < 60000) return res.status(429).json({ error: 'Ďalší útok môžeš vykonať o chvíľu.' });
+      const settings = await getGameSettings();
+      const attackCooldown = Number(settings.timers.attack_seconds || 0) * 1000;
+      if (now - Number(actor.last_attack_at || 0) < attackCooldown) return res.status(429).json({ error: 'Ďalší útok môžeš vykonať po uplynutí časovača.' });
       const attackPower = Number(actor.strength || 1) + Number(actor.weapon_power || 1) * 3;
       const defensePower = Number(target.strength || 1) + Number(target.weapon_power || 1) * 3;
       const chance = Math.max(8, Math.min(92, 100 * attackPower / (attackPower + defensePower)));
@@ -939,7 +950,7 @@ app.get('/api/owner/players', auth, ownerOnly, async (_req, res) => {
 app.patch('/api/owner/player', auth, ownerOnly, async (req, res) => {
   try {
     const username = String(req.body.username || '').trim();
-    const allowed = ['cash', 'bank', 'credits', 'level', 'xp', 'wanted', 'jail_until', 'health', 'ammo', 'strength', 'weapon_power', 'respect', 'vip_until', 'miracle_stones', 'protection_until', 'bank_actions', 'bank_actions_bonus'];
+    const allowed = ['cash', 'bank', 'credits', 'level', 'xp', 'wanted', 'jail_until', 'health', 'ammo', 'strength', 'weapon_power', 'respect', 'vip_until', 'miracle_stones', 'protection_until', 'bank_actions', 'bank_actions_bonus', 'energy', 'max_energy'];
     const patch = {};
     for (const key of allowed) {
       if (req.body[key] === undefined) continue;
@@ -1212,7 +1223,7 @@ app.post('/api/owner/reset-game', auth, ownerOnly, async (req, res) => {
       cash: Number(start.cash), bank: Number(start.bank), credits: Number(start.credits || 0), level: 1, xp: 0, respect: 0,
       health: 100, ammo: Number(start.ammo), bank_actions: 20, bank_actions_bonus: 0, bank_actions_day: new Date().toISOString().slice(0, 10),
       miracle_stones: 0, strength: 1, weapon_power: 1, wanted: 0, jail_until: 0, vip_until: Date.now() + Number(start.vip_days) * 86400000,
-      protection_until: 0, last_attack_at: 0, country: 'Slovensko', is_banned: false, ban_until: 0, ban_reason: '', muted_until: 0, mute_reason: ''
+      protection_until: 0, last_attack_at: 0, last_crime_at: 0, last_mission_at: 0, country: 'Slovensko', is_banned: false, ban_until: 0, ban_reason: '', muted_until: 0, mute_reason: ''
     };
     const { error } = await supabase.from('players').update(patch).neq('role', 'owner');
     if (error) throw error;
