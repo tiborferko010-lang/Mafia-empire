@@ -1071,7 +1071,7 @@ app.post('/api/player/action', auth, async (req, res) => {
         if(transferError)throw transferError;
       }
       const patch={next_car_theft_at:now+cooldown};
-      if(caught)patch.jail_until=now+300000;
+      if(caught)patch.jail_until=now+(settings.difficulty==='hard'?450000:settings.difficulty==='easy'?240000:300000);
       const {error:updateError}=await supabase.from('players').update(patch).eq('username',actor.username);
       if(updateError)throw updateError;
       await writeAudit(actor.username,'player_car_theft',target.username,{success,caught,car_key:cars[0].car_key,chance:Math.round(chance)});
