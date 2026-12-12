@@ -470,3 +470,52 @@ async function loadProfile() {
     setText("profileJoined", p.joined ? new Date(p.joined).toLocaleDateString("sk-SK") : "—");
   } catch (error) { console.error("Profil:", error); }
 }
+
+
+const ownerTabButtons = document.querySelectorAll("[data-owner-tab]");
+ownerTabButtons.forEach(button => button.onclick = () => {
+  const tab = button.dataset.ownerTab;
+  document.querySelectorAll(".owner-tab").forEach(el => el.hidden = true);
+  const target = $("owner" + tab[0].toUpperCase() + tab.slice(1) + "Tab");
+  if (target) target.hidden = false;
+  if (tab === "team") loadOwnerTeam();
+  if (tab === "audit") loadOwnerAudit();
+  if (tab === "chat") loadOwnerChatHistory();
+});
+async function loadOwnerTeam() {
+  try {
+    const [players, team] = await Promise.all([api("/api/owner/players"), api("/api/owner/team")]);
+    const select = $("staffPlayer");
+    const previous = select.value;
+    select.innerHTML = '<option value="">Vyber hráča</option>' + (players.players || []).map(p => '<option value="' + esc(p.username) + '">' + esc(p.username) + '</option>').join("");
+    if ([...select.options].some(o => o.value === previous)) select.value = previous;
+    $("ownerTeamList").innerHTML = (team.members || []).map(m => '<div class="owner-log-row"><b>' + esc(m.username) + '</b><span>' + esc(m.role) + '</span><small>' + esc(Object.entries(m.staff_permissions || {}).filter(x=>x[1]).map(x=>x[0]).join(", ") || "bez práv") + '</small></div>').join("") || '<p class="owner-help">Tím zatiaľ nemá členov.</p>';
+  } catch(e) { $("ownerTeamList").textContent = e.message; }
+}
+if ($("staffSave")) $("staffSave").onclick = async () => {
+  const username = $("staffPlayer").value;
+  if (!username) { toast("Najprv vyber hráča."); return; }
+  const permissions = {
+    player_management: $("permPlayers").checked,
+    chat_moderation: $("permChat").checked,
+    view_logs: $("permLogs").checked,
+    game_settings: $("permSettings").checked
+  };
+  try {
+    await api("/api/owner/staff", { username, role: $("staffRole").value, permissions });
+    toast("Rola a práva boli uložené.");
+    loadOwnerTeam();
+  } catch(e) { toast(e.message); }
+};
+async function loadOwnerAudit() {
+  try {
+    const data = await api("/api/owner/audit");
+    $("ownerAuditList").innerHTML = (data.logs || []).map(log => '<div class="owner-log-row"><b>' + esc(log.action) + '</b><span>' + esc(log.actor_username) + ' (' + esc(log.actor_role) + ')</span><small>' + esc(log.target_username || "—") + ' · ' + new Date(log.created_at).toLocaleString("sk-SK") + '</small><small>' + esc(JSON.stringify(log.details || {})) + '</small></div>').join("") || '<p class="owner-help">Zatiaľ bez záznamov.</p>';
+  } catch(e) { $("ownerAuditList").textContent = e.message; }
+}
+async function loadOwnerChatHistory() {
+  try {
+    const data = await api("/api/owner/chat-history");
+    $("ownerChatList").innerHTML = (data.messages || []).map(m => '<div class="owner-log-row"><b>' + esc(m.username) + '</b><span>' + esc(m.message) + '</span><small>' + new Date(m.created_at).toLocaleString("sk-SK") + '</small></div>').join("") || '<p class="owner-help">Chat je zatiaľ prázdny.</p>';
+  } catch(e) { $("ownerChatList").textContent = e.message; }
+}
