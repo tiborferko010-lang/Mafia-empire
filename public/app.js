@@ -895,7 +895,7 @@ document.querySelectorAll("[data-page]").forEach(button => button.addEventListen
 async function loadPublicSiteContent(){
   try{
     const data=await api("/api/site-content");const content=data.site_content||{};
-    const team=$("publicTeamList");if(team){const members=Array.isArray(content.team)?content.team:[];team.innerHTML=members.map(member=>'<article class="public-team-card"><span class="team-avatar">♟</span><div><b>'+esc(member.name)+'</b><small>'+esc(member.title)+'</small></div></article>').join("")||'<p class="owner-help">Informácie o členoch tímu budú doplnené.</p>';}
+    const team=$("publicTeamList");if(team){const members=Array.isArray(content.team)?content.team:[];team.innerHTML=members.map(member=>'<article class="public-team-card"><span class="team-avatar">♟</span><div><b>'+esc(member.name)+'</b><small class="'+(member.title==="Majiteľ hry"?"team-role-owner":"")+'">'+esc(member.title)+'</small></div></article>').join("")||'<p class="owner-help">Informácie o členoch tímu budú doplnené.</p>';}
     if($("publicRulesText"))$("publicRulesText").textContent=content.rules||"Pravidlá budú čoskoro doplnené.";
     if($("publicInfoText"))$("publicInfoText").textContent=content.info||"Informácie o hre budú čoskoro doplnené.";
   }catch(error){if($("publicTeamList"))$("publicTeamList").textContent=error.message;}
