@@ -626,7 +626,14 @@ app.post('/api/exchange/buy', auth, async (req, res) => {
     if (item.stones) patch.miracle_stones = Number(row.miracle_stones || 0) + item.stones;
     if (item.ammo) patch.ammo = Number(row.ammo || 0) + item.ammo;
     if (item.protectionHours) patch.protection_until = Math.max(Date.now(), Number(row.protection_until || 0)) + item.protectionHours * 3600000;
-    if (item.vipDays) patch.vip_until = Math.max(Date.now(), Number(row.vip_until || 0)) + item.vipDays * 86400000;
+    if (item.vipDays) {
+      const wasVip = Number(row.vip_until || 0) > Date.now();
+      patch.vip_until = Math.max(Date.now(), Number(row.vip_until || 0)) + item.vipDays * 86400000;
+      const today = new Date().toISOString().slice(0, 10);
+      if (!wasVip && String(row.bank_actions_day || today) === today) {
+        patch.bank_actions = Number(row.bank_actions || 20) + Math.max(0, Number(settings.vip.bank_actions || 25) - 20);
+      }
+    }
     const { data, error } = await supabase.from('players').update(patch).eq('username', req.username).select('*').single();
     if (error) throw error;
     await writeAudit(req.username, 'credit_exchange_purchase', req.username, { item: item.key, price: item.price });
@@ -1265,7 +1272,7 @@ app.post('/api/owner/reset-game', auth, ownerOnly, async (req, res) => {
     const start = settings.registration_rewards;
     const patch = {
       cash: Number(start.cash), bank: Number(start.bank), credits: Number(start.credits || 0), level: 1, xp: 0, respect: 0,
-      health: 100, energy: 100, max_energy: 100, ammo: Number(start.ammo), bank_actions: Number(settings.vip.bank_actions || 25), bank_actions_bonus: 0, bank_actions_day: new Date().toISOString().slice(0, 10),
+      health: 100, energy: 100, max_energy: 100, ammo: Number(start.ammo), bank_actions: Number(start.vip_days) > 0 ? Number(settings.vip.bank_actions || 25) : 20, bank_actions_bonus: 0, bank_actions_day: new Date().toISOString().slice(0, 10),
       miracle_stones: 0, strength: 1, weapon_power: 1, wanted: 0, jail_until: 0, vip_until: Date.now() + Number(start.vip_days) * 86400000,
       protection_until: 0, last_attack_at: 0, last_crime_at: 0, last_mission_at: 0, next_attack_at: 0, next_crime_at: 0, next_car_theft_at: 0, next_boxing_at: 0, next_mission_at: 0, country: 'Slovensko', is_banned: false, ban_until: 0, ban_reason: '', muted_until: 0, mute_reason: ''
     };
