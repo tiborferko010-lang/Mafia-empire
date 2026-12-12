@@ -287,11 +287,11 @@ app.post('/api/login', async (req, res) => {
       .ilike(isEmail ? 'email' : 'username', identifier)
       .maybeSingle();
     if (error) throw error;
-    if (!player || !(await bcrypt.compare(password, player.password_hash))) {
-      return res.status(401).json({ error: 'Nesprávne meno alebo heslo.' });
-    }
+    if (!player || !(await bcrypt.compare(password, player.password_hash))) return res.status(401).json({ error: 'Nesprávne meno alebo heslo.' });
+    if (player.is_banned && (!Number(player.ban_until || 0) || Number(player.ban_until) > Date.now())) return res.status(403).json({ error: 'Tento účet je zablokovaný. Dôvod: ' + (player.ban_reason || 'Bez uvedenia dôvodu') });
+    if (player.is_banned) await supabase.from('players').update({ is_banned: false, ban_until: 0, ban_reason: '' }).eq('username', player.username);
 
-    const token = jwt.sign({ username: player.username }, JWT_SECRET, { expiresIn: '7d' });
+    const token = jwt.sign({ username: player.username }, JWT_SECRET, { expiresIn: '30d' });
     setSessionCookie(res, token);
     await supabase.from('players')
       .update({ last_active: new Date().toISOString() })
@@ -1054,6 +1054,172 @@ app.get('/api/owner/chat-history', auth, ownerOnly, async (_req, res) => {
     console.error('Majiteľ - história chatu:', error.message);
     res.status(500).json({ error: 'Históriu chatu sa nepodarilo načítať.' });
   }
+});
+
+
+app.get('/api/owner/settings', auth, ownerOnly, async (_req, res) => {
+  try { res.json({ settings: await getGameSettings() }); }
+  catch (error) { res.status(500).json({ error: 'Nastavenia sa nepodarilo načítať.' }); }
+});
+
+app.patch('/api/owner/settings', auth, ownerOnly, async (req, res) => {
+  try {
+    const input = req.body.settings || {};
+    const current = await getGameSettings();
+    const next = { ...current };
+    const numberField = (obj, key, min, max, integer = true) => {
+      const n = Number(obj[key]);
+      if (!Number.isFinite(n) || n < min || n > max || (integer && !Number.isSafeInteger(n))) throw new Error('Neplatná hodnota: ' + key);
+      return n;
+    };
+    if (input.registration_rewards) {
+      next.registration_rewards = {
+        cash: numberField(input.registration_rewards, 'cash', 0, 1000000000),
+        bank: numberField(input.registration_rewards, 'bank', 0, 1000000000),
+        credits: numberField(input.registration_rewards, 'credits', 0, 1000000),
+        ammo: numberField(input.registration_rewards, 'ammo', 0, 1000000),
+        vip_days: numberField(input.registration_rewards, 'vip_days', 0, 365)
+      };
+    }
+    if (input.exchange_prices) {
+      next.exchange_prices = { ...current.exchange_prices };
+      for (const key of Object.keys(current.exchange_prices)) if (input.exchange_prices[key] !== undefined)
+        next.exchange_prices[key] = numberField(input.exchange_prices, key, 0, 100000000);
+    }
+    if (input.timers) {
+      next.timers = { ...current.timers };
+      for (const key of Object.keys(current.timers)) if (input.timers[key] !== undefined)
+        next.timers[key] = numberField(input.timers, key, 0, 86400);
+    }
+    if (input.vip) {
+      next.vip = { ...current.vip };
+      for (const key of ['bank_actions','junkyard_hours','garage_slots']) if (input.vip[key] !== undefined)
+        next.vip[key] = numberField(input.vip, key, 0, 1000);
+      for (const key of ['stock_fee','construction_speed','construction_discount']) if (input.vip[key] !== undefined)
+        next.vip[key] = numberField(input.vip, key, 0, 10, false);
+    }
+    const { error } = await supabase.from('config').update({ settings: next }).eq('id', 1);
+    if (error) throw error;
+    await writeAudit(req.username, 'game_settings_updated', null, next);
+    res.json({ settings: next, result: 'Nastavenia hry boli uložené.' });
+  } catch (error) { res.status(400).json({ error: error.message || 'Nastavenia sa nepodarilo uložiť.' }); }
+});
+
+app.post('/api/owner/gift', auth, ownerOnly, async (req, res) => {
+  try {
+    const username = String(req.body.username || '').trim();
+    const target = await loadPlayer(username);
+    if (!target) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
+    if (target.role === 'owner') return res.status(403).json({ error: 'Majiteľovi nemožno posielať dar cez tento formulár.' });
+    const allowed = ['cash','bank','credits','xp','respect','ammo','miracle_stones','vip_days'];
+    const patch = {};
+    for (const key of allowed) {
+      const value = Number(req.body[key] || 0);
+      if (!Number.isSafeInteger(value) || value < 0 || value > 1000000000) return res.status(400).json({ error: 'Neplatný dar: ' + key });
+      if (!value) continue;
+      const column = key === 'vip_days' ? 'vip_until' : key;
+      patch[column] = key === 'vip_days' ? Math.max(Date.now(), Number(target.vip_until || 0)) + value * 86400000 : Number(target[column] || 0) + value;
+    }
+    if (!Object.keys(patch).length) return res.status(400).json({ error: 'Zadaj aspoň jeden dar.' });
+    const { error } = await supabase.from('players').update(patch).eq('username', username);
+    if (error) throw error;
+    await writeAudit(req.username, 'owner_gift', username, patch);
+    res.json({ success: true, result: 'Dar bol odoslaný hráčovi ' + username + '.' });
+  } catch (error) { res.status(400).json({ error: error.message || 'Dar sa nepodarilo odoslať.' }); }
+});
+
+app.post('/api/owner/ban', auth, ownerOnly, async (req, res) => {
+  try {
+    const username = String(req.body.username || '').trim();
+    const hours = Number(req.body.hours || 0);
+    const reason = String(req.body.reason || '').trim().slice(0, 240);
+    const target = await loadPlayer(username);
+    if (!target) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
+    if (target.role === 'owner') return res.status(403).json({ error: 'Majiteľa nemožno zabanovať.' });
+    if (!Number.isSafeInteger(hours) || hours < 0 || hours > 87600) return res.status(400).json({ error: 'Čas banu musí byť 0 (navždy) alebo počet hodín.' });
+    const until = hours === 0 ? 0 : Date.now() + hours * 3600000;
+    const { error } = await supabase.from('players').update({ is_banned: true, ban_until: until, ban_reason: reason || 'Porušenie pravidiel' }).eq('username', username);
+    if (error) throw error;
+    await writeAudit(req.username, 'player_banned', username, { hours, reason });
+    res.json({ success: true, result: hours ? 'Hráč bol zabanovaný na ' + hours + ' hodín.' : 'Hráč dostal permanentný ban.' });
+  } catch (error) { res.status(400).json({ error: error.message || 'Ban sa nepodarilo nastaviť.' }); }
+});
+
+app.post('/api/owner/unban', auth, ownerOnly, async (req, res) => {
+  const username = String(req.body.username || '').trim();
+  const target = await loadPlayer(username);
+  if (!target) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
+  const { error } = await supabase.from('players').update({ is_banned: false, ban_until: 0, ban_reason: '' }).eq('username', username);
+  if (error) return res.status(500).json({ error: 'Ban sa nepodarilo zrušiť.' });
+  await writeAudit(req.username, 'player_unbanned', username, {});
+  res.json({ success: true, result: 'Ban hráča bol zrušený.' });
+});
+
+app.post('/api/owner/mute', auth, ownerOnly, async (req, res) => {
+  try {
+    const username = String(req.body.username || '').trim();
+    const hours = Number(req.body.hours);
+    const reason = String(req.body.reason || '').trim().slice(0, 240);
+    const target = await loadPlayer(username);
+    if (!target) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
+    if (target.role === 'owner') return res.status(403).json({ error: 'Majiteľovi nemožno vypnúť chat.' });
+    if (!Number.isSafeInteger(hours) || hours < 1 || hours > 87600) return res.status(400).json({ error: 'Mute musí byť od 1 hodiny do 10 rokov.' });
+    const until = Date.now() + hours * 3600000;
+    const { error } = await supabase.from('players').update({ muted_until: until, mute_reason: reason || 'Nevhodné správanie v chate' }).eq('username', username);
+    if (error) throw error;
+    await writeAudit(req.username, 'player_muted', username, { hours, reason });
+    res.json({ success: true, result: 'Chat hráča bol umlčaný na ' + hours + ' hodín.' });
+  } catch (error) { res.status(400).json({ error: error.message || 'Mute sa nepodarilo nastaviť.' }); }
+});
+
+app.post('/api/owner/unmute', auth, ownerOnly, async (req, res) => {
+  const username = String(req.body.username || '').trim();
+  const { error } = await supabase.from('players').update({ muted_until: 0, mute_reason: '' }).eq('username', username);
+  if (error) return res.status(500).json({ error: 'Mute sa nepodarilo zrušiť.' });
+  await writeAudit(req.username, 'player_unmuted', username, {});
+  res.json({ success: true, result: 'Mute hráča bol zrušený.' });
+});
+
+app.get('/api/owner/multi-accounts', auth, ownerOnly, async (_req, res) => {
+  try {
+    const { data, error } = await supabase.from('players').select('username, registration_ip, created_at, last_active, role').not('registration_ip', 'is', null).order('registration_ip').limit(500);
+    if (error) throw error;
+    const grouped = new Map();
+    for (const row of data || []) {
+      if (!row.registration_ip) continue;
+      if (!grouped.has(row.registration_ip)) grouped.set(row.registration_ip, []);
+      grouped.get(row.registration_ip).push({ username: row.username, created_at: row.created_at, last_active: row.last_active, role: row.role });
+    }
+    const groups = [...grouped.entries()].filter(([, players]) => players.length > 1).map(([ip, players]) => ({ ip, players }));
+    res.json({ groups, checked: (data || []).length, note: 'Rovnaká IP je iba podozrivý signál (napr. spoločná domácnosť), nie automatický dôkaz multiúčtu.' });
+  } catch (error) { res.status(500).json({ error: 'Kontrolu multiúčtov sa nepodarilo načítať.' }); }
+});
+
+app.post('/api/owner/reset-chat', auth, ownerOnly, async (req, res) => {
+  try {
+    const { error } = await supabase.from('chat_messages').delete().gt('id', 0);
+    if (error) throw error;
+    await writeAudit(req.username, 'chat_reset', null, {});
+    res.json({ success: true, result: 'História mestského chatu bola vymazaná.' });
+  } catch (error) { res.status(500).json({ error: 'Chat sa nepodarilo vymazať.' }); }
+});
+
+app.post('/api/owner/reset-game', auth, ownerOnly, async (req, res) => {
+  try {
+    const settings = await getGameSettings();
+    const start = settings.registration_rewards;
+    const patch = {
+      cash: Number(start.cash), bank: Number(start.bank), credits: Number(start.credits || 0), level: 1, xp: 0, respect: 0,
+      health: 100, ammo: Number(start.ammo), bank_actions: 20, bank_actions_bonus: 0, bank_actions_day: new Date().toISOString().slice(0, 10),
+      miracle_stones: 0, strength: 1, weapon_power: 1, wanted: 0, jail_until: 0, vip_until: Date.now() + Number(start.vip_days) * 86400000,
+      protection_until: 0, last_attack_at: 0, country: 'Slovensko', is_banned: false, ban_until: 0, ban_reason: '', muted_until: 0, mute_reason: ''
+    };
+    const { error } = await supabase.from('players').update(patch).neq('role', 'owner');
+    if (error) throw error;
+    await supabase.from('player_fights').delete().gt('id', 0);
+    await writeAudit(req.username, 'game_reset', null, { resetPlayers: true });
+    res.json({ success: true, result: 'Herný postup všetkých hráčov bol resetovaný. Účty a heslá zostali zachované.' });
+  } catch (error) { res.status(500).json({ error: 'Reset hry sa nepodaril.' }); }
 });
 
 app.get('/health', (_req, res) => res.json({ ok: true }));
