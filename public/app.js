@@ -476,7 +476,8 @@ async function loadCrimes() {
         <span class="eyebrow">OD ÚROVNE ${esc(crime.level)}</span>
         <h4>${esc(crime.name)}</h4><p>${esc(crime.description)}</p>
         <div class="crime-reward"><span>MOŽNÁ ODMENA</span><b>${esc(crime.reward)} €</b></div>
-        <button class="primary small" data-crime="${esc(crime.key)}" ${crime.unlocked && !crime.in_jail ? "" : "disabled"}>${crime.in_jail ? "VO VÄZENÍ" : crime.unlocked ? "SPÁCHAŤ ZLOČIN →" : "ZAMKNUTÉ"}</button>
+        <div class="crime-reward"><span>ODOMKNUTIE</span><b>Úroveň ${esc(crime.level)}</b></div>
+      <button class="primary small" data-crime="${esc(crime.key)}" ${crime.unlocked && !crime.in_jail ? "" : "disabled"}>${crime.in_jail ? "VO VÄZENÍ" : crime.unlocked ? "SPÁCHAŤ ZLOČIN →" : "ZAMKNUTÉ"}</button>
       </article>
     `).join("");
   } catch (error) { box.textContent = error.message; }
@@ -542,14 +543,14 @@ async function openPlayerProfile(username) {
       ["VIP",p.vip?"Áno":"Nie"]
     ].map(([k,v])=>'<div class="profile-meta"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>').join("");
     const blocked = p.role === "owner" || p.username.toLowerCase() === player.username.toLowerCase();
-    ["playerAttack","playerGiveCash","playerGiveRespect","playerRemoveRespect"].forEach(id=>$(id).disabled=blocked);
+    ["playerAttack","playerGiveCash","playerGiveRespect","playerRemoveRespect","playerStealCash"].forEach(id=>$(id).disabled=blocked);
     if (blocked) $("playerActionNotice").textContent = "Tento profil je len na zobrazenie.";
   } catch(e) { $("modalPlayerDetails").textContent = e.message; }
 }
 async function runPlayerAction(action) {
   if (!selectedPlayer) return;
   const amount = Number($("playerActionAmount").value);
-  if (action !== "attack" && (!Number.isSafeInteger(amount) || amount < 1)) return toast("Zadaj platnú sumu.");
+  if (!["attack","steal_cash"].includes(action) && (!Number.isSafeInteger(amount) || amount < 1)) return toast("Zadaj platnú sumu.");
   try {
     const data = await api("/api/player/action",{username:selectedPlayer,action,amount});
     if (data.player) render(data.player);
@@ -572,6 +573,7 @@ if ($("playerAttack")) $("playerAttack").onclick=()=>runPlayerAction("attack");
 if ($("playerGiveCash")) $("playerGiveCash").onclick=()=>runPlayerAction("cash");
 if ($("playerGiveRespect")) $("playerGiveRespect").onclick=()=>runPlayerAction("respect");
 if ($("playerRemoveRespect")) $("playerRemoveRespect").onclick=()=>runPlayerAction("remove_respect");
+if ($("playerStealCash")) $("playerStealCash").onclick=()=>runPlayerAction("steal_cash");
 
 async function loadProfile() {
   if (!player) return;
@@ -602,6 +604,7 @@ async function loadOwnerSettings() {
     set("setVipBank",s.vip.bank_actions); set("setVipStock",Number(s.vip.stock_fee)*100);
     set("setVipBuildSpeed",s.vip.construction_speed); set("setVipBuildDiscount",Number(s.vip.construction_discount)*100);
     set("setVipJunkyard",s.vip.junkyard_hours); set("setVipGarage",s.vip.garage_slots);
+    if($("crimeCatalogJson")) $("crimeCatalogJson").value=JSON.stringify(s.crime_catalog || [],null,2);
     const priceIds={health:"priceHealth",rename:"priceRename",vip2:"priceVip2",vip15:"priceVip15",vip30:"priceVip30",bank1m:"priceBank1m",bank5m:"priceBank5m",bank15m:"priceBank15m",bankActions5:"priceBankActions5",bankActions30:"priceBankActions30",stone:"priceStone",protection12:"priceProtection12",protection24:"priceProtection24",protection48:"priceProtection48",ammo500:"priceAmmo500",ammo5000:"priceAmmo5000"};
     for(const [key,id] of Object.entries(priceIds))set(id,s.exchange_prices[key]);
     $("ownerSettingsNotice").textContent="";
@@ -612,7 +615,10 @@ if ($("ownerSaveSettings")) $("ownerSaveSettings").onclick = async () => {
   const fields=["setRegCash","setRegBank","setRegCredits","setRegAmmo","setRegVip","setMissionCashMin","setMissionCashMax","setMissionXpMin","setMissionXpMax","setAttackTimer","setMissionTimer","setCrimeTimer","setCarTheftTimer","setRaceTimer","setShootingTimer","setBoxingTimer","setHiLoTimer","setSafeTimer","setCaseTimer","setTruckTimer","setFlightTimer","setGymTimer","setVipBank","setVipStock","setVipBuildSpeed","setVipBuildDiscount","setVipJunkyard","setVipGarage","priceHealth","priceRename","priceVip2","priceVip15","priceVip30","priceBank1m","priceBank5m","priceBank15m","priceBankActions5","priceBankActions30","priceStone","priceProtection12","priceProtection24","priceProtection48","priceAmmo500","priceAmmo5000"];
   if(fields.some(id=>!Number.isFinite(num(id))||num(id)<0)){ $("ownerSettingsNotice").textContent="Skontroluj všetky hodnoty."; return; }
   const prices={health:num("priceHealth"),rename:num("priceRename"),vip2:num("priceVip2"),vip15:num("priceVip15"),vip30:num("priceVip30"),bank1m:num("priceBank1m"),bank5m:num("priceBank5m"),bank15m:num("priceBank15m"),bankActions5:num("priceBankActions5"),bankActions30:num("priceBankActions30"),stone:num("priceStone"),protection12:num("priceProtection12"),protection24:num("priceProtection24"),protection48:num("priceProtection48"),ammo500:num("priceAmmo500"),ammo5000:num("priceAmmo5000")};
-  const settings={registration_rewards:{cash:num("setRegCash"),bank:num("setRegBank"),credits:num("setRegCredits"),ammo:num("setRegAmmo"),vip_days:num("setRegVip")},rewards:{mission_cash_min:num("setMissionCashMin"),mission_cash_max:num("setMissionCashMax"),mission_xp_min:num("setMissionXpMin"),mission_xp_max:num("setMissionXpMax")},timers:{attack_seconds:num("setAttackTimer"),mission_seconds:num("setMissionTimer"),crime_seconds:num("setCrimeTimer"),car_theft_seconds:num("setCarTheftTimer"),race_seconds:num("setRaceTimer"),shooting_seconds:num("setShootingTimer"),boxing_seconds:num("setBoxingTimer"),hi_lo_seconds:num("setHiLoTimer"),safe_seconds:num("setSafeTimer"),case_seconds:num("setCaseTimer"),truck_robbery_seconds:num("setTruckTimer"),flight_seconds:num("setFlightTimer"),gym_seconds:num("setGymTimer")},vip:{bank_actions:num("setVipBank"),stock_fee:num("setVipStock")/100,construction_speed:num("setVipBuildSpeed"),construction_discount:num("setVipBuildDiscount")/100,junkyard_hours:num("setVipJunkyard"),garage_slots:num("setVipGarage")},exchange_prices:prices};
+  let crimeCatalog;
+  try { crimeCatalog=JSON.parse($("crimeCatalogJson").value); if(!Array.isArray(crimeCatalog)) throw new Error(); }
+  catch(e) { $("ownerSettingsNotice").textContent="Zoznam zločinov nie je platný JSON."; return; }
+  const settings={crime_catalog:crimeCatalog,registration_rewards:{cash:num("setRegCash"),bank:num("setRegBank"),credits:num("setRegCredits"),ammo:num("setRegAmmo"),vip_days:num("setRegVip")},rewards:{mission_cash_min:num("setMissionCashMin"),mission_cash_max:num("setMissionCashMax"),mission_xp_min:num("setMissionXpMin"),mission_xp_max:num("setMissionXpMax")},timers:{attack_seconds:num("setAttackTimer"),mission_seconds:num("setMissionTimer"),crime_seconds:num("setCrimeTimer"),car_theft_seconds:num("setCarTheftTimer"),race_seconds:num("setRaceTimer"),shooting_seconds:num("setShootingTimer"),boxing_seconds:num("setBoxingTimer"),hi_lo_seconds:num("setHiLoTimer"),safe_seconds:num("setSafeTimer"),case_seconds:num("setCaseTimer"),truck_robbery_seconds:num("setTruckTimer"),flight_seconds:num("setFlightTimer"),gym_seconds:num("setGymTimer")},vip:{bank_actions:num("setVipBank"),stock_fee:num("setVipStock")/100,construction_speed:num("setVipBuildSpeed"),construction_discount:num("setVipBuildDiscount")/100,junkyard_hours:num("setVipJunkyard"),garage_slots:num("setVipGarage")},exchange_prices:prices};
   try { const data=await api("/api/owner/settings",{settings});$("ownerSettingsNotice").textContent=data.result;toast(data.result); }
   catch(e){$("ownerSettingsNotice").textContent=e.message;}
 };
@@ -706,10 +712,38 @@ async function loadOwnerChatHistory() {
   } catch(e) { $("ownerChatList").textContent = e.message; }
 }
 
+function formatCountdown(seconds) {
+  const s=Math.max(0,Number(seconds||0));
+  const h=String(Math.floor(s/3600)).padStart(2,"0");
+  const m=String(Math.floor((s%3600)/60)).padStart(2,"0");
+  const sec=String(s%60).padStart(2,"0");
+  return h+":"+m+":"+sec;
+}
+let timerData=[];
+async function loadTimers() {
+  if(!player || !$("timerGrid")) return;
+  try {
+    const data=await api("/api/timers");
+    timerData=(data.timers||[]);
+    renderTimers();
+  } catch(e) { $("timerGrid").textContent=e.message; }
+}
+function renderTimers() {
+  const box=$("timerGrid"); if(!box) return;
+  box.innerHTML=timerData.map(t=>'<article class="timer-row card"><span class="timer-icon">'+esc(t.icon)+'</span><b>'+esc(t.name)+'</b><strong class="'+(t.remaining>0?'waiting':'ready')+'" data-timer-key="'+esc(t.key)+'">'+(t.remaining>0?formatCountdown(t.remaining):'PRIPRAVENÉ')+'</strong></article>').join("");
+}
+setInterval(()=>{
+  if(!timerData.length) return;
+  timerData=timerData.map(t=>({...t,remaining:Math.max(0,t.remaining-1)}));
+  renderTimers();
+},1000);
+
 document.querySelectorAll("[data-page]").forEach(button => button.addEventListener("click", () => {
   const page = button.dataset.page;
   document.querySelectorAll("[data-page]").forEach(item => item.classList.toggle("active", item === button));
   document.querySelectorAll("[data-page-panel]").forEach(panel => panel.classList.toggle("active", panel.dataset.pagePanel === page));
+  if (page === "timers") loadTimers();
+  if (page === "crimes") loadCrimes();
   if (page === "boxing") loadBoxing();
   if (page === "world") loadWorld();
   if (page === "exchange") loadExchange();
