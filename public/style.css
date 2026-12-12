@@ -78,3 +78,26 @@ button:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.5)}
 @media(max-width:600px){.staff-permissions{grid-template-columns:1fr}}
 
 .role-tag{display:inline-block;vertical-align:middle;margin-left:10px;padding:6px 9px;border-radius:4px;background:#401313;border:1px solid #d33232;color:#ff6666;font:800 9px Arial;letter-spacing:1.2px}.role-admin{background:#332414;border-color:#b98743;color:#e8bc78}.role-moderator{background:#172a38;border-color:#477a9c;color:#8dc7e8}.role-team{background:#242024;border-color:#65556c;color:#cbb6d5}
+
+.page-nav{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 22px;padding:12px;background:#111;border:1px solid var(--line);border-radius:8px}
+.page-nav button{background:transparent;border:1px solid transparent;color:#b9aaa0;padding:11px 14px;border-radius:5px;font-size:10px;font-weight:800;letter-spacing:1px;cursor:pointer}
+.page-nav button:hover,.page-nav button.active{background:#321817;border-color:#78312d;color:#ffb6a4}
+.page-panel{display:none;animation:pageIn .22s ease}.page-panel.active{display:block}
+@keyframes pageIn{from{opacity:.55;transform:translateY(4px)}to{opacity:1;transform:none}}
+.home-grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(230px,1fr);gap:18px}
+.home-grid .chat{padding:18px}.home-grid .messages{height:390px}
+.timer-card{padding:26px;display:flex;flex-direction:column;justify-content:center;min-height:300px}
+.game-clock{font:clamp(35px,5vw,58px) Georgia;color:var(--gold);letter-spacing:2px;margin:12px 0}
+.timer-card>p:last-of-type{font-size:12px;color:var(--muted)}
+.timer-divider{height:1px;background:var(--line);margin:18px 0}
+.timer-stats{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;letter-spacing:1px}.timer-stats b{color:#8bd39a}
+.boxing-layout{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.boxing-card{padding:24px}.boxing-card h3{font:22px Georgia}.boxing-card select,.world-card select{width:100%;padding:13px;background:#0b0b0b;color:var(--text);border:1px solid #59422a;margin:12px 0}
+.boxing-card button,.world-card button{margin-top:12px}
+.boxing-glove{font-size:44px}.strength-number{font:56px Georgia;color:var(--gold);margin:8px 0}
+.world-card{display:grid;grid-template-columns:180px 1fr;gap:25px;padding:26px;align-items:center}
+.world-map{font-size:110px;text-align:center;filter:drop-shadow(0 10px 20px #000)}
+.world-card label{display:block;margin-top:12px}
+.exchange-balance{padding:14px 18px;background:#1a1410;border:1px solid var(--line);margin-bottom:14px;color:var(--muted)}
+.exchange-balance b{color:var(--gold);font-size:18px;margin-left:8px}
+@media(max-width:760px){.home-grid,.boxing-layout,.world-card{grid-template-columns:1fr}.timer-card{min-height:190px}.home-grid .messages{height:280px}.world-map{font-size:65px}.page-nav{gap:4px;padding:7px}.page-nav button{padding:9px 10px;font-size:9px}}
