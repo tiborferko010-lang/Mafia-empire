@@ -528,7 +528,10 @@ app.post('/api/crimes/commit', auth, async (req, res) => {
     const gainedXp = success ? Math.max(1, Math.floor((xpMin + Math.random() * (xpMax - xpMin + 1)) * xpMultiplier)) : 0;
     const rewardMin = Number(crime.rewardMin || 0), rewardMax = Number(crime.rewardMax || rewardMin);
     const reward = success ? Math.floor(rewardMin + Math.random() * (rewardMax - rewardMin + 1)) : 0;
-    const caught = !success && Math.random() < 0.65;
+    const caught = !success;
+    const jailSeconds = caught
+      ? Math.max(1, Math.round(Number(crime.jail || 300) * (settings.difficulty === 'hard' ? 1.25 : settings.difficulty === 'easy' ? 0.8 : 1) * (1.25 - successChance / 100)))
+      : 0;
     const newXp = Number(row.xp || 0) + gainedXp;
     const patch = {
       cash: Number(row.cash || 0) + reward,
@@ -536,7 +539,7 @@ app.post('/api/crimes/commit', auth, async (req, res) => {
       level: Math.max(Number(row.level || 1), Math.floor(newXp / 1000) + 1),
       respect: Number(row.respect || 0) + (success ? Math.max(1, Math.floor(gainedXp / 3)) : 0),
       wanted: Math.min(100, Number(row.wanted || 0) + (success ? Number(crime.wanted || 1) : Number(crime.wanted || 1) * 2)),
-      jail_until: caught ? now + Math.round(Number(crime.jail || 300) * (settings.difficulty === 'hard' ? 1.25 : settings.difficulty === 'easy' ? 0.8 : 1) * (1.25 - successChance / 100)) * 1000 : Number(row.jail_until || 0),
+      jail_until: caught ? now + jailSeconds * 1000 : Number(row.jail_until || 0),
       last_crime_at: now,
       [cooldownField]: now + crimeCooldown,
       last_active: new Date().toISOString()
@@ -547,10 +550,8 @@ app.post('/api/crimes/commit', auth, async (req, res) => {
     await writeAudit(req.username, 'crime_committed', req.username, { crime: crime.key, success, caught, reward, gainedXp });
     const message = success
       ? 'Zločin vyšiel! Získal si ' + reward.toLocaleString('sk-SK') + ' € a ' + gainedXp + ' XP.'
-      : caught
-        ? 'Polícia ťa chytila! Dostal si trest ' + Math.round(Number(crime.jail || 300) * (1.25 - successChance / 100)) + ' sekúnd. Získal si ' + gainedXp + ' XP.'
-        : 'Zločin sa nepodaril, ale unikol si polícii. Získal si ' + gainedXp + ' XP.';
-    res.json({ player: publicPlayer(updated), success, caught, result: message });
+      : 'Policie tě chytila při činu! Jdeš do vězení na ' + Math.floor(jailSeconds / 60) + ':' + String(jailSeconds % 60).padStart(2, '0') + '.';
+    res.json({ player: publicPlayer(updated), success, caught, jail_seconds: jailSeconds, result: message });
   } catch (error) {
     console.error('Vykonanie zločinu:', error.message);
     res.status(500).json({ error: 'Zločin sa nepodarilo vykonať.' });
