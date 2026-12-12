@@ -233,9 +233,16 @@ app.post('/api/login', async (req, res) => {
     const password = String(req.body.password || '');
     if (!identifier || !password) return res.status(400).json({ error: 'Vyplň e-mail alebo mafiánske meno a heslo.' });
 
+    const isEmail = identifier.includes('@');
+    if (isEmail && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier) || identifier.length > 254)) {
+      return res.status(400).json({ error: 'Zadaj platný e-mail alebo mafiánske meno.' });
+    }
+    if (!isEmail && !/^[\p{L}\p{N}_-]{3,20}$/u.test(identifier)) {
+      return res.status(400).json({ error: 'Zadaj platný e-mail alebo mafiánske meno.' });
+    }
     const { data: player, error } = await supabase
       .from('players').select('*')
-      .or('username.ilike.' + identifier + ',email.ilike.' + identifier)
+      .ilike(isEmail ? 'email' : 'username', identifier)
       .maybeSingle();
     if (error) throw error;
     if (!player || !(await bcrypt.compare(password, player.password_hash))) {
