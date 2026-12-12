@@ -181,7 +181,7 @@ $("logout").onclick = async () => {
   location.reload();
 };
 
-$("mission").onclick = async () => {
+if ($("mission")) $("mission").onclick = async () => {
   try {
     const data = await api("/api/action/mission", {});
     render(data.player);
