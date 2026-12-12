@@ -161,3 +161,58 @@ button:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.5)}
 .owner-float{position:fixed;right:20px;bottom:18px;z-index:30;background:#3b1717;border:1px solid #b33a35;color:#ffd2c9;padding:13px 18px;border-radius:7px;font-size:11px;font-weight:900;letter-spacing:1px;box-shadow:0 8px 25px #0009;cursor:pointer}
 @media(max-width:900px){.game-sidebar{position:static;width:auto;max-height:none;margin:0 0 18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.shell{padding:18px 14px}.owner-float{right:12px;bottom:12px}}
 @media(max-width:520px){.game-sidebar{grid-template-columns:1fr 1fr}.sidebar-group{min-width:0}.game-sidebar button{font-size:10px;padding:9px 6px}.owner-float{font-size:10px;padding:10px 12px}}
+
+
+/* MojeMafie-inspired navigation refinement */
+.game-sidebar{
+  top:132px;bottom:16px;width:232px;padding:13px 11px 12px;
+  background:linear-gradient(180deg,#171311 0%,#0d0d0d 48%,#111 100%);
+  border:1px solid #49372b;border-left:3px solid #8e2522;border-radius:3px;
+  box-shadow:0 18px 42px #000b,inset 0 1px #ffffff08;
+  gap:15px
+}
+.sidebar-brand{display:flex;align-items:center;gap:11px;padding:8px 8px 15px;border-bottom:1px solid #49372b}
+.sidebar-crest{display:grid;place-items:center;width:39px;height:39px;border:1px solid #8f6b3b;background:linear-gradient(145deg,#321715,#120e0c);color:#d5b16b;font:26px Georgia;box-shadow:inset 0 0 14px #b58b3b18}
+.sidebar-brand b{display:block;color:#eee0d0;font:800 13px Georgia;letter-spacing:1.2px;white-space:nowrap}
+.sidebar-brand b i{font-style:normal;color:#c64b3f}
+.sidebar-brand small{display:block;margin-top:5px;color:#8e8176;font-size:8px;letter-spacing:2px}
+.sidebar-group{gap:3px}
+.sidebar-title{display:flex;align-items:center;gap:8px;color:#c5a36b;font-size:9px;letter-spacing:2px;padding:5px 9px 9px;border-bottom:1px solid #34271f}
+.sidebar-title:before{content:"";width:5px;height:5px;background:#a8322c;transform:rotate(45deg);box-shadow:0 0 7px #b8322c}
+.game-sidebar button{position:relative;display:flex;align-items:center;gap:10px;padding:10px 10px;color:#bdb2a8;border:1px solid transparent;border-radius:2px;font-size:11px;letter-spacing:.2px;transition:background .16s,border-color .16s,color .16s}
+.game-sidebar button:before{content:"";display:inline-grid;place-items:center;flex:0 0 19px;width:19px;height:19px;color:#9e8260;font-size:14px;line-height:1}
+.game-sidebar button[data-page="timers"]:before{content:"◷"}
+.game-sidebar button[data-page="home"]:before{content:"⌂"}
+.game-sidebar button[data-page="crimes"]:before{content:"♠"}
+.game-sidebar button[data-page="shooting"]:before{content:"◎"}
+.game-sidebar button[data-page="cars"]:before{content:"◆"}
+.game-sidebar button[data-page="boxing"]:before{content:"✊"}
+.game-sidebar button[data-page="world"]:before{content:"✈"}
+.game-sidebar button[data-page="shop"]:before{content:"▣"}
+.game-sidebar button[data-page="exchange"]:before{content:"⇄"}
+.game-sidebar button[data-page="bank"]:before{content:"▤"}
+.game-sidebar button[data-page="profile"]:before{content:"♟"}
+.game-sidebar button[data-page="police"]:before{content:"⚖"}
+.game-sidebar button:hover{background:#251a16;border-color:#52372b;color:#f0d7b4}
+.game-sidebar button:hover:before{color:#d9b36f}
+.game-sidebar button.active{background:linear-gradient(90deg,#4a1b19,#251513 85%);border-color:#71312b;border-left:3px solid #c24a3e;color:#ffe0c4;padding-left:8px;box-shadow:inset 0 0 18px #c34a3b12}
+.game-sidebar button.active:before{color:#e2b96f;text-shadow:0 0 9px #c58a43}
+.sidebar-foot{display:flex;align-items:center;gap:7px;margin-top:auto;padding:12px 8px 3px;border-top:1px solid #382a22;color:#8c8076;font-size:8px;letter-spacing:1.2px}
+.sidebar-foot b{margin-left:auto;color:#79bd83;font-size:8px;letter-spacing:1px}
+.sidebar-online{width:6px;height:6px;border-radius:50%;background:#79bd83;box-shadow:0 0 8px #79bd83}
+.owner-float{background:linear-gradient(135deg,#551c1b,#24100f);border:1px solid #a34a3c;color:#f2d5b9;box-shadow:0 10px 28px #000b,0 0 0 1px #c75a4022;font-family:Georgia,serif}
+.owner-float:hover{background:linear-gradient(135deg,#722522,#351312);border-color:#d17a58}
+@media(max-width:900px){
+ .game-sidebar{top:auto;bottom:auto;width:auto;padding:10px;margin:0 0 18px;border-left:1px solid #49372b;border-top:3px solid #8e2522}
+ .sidebar-brand{grid-column:1/-1}
+ .sidebar-foot{grid-column:1/-1}
+}
+@media(max-width:520px){
+ .game-sidebar{gap:9px}
+ .sidebar-brand{padding:5px 6px 10px}
+ .sidebar-crest{width:32px;height:32px;font-size:22px}
+ .sidebar-brand b{font-size:11px}
+ .sidebar-title{font-size:8px;letter-spacing:1.5px}
+ .game-sidebar button{font-size:10px;padding:9px 6px;gap:5px}
+ .game-sidebar button:before{flex-basis:15px;width:15px}
+}
