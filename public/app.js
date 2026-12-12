@@ -887,12 +887,34 @@ if ($("boxingFight")) $("boxingFight").onclick = async () => {
   try { const data=await api("/api/boxing/fight",{username}); $("boxingResult").textContent=data.result; toast(data.result); }
   catch(e) { $("boxingResult").textContent=e.message; }
 };
+let mysteryPackageReadyAt=0;
+async function loadMysteryPackage(){
+  if(!player)return;
+  const button=$("mysteryPackageOpen");
+  try{
+    const d=await api("/api/mystery-package");
+    mysteryPackageReadyAt=Number(d.readyAt||0);
+    if(button){button.disabled=mysteryPackageReadyAt>Date.now();button.textContent=button.disabled?"BALÍČEK O "+formatCountdown(Math.ceil((mysteryPackageReadyAt-Date.now())/1000)):"OTVORIŤ ZÁHADNÝ BALÍČEK";}
+    setText("mysteryPackageStatus",button?.disabled?"Ďalší balíček bude dostupný po odpočítaní času.":"Balíček je pripravený. Nikdy nevieš, čo v ňom nájdeš!");
+  }catch(e){if(button)button.disabled=true;setText("mysteryPackageStatus",e.message);}
+}
+if($("mysteryPackageOpen"))$("mysteryPackageOpen").onclick=async()=>{
+  const button=$("mysteryPackageOpen");button.disabled=true;
+  try{
+    const d=await api("/api/mystery-package/open",{});
+    render(d.player);setText("mysteryPackageResult","🎁 "+d.result);toast(d.result);
+    mysteryPackageReadyAt=Number(d.readyAt||0);
+    button.textContent="BALÍČEK O "+formatCountdown(21600);
+    setText("mysteryPackageStatus","Ďalší balíček bude dostupný o 6 hodín.");
+  }catch(e){setText("mysteryPackageResult",e.message);loadMysteryPackage();}
+};
 async function loadWorld() {
   if(!player) return;
   try {
     const data=await api("/api/world");
     setText("worldCurrent",data.country);
     $("worldCountry").innerHTML=(data.countries||[]).map(c=>'<option value="'+esc(c.name)+'">'+esc(c.name)+' · '+money(c.fee)+'</option>').join("");
+    loadMysteryPackage();
   } catch(e) { $("worldNotice").textContent=e.message; }
 }
 if($("worldTravel")) $("worldTravel").onclick=async()=>{
