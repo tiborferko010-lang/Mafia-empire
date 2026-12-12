@@ -421,7 +421,6 @@ app.get('/api/timers', auth, async (req, res) => {
       { key:'attack', icon:'🎯', name:'Útok na hráča', readyAt:Number(row.next_attack_at || 0) },
       { key:'shooting', icon:'🎯', name:'Strelnica', readyAt:Number(row.next_shooting_at || 0) },
       { key:'race', icon:'🏁', name:'Preteky', readyAt:Number(row.next_race_at || 0) },
-      { key:'player_robbery', icon:'💰', name:'Okradnúť hráča', readyAt:Number(row.next_player_robbery_at || 0) },
       { key:'boxing', icon:'🥊', name:'Boxerský klub', readyAt:Number(row.next_boxing_at || 0) },
       { key:'mission', icon:'📋', name:'Misie', readyAt:Number(row.next_mission_at || 0) },
       { key:'pharaoh', icon:'𓂀', name:'Faraón', readyAt:pharaohReadyAt }
@@ -479,7 +478,7 @@ app.get('/api/crimes', auth, async (req, res) => {
     const catalog = settings.crime_catalog || DEFAULT_GAME_SETTINGS.crime_catalog;
     const levelBonus = Math.max(0, Math.floor((Number(row.level || 1) - 1) / 3));
     const difficultyBonus = settings.difficulty === 'easy' ? 15 : settings.difficulty === 'hard' ? -15 : 0;
-    res.json({ crimes: catalog.filter(c => c.enabled !== false).map(c => {
+    res.json({ playerRobberyReadyAt: Number(row.next_player_robbery_at || 0), crimes: catalog.filter(c => c.enabled !== false).map(c => {
       const base = Math.max(0, Math.min(95, Number(c.baseChance ?? 0)));
       const chance = Math.max(5, Math.min(90, base + levelBonus + Math.min(10, Number(row.weapon_power || 1) - 1) + difficultyBonus));
       return {
