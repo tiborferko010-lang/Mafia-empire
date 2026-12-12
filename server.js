@@ -867,7 +867,7 @@ app.get('/api/players/search', auth, async (req, res) => {
       .ilike('username', '%' + query + '%')
       .order('xp', { ascending: false }).limit(20);
     if (error) throw error;
-    res.json({ players: data || [] });
+    res.json({ players: (data || []).map(p => ({ ...p, is_vip: Number(p.vip_until || 0) > Date.now() })) });
   } catch (error) {
     console.error('Vyhľadávanie hráčov:', error.message);
     res.status(500).json({ error: 'Hráčov sa nepodarilo vyhľadať.' });
@@ -992,7 +992,7 @@ app.post('/api/owner/reset-player', auth, ownerOnly, async (req, res) => {
       cash: 1000000, bank: 3000000, credits: 0, level: 1, xp: 0, respect: 0,
       health: 100, ammo: 100, bank_actions: 20, bank_actions_bonus: 0, bank_actions_day: new Date().toISOString().slice(0, 10), miracle_stones: 0,
       strength: 1, weapon_power: 1, wanted: 0, jail_until: 0, vip_until: 0,
-      protection_until: 0, last_attack_at: 0, country: 'Slovensko'
+      protection_until: 0, last_attack_at: 0, last_crime_at: 0, last_mission_at: 0, country: 'Slovensko'
     };
     const { error } = await supabase.from('players').update(patch).eq('username', username);
     if (error) throw error;
@@ -1223,7 +1223,7 @@ app.post('/api/owner/reset-game', auth, ownerOnly, async (req, res) => {
     const start = settings.registration_rewards;
     const patch = {
       cash: Number(start.cash), bank: Number(start.bank), credits: Number(start.credits || 0), level: 1, xp: 0, respect: 0,
-      health: 100, ammo: Number(start.ammo), bank_actions: 20, bank_actions_bonus: 0, bank_actions_day: new Date().toISOString().slice(0, 10),
+      health: 100, ammo: Number(start.ammo), bank_actions: Number(settings.vip.bank_actions || 25), bank_actions_bonus: 0, bank_actions_day: new Date().toISOString().slice(0, 10),
       miracle_stones: 0, strength: 1, weapon_power: 1, wanted: 0, jail_until: 0, vip_until: Date.now() + Number(start.vip_days) * 86400000,
       protection_until: 0, last_attack_at: 0, last_crime_at: 0, last_mission_at: 0, country: 'Slovensko', is_banned: false, ban_until: 0, ban_reason: '', muted_until: 0, mute_reason: ''
     };
