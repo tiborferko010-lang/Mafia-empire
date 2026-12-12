@@ -798,7 +798,8 @@ app.post('/api/player/action', auth, async (req, res) => {
       return res.status(400).json({ error: 'Neznáma akcia.' });
     }
     await writeAudit(actor.username, 'player_' + action, target.username, { amount });
-    res.json({ result: action === 'cash' ? 'Peniaze boli odoslané.' : action === 'respect' ? 'Rešpekt bol odoslaný.' : 'Rešpekt bol odobratý.' });
+    const updatedActor = await loadPlayer(actor.username);
+    res.json({ player: publicPlayer(updatedActor), result: action === 'cash' ? 'Peniaze boli odoslané.' : action === 'respect' ? 'Rešpekt bol odoslaný.' : 'Rešpekt bol odobratý.' });
   } catch (error) {
     console.error('Akcia hráča:', error.message);
     res.status(500).json({ error: 'Akciu sa nepodarilo vykonať.' });
