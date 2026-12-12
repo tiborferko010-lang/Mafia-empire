@@ -148,3 +148,5 @@ button:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.5)}
 @media(max-width:600px){.timer-grid{grid-template-columns:1fr}.timer-row{padding:13px}}
 
 .shooting-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.shooting-card{padding:26px;text-align:center}.shooting-target{font-size:58px;color:#d4a65e;margin:12px}.shooting-progress{height:9px;background:#30251a;border-radius:20px;overflow:hidden}.shooting-progress span{display:block;height:100%;width:0;background:#c99b56;transition:width .2s}.shooting-score{margin-top:20px;font-size:20px;color:#d7ad6c}@media(max-width:700px){.shooting-layout{grid-template-columns:1fr}}
+
+.group-robbery{margin-top:24px;padding:22px}.group-robbery-stats{margin:14px 0;color:#d9b16c;font-weight:700}.group-robbery .leaderboard{margin-bottom:14px}
