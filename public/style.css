@@ -263,3 +263,28 @@ button:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.5)}
 .mini-chat form input{margin:0;min-width:0;flex:1;padding:11px}
 .mini-chat .send{flex:0 0 42px}
 @media(max-width:600px){.mini-chat-slot{width:100%;margin:18px 0 30px}.mini-chat{padding:12px}.mini-chat .messages{height:170px}}
+
+/* Kriminalita – nové prehľadné bočné menu a herné sekcie */
+.game-sidebar .crime-nav{padding:9px 7px 10px;background:linear-gradient(180deg,#211210aa,#0e0d0d);border:1px solid #5b2925;border-radius:4px;gap:2px}
+.game-sidebar .crime-nav .sidebar-title{font-size:10px;color:#e3b46d;border-bottom-color:#68312a;letter-spacing:1.6px;justify-content:space-between}
+.game-sidebar .crime-nav .sidebar-title:before{display:none}
+.ammo-mark{font-size:9px;letter-spacing:2px;color:#d0a45f;text-shadow:0 0 8px #b33a2a}
+.game-sidebar .crime-nav button{padding:8px 9px;font-size:10px}
+.game-sidebar .crime-nav button:before{content:"▸";color:#b48d58;font-size:13px;flex-basis:12px;width:12px}
+.game-sidebar .crime-nav button[data-page="crimes"]:before{content:"♠"}
+.game-sidebar .crime-nav button[data-page="group-robbery"]:before{content:"♟"}
+.game-sidebar .crime-nav button[data-page="shooting"]:before{content:"◎"}
+.game-sidebar .crime-nav button[data-page="murder"]:before{content:"✖"}
+.game-sidebar .crime-nav button[data-page="car-thefts"]:before{content:"🚘"}
+.game-sidebar .crime-nav button[data-page="racing"]:before{content:"🏁"}
+.feature-coming{padding:26px;margin:12px 0;border-color:#52372b;background:radial-gradient(ellipse at 12% 0%,#6a292522,transparent 55%),linear-gradient(145deg,#191514,#0d0d0d)}
+.feature-hero{display:flex;align-items:center;gap:20px;padding:8px 0 20px;border-bottom:1px solid var(--line)}
+.feature-icon{display:grid;place-items:center;flex:0 0 76px;height:76px;border:1px solid #78512f;background:linear-gradient(145deg,#3b2119,#12100f);font-size:38px;box-shadow:0 0 26px #b77c321c}
+.feature-hero h3{font:28px Georgia;color:#e8c88e;margin:4px 0 10px}
+.feature-hero p:last-child{color:#b9ada1;line-height:1.65;margin:0;max-width:760px}
+.feature-rule{display:grid;gap:8px;padding:18px 0;color:#b9ada1;line-height:1.6}
+.feature-rule b{font-size:9px;letter-spacing:1.8px;color:#c9a45b}
+.feature-status{display:flex;align-items:center;gap:9px;padding:12px 14px;border:1px solid #46372b;background:#0d0d0d;color:#b6a58f;font-size:9px;letter-spacing:1.2px;font-weight:800}
+.status-pip{width:7px;height:7px;border-radius:50%;background:#d6a64f;box-shadow:0 0 9px #d6a64f}
+@media(max-width:900px){.game-sidebar .crime-nav{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.game-sidebar .crime-nav .sidebar-title{grid-column:1/-1}}
+@media(max-width:520px){.game-sidebar .crime-nav{grid-template-columns:1fr 1fr}.feature-coming{padding:17px}.feature-hero{align-items:flex-start;gap:12px}.feature-icon{flex-basis:54px;height:54px;font-size:28px}.feature-hero h3{font-size:21px}}
