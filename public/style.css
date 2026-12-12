@@ -76,3 +76,5 @@ button:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.5)}
 .owner-log-row{display:grid;gap:5px;padding:12px;background:#171212;border:1px solid #3b2525;border-radius:6px;font-size:12px;overflow-wrap:anywhere}
 .owner-log-row b{color:#ff7777}.owner-log-row span{color:#e8ddd7}.owner-log-row small{color:#a99a92}
 @media(max-width:600px){.staff-permissions{grid-template-columns:1fr}}
+
+.role-tag{display:inline-block;vertical-align:middle;margin-left:10px;padding:6px 9px;border-radius:4px;background:#401313;border:1px solid #d33232;color:#ff6666;font:800 9px Arial;letter-spacing:1.2px}.role-admin{background:#332414;border-color:#b98743;color:#e8bc78}.role-moderator{background:#172a38;border-color:#477a9c;color:#8dc7e8}.role-team{background:#242024;border-color:#65556c;color:#cbb6d5}
