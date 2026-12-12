@@ -11,6 +11,14 @@
 <section id="ownerPanel" class="owner-panel card" hidden>
   <div class="section-head"><div><p class="eyebrow">IBA PRE MAJITEĽA</p><h3>MAJITEĽSKÝ PANEL</h3></div><span class="tag">OWNER ACCESS</span></div>
   <p class="owner-help">Správa hráčov a ich herných hodnôt. Zmeny sa ukladajú priamo do hry.</p>
+  <div class="owner-subnav">
+    <button class="ghost" type="button" data-owner-tab="players">HRÁČI</button>
+    <button class="ghost" type="button" data-owner-tab="team">TÍM A PRÁVA</button>
+    <button class="ghost" type="button" data-owner-tab="audit">ZÁZNAMY</button>
+    <button class="ghost" type="button" data-owner-tab="chat">HISTÓRIA CHATU</button>
+  </div>
+  <div id="ownerPlayersTab" class="owner-tab">
+
   <div class="owner-toolbar"><button class="gold-btn" id="ownerRefresh" type="button">OBNOVIŤ ZOZNAM</button><select id="ownerPlayer"><option value="">Vyber hráča</option></select></div>
   <div class="owner-fields">
     <label>HOTOVOSŤ<input id="ownerCash" type="number" min="0"></label>
@@ -22,6 +30,21 @@
   </div>
   <button class="primary" id="ownerSave" type="button">ULOŽIŤ ZMENY HRÁČA ↗</button>
   <p id="ownerNotice" class="notice"></p>
+  </div>
+  <div id="ownerTeamTab" class="owner-tab" hidden>
+    <h4>ČLENOVIA TÍMU</h4>
+    <div class="owner-toolbar"><select id="staffPlayer"><option value="">Vyber hráča</option></select><select id="staffRole"><option value="player">Hráč</option><option value="team">Člen tímu</option><option value="moderator">Moderátor</option><option value="admin">Administrátor</option></select></div>
+    <div class="staff-permissions">
+      <label><input type="checkbox" id="permPlayers"> Správa hráčov</label>
+      <label><input type="checkbox" id="permChat"> Moderovanie chatu</label>
+      <label><input type="checkbox" id="permLogs"> Zobrazenie záznamov</label>
+      <label><input type="checkbox" id="permSettings"> Správa nastavení hry</label>
+    </div>
+    <button class="primary" id="staffSave" type="button">ULOŽIŤ ROLU A PRÁVA</button>
+    <div id="ownerTeamList" class="owner-log-list"></div>
+  </div>
+  <div id="ownerAuditTab" class="owner-tab" hidden><h4>ZÁZNAMY ADMINISTRÁCIE A MODERÁTOROV</h4><div id="ownerAuditList" class="owner-log-list"></div></div>
+  <div id="ownerChatTab" class="owner-tab" hidden><h4>HISTÓRIA MESTSKÉHO CHATU</h4><div id="ownerChatList" class="owner-log-list"></div></div>
 </section>
 
 <div class="stats"><div class="stat"><span>HOTOVOSŤ</span><strong id="cash">$0</strong><small>Pri sebe</small></div><div class="stat"><span>V BANKE</span><strong id="bank">$0</strong><small>Bezpečne uložené</small></div><div class="stat"><span>ÚROVEŇ</span><strong id="level">1</strong><small id="xp">0 XP</small></div><div class="stat"><span>REŠPEKT</span><strong id="respect">0</strong><small>Rastie s každou akciou</small></div></div>
