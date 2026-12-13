@@ -531,6 +531,28 @@ if($("groupRobberyJoin"))$("groupRobberyJoin").onclick=async()=>{
   }catch(e){setText("groupRobberyNotice",e.message);loadGroupRobbery();}
 };
 
+
+async function loadMurderPlayers(){
+  const box=$("murderPlayerList");if(!box||!player)return;
+  try{
+    const d=await api("/api/leaderboard");
+    const players=(d.players||[]).filter(p=>p.username.toLowerCase()!==player.username.toLowerCase());
+    box.innerHTML=players.map(p=>'<article class="murder-player card"><div><b class="role-text-'+esc(p.role||'player')+'">'+esc(p.username)+'</b><small>LVL '+esc(p.level||1)+' · '+esc(p.xp||0)+' XP</small></div><button class="danger-btn" data-murder-target="'+esc(p.username)+'" '+(p.role==='owner'?'disabled':'')+'>'+(p.role==='owner'?'CHRÁNENÝ ÚČET':'ZAÚTOČIŤ')+'</button></article>').join("")||'<p class="owner-help">Zatiaľ tu nie sú žiadni súperi.</p>';
+    filterMurderPlayers();
+  }catch(e){box.textContent=e.message;}
+}
+function filterMurderPlayers(){const q=String($("murderSearch")?.value||"").trim().toLocaleLowerCase("sk");document.querySelectorAll(".murder-player").forEach(card=>{card.hidden=!card.textContent.toLocaleLowerCase("sk").includes(q);});}
+if($("murderSearch"))$("murderSearch").addEventListener("input",filterMurderPlayers);
+if($("murderPlayerList"))$("murderPlayerList").addEventListener("click",async event=>{
+  const button=event.target.closest("[data-murder-target]");if(!button)return;
+  const username=button.dataset.murderTarget;button.disabled=true;
+  try{
+    const d=await api("/api/player/action",{username,action:"attack"});
+    if(d.player)render(d.player);
+    setText("murderResult",d.result);toast(d.result);await Promise.all([loadMurderPlayers(),loadTimers()]);
+  }catch(e){setText("murderResult",e.message);toast(e.message);button.disabled=false;}
+});
+
 async function loadMissions(){const box=$("missionGrid");if(!box||!player)return;try{const d=await api("/api/missions");box.innerHTML=(d.missions||[]).map(m=>'<article class="crime-card '+(m.unlocked?'':'locked')+'"><div class="crime-top"><span class="crime-symbol">📜</span><span class="crime-risk">ÚSPECH '+esc(m.successChance)+'%</span></div><span class="eyebrow">OD ÚROVNE '+esc(m.level)+'</span><h4>'+esc(m.name)+'</h4><p>'+esc(m.description)+'</p><div class="crime-reward"><span>ODMENA</span><b>'+money(m.rewardMin)+' – '+money(m.rewardMax)+'</b></div><div class="crime-reward"><span>PRI NEÚSPECHU</span><b>Väzenie '+esc(m.jail)+' s</b></div><button class="primary small" data-mission="'+esc(m.key)+'" '+(m.unlocked&&!m.in_jail&&d.remaining<=0?'':'disabled')+'>'+(m.in_jail?'VO VÄZENÍ':!m.unlocked?'ZAMKNUTÉ':d.remaining>0?'ČAKAJ '+formatCountdown(d.remaining):'ZAČAŤ MISIU →')+'</button></article>').join('')||'<p class="owner-help">Momentálne nie sú dostupné žiadne misie.</p>';}catch(e){box.textContent=e.message;}}
 if($("missionGrid"))$("missionGrid").addEventListener("click",async e=>{const key=e.target.closest("[data-mission]")?.dataset.mission;if(!key)return;e.target.disabled=true;try{const d=await api("/api/action/mission",{mission_key:key});render(d.player);setText("missionActionResult",(d.success?"✅ ÚSPECH — ":"❌ NEÚSPECH — ")+d.result);toast(d.result);loadMissions();loadTimers();}catch(err){setText("missionActionResult","❌ MISIA SA NEVYKONALA: "+err.message);toast(err.message);loadMissions();}});
 
@@ -886,6 +908,7 @@ function activatePage(page) {
   if (page === "crimes") loadCrimes();
   if (page === "pharaoh") loadPharaoh();
   if (page === "group-robbery") loadGroupRobbery();
+  if (page === "murder") loadMurderPlayers();
   if (page === "pharaoh") loadPharaoh();
   if (page === "missions") loadMissions();
   if (page === "cars") loadGarage();
