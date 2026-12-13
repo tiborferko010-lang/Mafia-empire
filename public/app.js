@@ -511,7 +511,6 @@ function renderGroupRobberyResult(result){
     +'</div>';
 }
 async function loadGroupRobbery(){
-  if(!player||!("groupRobberyRooms" in window.document.getElementById("groupRobberyRooms")?.parentElement?.querySelectorAll?.("#groupRobberyRooms")?.[0]||{})){}
   if(!player||!$("groupRobberyRooms"))return;
   try{
     const d=await api("/api/group-robbery");
