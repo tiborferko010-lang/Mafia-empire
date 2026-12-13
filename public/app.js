@@ -511,13 +511,22 @@ function renderGroupRobberyResult(result){
     +'</div>';
 }
 async function loadGroupRobbery(){
+  if(!player||!("groupRobberyRooms" in window.document.getElementById("groupRobberyRooms")?.parentElement?.querySelectorAll?.("#groupRobberyRooms")?.[0]||{})){}
   if(!player||!$("groupRobberyRooms"))return;
   try{
     const d=await api("/api/group-robbery");
-    setText("groupRobberyDaily",d.used+" / "+d.limit);
-    $("groupRobberyRooms").innerHTML=(d.rooms||[]).map(r=>'<div class="leader-row"><b>Skupina #'+esc(r.id)+'</b><span>'+esc(r.participants.length)+' / '+esc(d.minPlayers)+' hráči</span><span>'+esc(r.country)+'</span></div>').join("")||'<p class="owner-help">Zatiaľ sa nepripravuje žiadna skupinová lúpež v tvojej krajine.</p>';
+    const remaining=Math.max(0,Number(d.limit||5)-Number(d.used||0));
+    setText("groupRobberyDaily",Number(d.used||0)+" / "+Number(d.limit||5));
+    setText("groupRobberyRemaining",remaining);
+    setText("groupRobberyMinPlayers",Number(d.minPlayers||3)+"+");
+    $("groupRobberyRooms").innerHTML=(d.rooms||[]).map(r=>{
+      const count=Array.isArray(r.participants)?r.participants.length:0;
+      const pct=Math.min(100,Math.round(count/Math.max(1,Number(d.minPlayers||3))*100));
+      return '<article class="group-heist-room"><div class="group-heist-room-icon">♟</div><div class="group-heist-room-info"><b>POSÁDKA #'+esc(r.id)+'</b><span>'+count+' / '+esc(d.minPlayers)+' členovia • MEDZINÁRODNÁ SIEŤ</span><div class="group-heist-progress"><i style="width:'+pct+'%"></i></div></div><span class="group-heist-room-status">'+(count>=Number(d.minPlayers||3)?'PRIPRAVENÁ':'HĽADÁ ČLENOV')+'</span></article>';
+    }).join("")||'<div class="group-heist-empty"><span>♧</span><b>Zatiaľ sa nikto nezhromaždil</b><p>Buď prvý a založ novú posádku. Ďalší hráči z celého sveta sa môžu pridať.</p></div>';
     if(d.lastResult?.result)renderGroupRobberyResult(d.lastResult.result);else renderGroupRobberyResult(null);
-    $("groupRobberyJoin").disabled=d.used>=d.limit;
+    $("groupRobberyJoin").disabled=remaining<=0;
+    $("groupRobberyJoin").textContent=remaining>0?"♟ PRIDAŤ SA DO LÚPEŽE":"DNES UŽ NEMÁŠ VOĽNÝ POKUS";
   }catch(e){$("groupRobberyRooms").textContent=e.message;}
 }
 setInterval(()=>{if(document.querySelector('[data-page-panel="group-robbery"]')?.classList.contains("active"))loadGroupRobbery();},15000);
