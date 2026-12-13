@@ -155,6 +155,7 @@ const DEFAULT_GAME_SETTINGS = {
   human_trade: { enabled:true, cooldown_hours:24, demand_refresh_hours:6, fail_jail_seconds:600, cash_per_person:5000, credits_per_person:1, ships:[{key:'skiff',name:'Rýchly čln',rent:10000,capacity:2,risk:12},{key:'coaster',name:'Pobrežná loď',rent:22000,capacity:5,risk:23},{key:'freighter',name:'Nákladná loď',rent:40000,capacity:10,risk:38}] },
   truck_robbery: { enabled:true, base_chance:38, reward_min:12000, reward_max:35000, fail_jail_seconds:900 },
   red_light: { enabled:true, open_cost:50000, max_staff:12, hire_cost:5000, income_per_staff_hour:1200, upkeep_per_staff_hour:250, base_income_per_level_hour:2500, upgrade_cost_base:30000, pope_sale_base:40000, pope_sale_per_level:25000, pope_sale_per_staff:3500, pope_cooldown_hours:168 },
+  pope: { enabled:true, cooldown_hours:24, reward_per_hostess:12000, max_per_visit:5 },
   mafia_work: { enabled:true, cooldown_minutes:30, weekly_hours:24, reward_per_hour_base:1500, reward_per_rank_step:250 },
   daily_tasks: { enabled:true, reward_per_task:2500, completion_bonus:10000 },
   advent_calendar: { enabled:true, gifts:DEFAULT_ADVENT_GIFTS },
@@ -187,6 +188,7 @@ async function getGameSettings() {
     truck_robbery: { ...DEFAULT_GAME_SETTINGS.truck_robbery, ...(stored.truck_robbery || {}) },
     personal_goals: { ...DEFAULT_GAME_SETTINGS.personal_goals, ...(stored.personal_goals || {}), goals:Array.isArray(stored.personal_goals?.goals)?stored.personal_goals.goals:DEFAULT_GAME_SETTINGS.personal_goals.goals },
     red_light: { ...DEFAULT_GAME_SETTINGS.red_light, ...(stored.red_light || {}) },
+    pope: { ...DEFAULT_GAME_SETTINGS.pope, ...(stored.pope || {}) },
     mafia_work: { ...DEFAULT_GAME_SETTINGS.mafia_work, ...(stored.mafia_work || {}) },
     daily_tasks: { ...DEFAULT_GAME_SETTINGS.daily_tasks, ...(stored.daily_tasks || {}) },
     advent_calendar: { ...DEFAULT_GAME_SETTINGS.advent_calendar, ...(stored.advent_calendar || {}), gifts:Array.isArray(stored.advent_calendar?.gifts)?stored.advent_calendar.gifts:DEFAULT_ADVENT_GIFTS },
@@ -480,12 +482,12 @@ app.get('/api/timers', auth, async (req, res) => {
       supabase.from('game_audit_logs').select('created_at').eq('actor_username',req.username).eq('action','truck_robbery_run').order('created_at',{ascending:false}).limit(1).maybeSingle(),
       supabase.from('game_audit_logs').select('created_at').eq('actor_username',req.username).eq('action','drug_deal').order('created_at',{ascending:false}).limit(1).maybeSingle(),
       supabase.from('game_audit_logs').select('created_at').eq('actor_username',req.username).eq('action','mystery_package_open').order('created_at',{ascending:false}).limit(1).maybeSingle(),
-      Promise.resolve(row.red_light_state||{})
     ]);
     for(const result of [humanTradeLast,truckLast,drugsLast,mysteryLast])if(result.error)throw result.error;
     const lastAt=result=>result.data?.created_at?new Date(result.data.created_at).getTime():0;
     const mafiaCfg=settings.mafia_work||DEFAULT_GAME_SETTINGS.mafia_work,redCfg=settings.red_light||DEFAULT_GAME_SETTINGS.red_light,redState=redLightState(row);
     const redSaleReadyAt=redState.sold_at+Number(redCfg.pope_cooldown_hours||168)*3600000;
+    const popeCfg=settings.pope||DEFAULT_GAME_SETTINGS.pope,popeState=row.pope_state&&typeof row.pope_state==='object'?row.pope_state:{},popeReadyAt=Number(popeState.last_sent_at||0)+Number(popeCfg.cooldown_hours||24)*3600000;
     const timers = [
       { key:'jail', icon:'🔒', name:'Väzenie', readyAt:Number(row.jail_until || 0) },
       { key:'crime', icon:'🕵️', name:'Zločin', readyAt:Number(row.next_crime_at || 0) },
@@ -506,7 +508,8 @@ app.get('/api/timers', auth, async (req, res) => {
       { key:'mystery-package', icon:'🎁', name:'Záhadný balíček', readyAt:lastAt(mysteryLast)+Number(settings.mystery_package.cooldown_hours||6)*3600000 },
       { key:'mafia-work', icon:'💼', name:'Práca pre mafiu', readyAt:mafiaWorkSummary(row,mafiaCfg,now).readyAt },
       ...(redState.level>0?[{key:'red-light-income',icon:'🌹',name:'Príjem nočného podniku',readyAt:redState.last_income_at+3600000}]:[]),
-      { key:'red-light-sale', icon:'🌹', name:'Dohoda s pápežom', readyAt:redSaleReadyAt }
+      { key:'red-light-sale', icon:'🌹', name:'Dohoda s pápežom – predaj podniku', readyAt:redSaleReadyAt },
+      { key:'pope-delegation', icon:'👑', name:'Pápežova spoločenská delegácia', readyAt:popeReadyAt }
     ].filter(t => t.key !== 'jail' || t.readyAt > now).map(t => ({ ...t, remaining:Math.max(0, Math.ceil((t.readyAt-now)/1000)), ready:t.readyAt <= now }));
     res.json({ timers, serverNow:now, jailUntil:Number(row.jail_until || 0) });
   } catch (error) {
@@ -768,6 +771,22 @@ app.post('/api/red-light/pope-sale',auth,async(req,res)=>{
   await writeAudit(req.username,'red_light_pope_sale',req.username,{value,level:state.level,staff:state.staff});res.json({result:'Podnik si odovzdal v rámci fiktívnej dohody s pápežom za '+value.toLocaleString('sk-SK')+' €.',value,player:publicPlayer(data),...redLightPayload(data,cfg)});
  }catch(e){console.error('Dohoda s pápežom:',e.message);res.status(400).json({error:e.message||'Dohodu sa nepodarilo uzavrieť.'});}
 });
+
+function popeState(row){const raw=row.pope_state&&typeof row.pope_state==='object'?row.pope_state:{};return {last_sent_at:Math.max(0,Number(raw.last_sent_at||0)),total_assigned:Math.max(0,Number(raw.total_assigned||0)),total_reward:Math.max(0,Number(raw.total_reward||0))};}
+function popePayload(row,cfg,now=Date.now()){const state=popeState(row),readyAt=state.last_sent_at+Number(cfg.cooldown_hours||24)*3600000;return {enabled:cfg.enabled!==false,state,readyAt,remaining:Math.max(0,Math.ceil((readyAt-now)/1000)),cooldownHours:Number(cfg.cooldown_hours||24),rewardPerHostess:Number(cfg.reward_per_hostess||0),maxPerVisit:Number(cfg.max_per_visit||5),cash:Number(row.cash||0)};}
+app.get('/api/pope',auth,async(req,res)=>{try{const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});res.json(popePayload(row,settings.pope||DEFAULT_GAME_SETTINGS.pope));}catch(e){console.error('Pápež:',e.message);res.status(500).json({error:'Pápežovu udalosť sa nepodarilo načítať.'});}});
+app.post('/api/pope/delegate',auth,async(req,res)=>{try{
+ const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});
+ const cfg=settings.pope||DEFAULT_GAME_SETTINGS.pope,now=Date.now(),state=popeState(row),count=Number(req.body.count),readyAt=state.last_sent_at+Number(cfg.cooldown_hours||24)*3600000;
+ if(cfg.enabled===false)return res.status(403).json({error:'Pápežova udalosť je momentálne vypnutá.'});
+ if(Number(row.jail_until||0)>now)return res.status(400).json({error:'Počas väzenia nemôžeš vybaviť pápežovu delegáciu.'});
+ if(!Number.isInteger(count)||count<1||count>Number(cfg.max_per_visit||5))return res.status(400).json({error:'Vyber platný počet hostesiek.'});
+ if(readyAt>now)return res.status(429).json({error:'Ďalšiu delegáciu môžeš vybaviť o '+Math.ceil((readyAt-now)/60000)+' minút.'});
+ const reward=count*Number(cfg.reward_per_hostess||0),raw=row.pope_state&&typeof row.pope_state==='object'?row.pope_state:{},next={last_sent_at:now,total_assigned:state.total_assigned+count,total_reward:state.total_reward+reward};
+ const {data,error}=await supabase.from('players').update({cash:Number(row.cash||0)+reward,pope_state:next,last_active:new Date().toISOString()}).eq('username',req.username).eq('pope_state',JSON.stringify(raw)).select('*').single();if(error)throw error;
+ await writeAudit(req.username,'pope_delegation_sent',req.username,{count,reward});
+ res.json({result:'Pápežova spoločenská delegácia bola vybavená. Odmena: '+reward.toLocaleString('sk-SK')+' €.',count,reward,player:publicPlayer(data),...popePayload(data,cfg,now)});
+}catch(e){console.error('Pápežova delegácia:',e.message);res.status(400).json({error:e.message||'Delegáciu sa nepodarilo vybaviť.'});}});
 
 const TRUCK_ROBBERY_LOADOUTS = {
   gear: [
@@ -2114,6 +2133,7 @@ app.patch('/api/owner/settings', auth, ownerOnly, async (req, res) => {
       for(const [key,[min,max]] of Object.entries(bounds))if(input.red_light[key]!==undefined)next.red_light[key]=numberField(input.red_light,key,min,max);
       if(input.red_light.enabled!==undefined)next.red_light.enabled=input.red_light.enabled===true;
     }
+    if(input.pope){next.pope={...current.pope};for(const [key,min,max] of [['cooldown_hours',1,720],['reward_per_hostess',0,100000000],['max_per_visit',1,20]])if(input.pope[key]!==undefined)next.pope[key]=numberField(input.pope,key,min,max);if(input.pope.enabled!==undefined)next.pope.enabled=input.pope.enabled===true;}
     if(input.daily_tasks){
       next.daily_tasks={...current.daily_tasks};
       next.daily_tasks.reward_per_task=numberField(input.daily_tasks,'reward_per_task',0,100000000);
