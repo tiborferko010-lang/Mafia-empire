@@ -1001,7 +1001,7 @@ app.get('/api/crimes', auth, async (req, res) => {
     const catalog = settings.crime_catalog || DEFAULT_GAME_SETTINGS.crime_catalog;
     const levelBonus = Math.max(0, Math.floor((Number(row.level || 1) - 1) / 3));
     const difficultyBonus = settings.difficulty === 'easy' ? 15 : settings.difficulty === 'hard' ? -15 : 0;
-    res.json({ playerRobberyReadyAt: 0, remaining:Math.max(0,Math.ceil((Number(row.next_crime_at||0)-Date.now())/1000)), crimes: catalog.filter(c => c.enabled !== false).map(c => {
+    res.json({ playerRobberyReadyAt: 0, crimes: catalog.filter(c => c.enabled !== false).map(c => {
       const base = Math.max(0, Math.min(95, Number(c.baseChance ?? 0)));
       const chance = Math.max(Number(settings.balance.minimum_success_chance||15), Math.min(Number(settings.balance.maximum_success_chance||90), base + levelBonus + Math.min(10, Number(row.weapon_power || 1) - 1) + difficultyBonus));
       return {
