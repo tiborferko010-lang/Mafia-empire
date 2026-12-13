@@ -581,7 +581,7 @@ app.post('/api/daily-tasks/claim',auth,async(req,res)=>{try{
  if(task.claimed)return res.status(409).json({error:'Odmenu za túto úlohu si už dnes prevzal.'});if(!task.completed)return res.status(400).json({error:'Táto úloha ešte nie je dokončená.'});
  const raw=row.daily_tasks_state&&typeof row.daily_tasks_state==='object'?row.daily_tasks_state:{},state=raw.date===payload.date?raw:{date:payload.date,claimed:[],bonusClaimed:false},claimed=[...(state.claimed||[]),key];
  const bonusReady=DAILY_TASK_DEFS.every(t=>claimed.includes(t.key))&&!state.bonusClaimed,reward=Number(cfg.reward_per_task||0),bonus=bonusReady?Number(cfg.completion_bonus||0):0,next={date:payload.date,claimed,bonusClaimed:state.bonusClaimed===true||bonusReady};
- const {data,error}=await supabase.from('players').update({bank:Number(row.bank||0)+reward+bonus,daily_tasks_state:next}).eq('username',req.username).select('*').single();if(error)throw error;
+ const {data,error}=await supabase.from('players').update({bank:Number(row.bank||0)+reward+bonus,daily_tasks_state:next}).eq('username',req.username).eq('daily_tasks_state',raw).select('*').single();if(error)throw error;
  await writeAudit(req.username,'daily_task_claimed',req.username,{task:key,reward,bonus,date:payload.date});
  res.json({result:'Odmena pripísaná do banky: '+(reward+bonus).toLocaleString('sk-SK')+' €.',reward,bonus,player:publicPlayer(data),...(await dailyTasksPayload(data,cfg,now))});
  }catch(e){console.error('Prevzatie dennej úlohy:',e.message);res.status(400).json({error:e.message||'Odmenu sa nepodarilo prevziať.'});}});
