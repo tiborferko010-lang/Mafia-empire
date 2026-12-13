@@ -468,7 +468,7 @@ app.get('/api/me', auth, async (req, res) => {
   try{
     let row=await currentPlayer(req,res);if(!row)return;
     const settings=await getGameSettings();
-    const awarded=await awardPersonalGoals(row,settings.personal_goals,req.username);
+    const awarded=settings.criminality_features?.personal_goals===false?{row,rewards:{cash:0,credits:0},unlocked:[]}:await awardPersonalGoals(row,settings.personal_goals,req.username);
     row=awarded.row||row;
     res.json({player:publicPlayer(row),personalGoalRewards:awarded.rewards,personalGoalsUnlocked:awarded.unlocked});
   }catch(error){console.error('Načítanie hráča:',error.message);res.status(500).json({error:'Údaje hráča sa nepodarilo načítať.'});}
@@ -1739,7 +1739,7 @@ app.get('/api/player/:username', auth, async (req, res) => {
     const xp = Number(row.xp || 0);
     const rankIndex = RANKS.reduce((n, item, i) => xp >= item.xp ? i : n, 0);
     const settings=await getGameSettings();
-    const publicGoals=row.show_personal_goals===false||settings.personal_goals?.enabled===false?[]:(settings.personal_goals?.goals||[]).filter(g=>g.enabled!==false).map(g=>personalGoalView(g,row,row.personal_goal_badges||{})).filter(g=>g.tiers.some(t=>t.completed));
+    const publicGoals=row.show_personal_goals===false||settings.personal_goals?.enabled===false||settings.criminality_features?.personal_goals===false?[]:(settings.personal_goals?.goals||[]).filter(g=>g.enabled!==false).map(g=>personalGoalView(g,row,row.personal_goal_badges||{})).filter(g=>g.tiers.some(t=>t.completed));
     res.json({ profile: {
       username: row.username, role: row.role || 'player', staff_title: row.staff_title || '', staff_color: row.staff_color || '#b88a43', rank: rankForXp(xp), rankIndex,
       level: Math.max(1, Number(row.level || 1), Math.floor(xp / 1000) + 1), xp,
