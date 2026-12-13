@@ -1229,25 +1229,45 @@ if($("worldTravel")) $("worldTravel").onclick=async()=>{
 };
 async function loadExchange() {
   if(!player) return;
+  const grid=$("exchangeGrid");
+  if(!grid) return;
   try {
     const data=await api("/api/exchange");
-    $("exchangeGrid").innerHTML=(data.items||[]).map(item=>'<article class="shop-card"><div class="shop-icon">◆</div><h4>'+esc(item.name)+'</h4><p>'+esc(item.description)+'</p><strong class="shop-price">'+esc(item.price)+' kreditov</strong><button class="gold-btn" data-credit-buy="'+esc(item.key)+'">KÚPIŤ ZA KREDITY</button></article>').join("");
-  } catch(e) { $("exchangeGrid").textContent=e.message; }
-}
-if($("exchangeGrid")) $("exchangeGrid").addEventListener("click",async event=>{
-  const item=event.target.closest("[data-credit-buy]")?.dataset.creditBuy;
-  if(!item) return;
-  try{
-    const body = { item };
-    if (item === "rename") {
-      const newUsername = prompt("Zadaj nové herné meno (3–20 znakov):");
-      if (!newUsername) return;
-      body.newUsername = newUsername.trim();
-    }
-    const data=await api("/api/exchange/buy",body);
-    render(data.player);toast(data.result);loadExchange();loadBoard();
+    grid.innerHTML=(data.items||[]).map(item=>'<article class="shop-card"><div class="shop-icon">◆</div><h4>'+esc(item.name)+'</h4><p>'+esc(item.description)+'</p><strong class="shop-price">'+esc(item.price)+' kreditov</strong><button type="button" class="gold-btn" data-credit-buy="'+esc(item.key)+'">KÚPIŤ ZA KREDITY</button></article>').join("");
+    grid.querySelectorAll("[data-credit-buy]").forEach(button=>{
+      button.addEventListener("click",async()=>{
+        if(button.disabled) return;
+        const item=button.dataset.creditBuy;
+        const body={item};
+        if(item==="rename"){
+          const newUsername=prompt("Zadaj nové herné meno (3–20 znakov):");
+          if(!newUsername) return;
+          body.newUsername=newUsername.trim();
+        }
+        button.disabled=true;
+        const oldLabel=button.textContent;
+        button.textContent="SPRACÚVAM…";
+        setText("exchangeNotice","Spracúvam nákup…");
+        try{
+          const result=await api("/api/exchange/buy",body);
+          render(result.player);
+          setText("exchangeNotice",result.result||"Nákup bol úspešný.");
+          toast(result.result||"Nákup bol úspešný.");
+          await loadExchange();
+          loadBoard();
+        }catch(error){
+          setText("exchangeNotice","Nákup sa nepodaril: "+error.message);
+          toast(error.message);
+          button.disabled=false;
+          button.textContent=oldLabel;
+        }
+      });
+    });
+    setText("exchangeNotice","");
+  } catch(error) {
+    grid.textContent="Zmenáreň sa nepodarilo načítať: "+error.message;
+    setText("exchangeNotice",error.message);
   }
-  catch(e){toast(e.message);}
-});
+}
 
 api("/api/overview").then(data => { setText("online", data.onlinePlayers ?? "LIVE"); setText("onlineCount", data.onlinePlayers ?? "LIVE"); }).catch(()=>{});
