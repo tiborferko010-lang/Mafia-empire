@@ -151,6 +151,7 @@ const DEFAULT_GAME_SETTINGS = {
   pharaoh: { enabled:true, stone_cost:100, success_chance:65, credits_min:50, credits_max:150, cash_min:5000, cash_max:25000, cooldown_days:7 },
   mystery_package: { enabled:true, cooldown_hours:6, cash_min:10000, cash_max:3000000, credits_min:1, credits_max:20, ammo_min:20, ammo_max:60 },
   drugs: { enabled:true, cooldown_seconds:600, buy_cost:2500, reward_min:4000, reward_max:12000, success_chance:60, fail_jail_seconds:300, wanted:5, xp_min:8, xp_max:18 },
+  human_trade: { enabled:true, cooldown_hours:24, demand_refresh_hours:6, fail_jail_seconds:600, cash_per_person:5000, credits_per_person:1, ships:[{key:'skiff',name:'Rýchly čln',rent:10000,capacity:2,risk:12},{key:'coaster',name:'Pobrežná loď',rent:22000,capacity:5,risk:23},{key:'freighter',name:'Nákladná loď',rent:40000,capacity:10,risk:38}] },
   balance: { minimum_success_chance:15, maximum_success_chance:90, pity_after_failures:3 }
 };
 async function getGameSettings() {
@@ -175,6 +176,7 @@ async function getGameSettings() {
     pharaoh: { ...DEFAULT_GAME_SETTINGS.pharaoh, ...(stored.pharaoh || {}) },
     mystery_package: { ...DEFAULT_GAME_SETTINGS.mystery_package, ...(stored.mystery_package || {}) },
     drugs: { ...DEFAULT_GAME_SETTINGS.drugs, ...(stored.drugs || {}) },
+    human_trade: { ...DEFAULT_GAME_SETTINGS.human_trade, ...(stored.human_trade || {}), ships: Array.isArray(stored.human_trade?.ships) ? stored.human_trade.ships : DEFAULT_GAME_SETTINGS.human_trade.ships },
     balance: { ...DEFAULT_GAME_SETTINGS.balance, ...(stored.balance || {}) },
     countries: Array.isArray(stored.countries) ? stored.countries : DEFAULT_COUNTRIES,
     player_robbery: { ...DEFAULT_GAME_SETTINGS.player_robbery, ...(stored.player_robbery || {}) },
@@ -515,6 +517,63 @@ app.post('/api/pharaoh/attack', auth, async(req,res)=>{
 });
 
 
+
+function humanTradeDemand(settings, now = Date.now()) {
+  const refreshMs = Math.max(1, Number(settings.demand_refresh_hours || 6)) * 3600000;
+  const slot = Math.floor(now / refreshMs);
+  const ports = ['Šanghaj', 'Ning-po', 'Šen-čen', 'Čching-tao'];
+  let seed = (slot * 1103515245 + 12345) >>> 0;
+  seed = (seed ^ (seed >>> 16)) >>> 0;
+  return { port: ports[seed % ports.length], count: 4 + (seed % 7), refreshAt: (slot + 1) * refreshMs };
+}
+app.get('/api/human-trade', auth, async (req, res) => {
+  try {
+    const [row, settings] = await Promise.all([loadPlayer(req.username), getGameSettings()]);
+    if (!row) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
+    const cfg = settings.human_trade, now = Date.now();
+    const last = await supabase.from('game_audit_logs').select('created_at').eq('actor_username', req.username).eq('action', 'human_trade_run').order('created_at', { ascending: false }).limit(1).maybeSingle();
+    if (last.error) throw last.error;
+    const lastAt = last.data?.created_at ? new Date(last.data.created_at).getTime() : 0;
+    res.json({ enabled: cfg.enabled !== false, country: row.country || 'Slovensko', readyAt: lastAt + Number(cfg.cooldown_hours || 24) * 3600000, now, demand: humanTradeDemand(cfg, now), ships: cfg.ships, cash: Number(row.cash || 0), credits: Number(row.credits || 0), cashPerPerson: Number(cfg.cash_per_person || 5000), creditsPerPerson: Number(cfg.credits_per_person || 1) });
+  } catch (error) { console.error('Námorná udalosť:', error.message); res.status(500).json({ error: 'Námornú udalosť sa nepodarilo načítať.' }); }
+});
+app.post('/api/human-trade/run', auth, async (req, res) => {
+  try {
+    const [row, settings] = await Promise.all([loadPlayer(req.username), getGameSettings()]);
+    if (!row) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
+    const cfg = settings.human_trade, now = Date.now();
+    if (cfg.enabled === false) return res.status(403).json({ error: 'Táto udalosť je momentálne vypnutá.' });
+    if (row.country !== 'Čína') return res.status(403).json({ error: 'Táto udalosť je dostupná iba v Číne.' });
+    if (Number(row.jail_until || 0) > now) return res.status(400).json({ error: 'Počas pobytu vo väzení nemôžeš vyplávať.' });
+    const last = await supabase.from('game_audit_logs').select('created_at').eq('actor_username', req.username).eq('action', 'human_trade_run').order('created_at', { ascending: false }).limit(1).maybeSingle();
+    if (last.error) throw last.error;
+    const lastAt = last.data?.created_at ? new Date(last.data.created_at).getTime() : 0;
+    const readyAt = lastAt + Number(cfg.cooldown_hours || 24) * 3600000;
+    if (readyAt > now) return res.status(429).json({ error: 'Ďalšia plavba bude možná o ' + Math.ceil((readyAt-now)/1000) + ' sekúnd.' });
+    const ship = (Array.isArray(cfg.ships) ? cfg.ships : []).find(item => item.key === String(req.body.ship || ''));
+    if (!ship) return res.status(400).json({ error: 'Vyber platnú loď.' });
+    const rewardType = req.body.reward_type === 'credits' ? 'credits' : req.body.reward_type === 'cash' ? 'cash' : null;
+    if (!rewardType) return res.status(400).json({ error: 'Vyber typ odmeny.' });
+    const rent = Number(ship.rent || 0);
+    if (!Number.isSafeInteger(rent) || rent < 0 || Number(row.cash || 0) < rent) return res.status(400).json({ error: 'Nemáš dostatok hotovosti na prenájom tejto lode.' });
+    const demand = humanTradeDemand(cfg, now);
+    const bonus = Math.min(15, Math.floor(Math.max(0, Number(row.level || 1)-1)/3));
+    const successChance = Math.max(5, Math.min(95, 100 - Number(ship.risk || 0) + bonus));
+    const success = Math.random() * 100 < successChance;
+    const passengers = success ? Math.min(Number(ship.capacity || 1), demand.count) : 0;
+    const cashReward = success && rewardType === 'cash' ? passengers * Number(cfg.cash_per_person || 5000) : 0;
+    const creditReward = success && rewardType === 'credits' ? passengers * Number(cfg.credits_per_person || 1) : 0;
+    const jailSeconds = success ? 0 : Number(cfg.fail_jail_seconds || 0);
+    const patch = { cash: Number(row.cash || 0) - rent + cashReward, credits: Number(row.credits || 0) + creditReward, wanted: Math.min(100, Number(row.wanted || 0) + (success ? 2 : 12)), jail_until: success ? Number(row.jail_until || 0) : now + jailSeconds*1000, last_active: new Date().toISOString() };
+    const { data: updated, error } = await supabase.from('players').update(patch).eq('username', req.username).select('*').single();
+    if (error) throw error;
+    await writeAudit(req.username, 'human_trade_run', req.username, { ship: ship.key, rent, success, successChance, demand: demand.count, port: demand.port, passengers, rewardType, cashReward, creditReward, jailSeconds });
+    const result = success
+      ? 'Plavba sa podarila! Úspešne si prepravil ' + passengers + ' osôb. Odmena: ' + (rewardType === 'cash' ? cashReward.toLocaleString('sk-SK') + ' €.' : creditReward + ' kreditov.')
+      : 'Plavba zlyhala. Prenájom lode prepadol a končíš vo väzení na ' + jailSeconds + ' sekúnd.';
+    res.json({ player: publicPlayer(updated), success, passengers, cashReward, creditReward, result });
+  } catch (error) { console.error('Námorná udalosť:', error.message); res.status(400).json({ error: error.message || 'Plavbu sa nepodarilo dokončiť.' }); }
+});
 app.get('/api/drugs', auth, async (req, res) => {
   try {
     const [row, settings] = await Promise.all([loadPlayer(req.username), getGameSettings()]);
@@ -1729,6 +1788,20 @@ app.patch('/api/owner/settings', auth, ownerOnly, async (req, res) => {
       if(!next.countries.some(c=>c.name==='Slovensko'&&c.enabled))throw new Error('Slovensko musí zostať zapnuté.');
     }
     if(input.mystery_package){next.mystery_package={...current.mystery_package};for(const key of ['cooldown_hours','cash_min','cash_max','credits_min','credits_max','ammo_min','ammo_max'])if(input.mystery_package[key]!==undefined)next.mystery_package[key]=numberField(input.mystery_package,key,key==='cooldown_hours'?1:0,key==='cooldown_hours'?168:key.startsWith('cash')?3000000:key.startsWith('credits')?20:200);if(input.mystery_package.enabled!==undefined)next.mystery_package.enabled=input.mystery_package.enabled===true;if(next.mystery_package.cash_max<next.mystery_package.cash_min||next.mystery_package.credits_max<next.mystery_package.credits_min||next.mystery_package.ammo_max<next.mystery_package.ammo_min)throw new Error('Skontroluj rozsahy odmien záhadného balíčka.');}
+
+    if(input.human_trade){
+      next.human_trade={...current.human_trade};
+      for(const key of ['cooldown_hours','demand_refresh_hours','fail_jail_seconds','cash_per_person','credits_per_person'])if(input.human_trade[key]!==undefined)next.human_trade[key]=numberField(input.human_trade,key,key==='cooldown_hours'||key==='demand_refresh_hours'?1:0,key==='cooldown_hours'?168:key==='demand_refresh_hours'?24:key==='fail_jail_seconds'?86400:10000000);
+      if(input.human_trade.enabled!==undefined)next.human_trade.enabled=input.human_trade.enabled===true;
+      if(Array.isArray(input.human_trade.ships)){
+        const defaults=new Map(DEFAULT_GAME_SETTINGS.human_trade.ships.map(ship=>[ship.key,ship]));
+        if(input.human_trade.ships.length!==3)throw new Error('Nastav presne tri triedy lodí.');
+        next.human_trade.ships=input.human_trade.ships.map(ship=>{
+          const base=defaults.get(String(ship.key||''));if(!base)throw new Error('Neznáma trieda lode.');
+          return {key:base.key,name:base.name,rent:numberField(ship,'rent',0,100000000),capacity:numberField(ship,'capacity',1,30),risk:numberField(ship,'risk',1,95)};
+        });
+      }
+    }
     if(input.drugs){
       next.drugs={...current.drugs};
       for(const key of ['cooldown_seconds','buy_cost','reward_min','reward_max','success_chance','fail_jail_seconds','wanted','xp_min','xp_max'])if(input.drugs[key]!==undefined)next.drugs[key]=numberField(input.drugs,key,key==='cooldown_seconds'?1:0,key==='success_chance'?95:key==='wanted'?100:key==='cooldown_seconds'||key==='fail_jail_seconds'?86400:100000000);
