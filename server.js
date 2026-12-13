@@ -496,7 +496,7 @@ app.get('/api/timers', auth, async (req, res) => {
       { key:'human-trade', icon:'🚢', name:'Námorná udalosť', readyAt:lastAt(humanTradeLast)+Number(settings.human_trade.cooldown_hours||24)*3600000 },
       { key:'drugs', icon:'📦', name:'Drogová aktivita', readyAt:lastAt(drugsLast)+Number(settings.drugs.cooldown_seconds||600)*1000 },
       { key:'mystery-package', icon:'🎁', name:'Záhadný balíček', readyAt:lastAt(mysteryLast)+Number(settings.mystery_package.cooldown_hours||6)*3600000 },
-      { key:'mafia-work', icon:'💼', name:'Práca pre mafiu', readyAt:Math.max(lastAt(mafiaWorkLast)+Number(mafiaCfg.cooldown_minutes||30)*60000,(mafiaWorkSummary(row,mafiaCfg,now).activeShift?.endsAt||0)+Number(mafiaCfg.cooldown_minutes||30)*60000) },
+      { key:'mafia-work', icon:'💼', name:'Práca pre mafiu', readyAt:mafiaWorkSummary(row,mafiaCfg,now).readyAt },
       { key:'red-light-sale', icon:'🌹', name:'Dohoda s pápežom', readyAt:redSaleReadyAt }
     ].filter(t => t.key !== 'jail' || t.readyAt > now).map(t => ({ ...t, remaining:Math.max(0, Math.ceil((t.readyAt-now)/1000)), ready:t.readyAt <= now }));
     res.json({ timers, serverNow:now, jailUntil:Number(row.jail_until || 0) });
