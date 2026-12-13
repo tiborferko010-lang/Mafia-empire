@@ -154,6 +154,7 @@ const DEFAULT_GAME_SETTINGS = {
   human_trade: { enabled:true, cooldown_hours:24, demand_refresh_hours:6, fail_jail_seconds:600, cash_per_person:5000, credits_per_person:1, ships:[{key:'skiff',name:'Rýchly čln',rent:10000,capacity:2,risk:12},{key:'coaster',name:'Pobrežná loď',rent:22000,capacity:5,risk:23},{key:'freighter',name:'Nákladná loď',rent:40000,capacity:10,risk:38}] },
   truck_robbery: { enabled:true, base_chance:38, reward_min:12000, reward_max:35000, fail_jail_seconds:900 },
   red_light: { enabled:true, open_cost:50000, max_staff:12, hire_cost:5000, income_per_staff_hour:1200, upkeep_per_staff_hour:250, base_income_per_level_hour:2500, upgrade_cost_base:30000, pope_sale_base:40000, pope_sale_per_level:25000, pope_sale_per_staff:3500, pope_cooldown_hours:168 },
+  mafia_work: { enabled:true, cooldown_minutes:30, weekly_hours:24, reward_per_hour_base:1500, reward_per_rank_step:250 },
   personal_goals: { enabled:true, goals:[{"key":"level","name":"Rastúca legenda","description":"Dosiahni vyššiu hráčsku úroveň.","metric":"level","tiers":{"bronze":{"threshold":5,"cash":5000,"credits":0},"silver":{"threshold":15,"cash":20000,"credits":1},"gold":{"threshold":30,"cash":75000,"credits":3}}},{"key":"xp","name":"Skúsený veterán","description":"Nazbieraj skúsenosti a vybuduj si meno.","metric":"xp","tiers":{"bronze":{"threshold":1000,"cash":0,"credits":1},"silver":{"threshold":10000,"cash":0,"credits":3},"gold":{"threshold":50000,"cash":0,"credits":10}}},{"key":"respect","name":"Rešpekt ulíc","description":"Získaj rešpekt ostatných mafiánov.","metric":"respect","tiers":{"bronze":{"threshold":100,"cash":2500,"credits":0},"silver":{"threshold":500,"cash":10000,"credits":0},"gold":{"threshold":2000,"cash":30000,"credits":1}}},{"key":"race_wins","name":"Kráľ asfaltu","description":"Vyhraj mestské automobilové preteky.","metric":"race_wins","tiers":{"bronze":{"threshold":1,"cash":3000,"credits":0},"silver":{"threshold":10,"cash":12000,"credits":1},"gold":{"threshold":30,"cash":40000,"credits":3}}},{"key":"shooting_skill","name":"Ostré oko","description":"Zlepši svoju streleckú zručnosť.","metric":"shooting_skill","tiers":{"bronze":{"threshold":5,"cash":3000,"credits":0},"silver":{"threshold":20,"cash":12000,"credits":0},"gold":{"threshold":50,"cash":40000,"credits":2}}}] },
   balance: { minimum_success_chance:15, maximum_success_chance:90, pity_after_failures:3 }
 };
@@ -183,6 +184,7 @@ async function getGameSettings() {
     truck_robbery: { ...DEFAULT_GAME_SETTINGS.truck_robbery, ...(stored.truck_robbery || {}) },
     personal_goals: { ...DEFAULT_GAME_SETTINGS.personal_goals, ...(stored.personal_goals || {}), goals:Array.isArray(stored.personal_goals?.goals)?stored.personal_goals.goals:DEFAULT_GAME_SETTINGS.personal_goals.goals },
     red_light: { ...DEFAULT_GAME_SETTINGS.red_light, ...(stored.red_light || {}) },
+    mafia_work: { ...DEFAULT_GAME_SETTINGS.mafia_work, ...(stored.mafia_work || {}) },
     balance: { ...DEFAULT_GAME_SETTINGS.balance, ...(stored.balance || {}) },
     countries: Array.isArray(stored.countries) ? stored.countries : DEFAULT_COUNTRIES,
     player_robbery: { ...DEFAULT_GAME_SETTINGS.player_robbery, ...(stored.player_robbery || {}) },
@@ -468,6 +470,18 @@ app.get('/api/timers', auth, async (req, res) => {
     const pharaohReadyAt = pharaohLast.data ? new Date(pharaohLast.data.created_at).getTime() + Number(settings.pharaoh.cooldown_days||7)*86400000 : 0;
     const systemCarReadyAt = Number(row.next_car_theft_at || 0) > now ? Number(row.next_car_theft_at) : 0;
     const playerCarReadyAt = Number(row.next_player_car_theft_at || 0) > now ? Number(row.next_player_car_theft_at) : 0;
+    const [humanTradeLast,truckLast,drugsLast,mysteryLast,mafiaWorkLast,redLightStateRow]=await Promise.all([
+      supabase.from('game_audit_logs').select('created_at').eq('actor_username',req.username).eq('action','human_trade_run').order('created_at',{ascending:false}).limit(1).maybeSingle(),
+      supabase.from('game_audit_logs').select('created_at').eq('actor_username',req.username).eq('action','truck_robbery_run').order('created_at',{ascending:false}).limit(1).maybeSingle(),
+      supabase.from('game_audit_logs').select('created_at').eq('actor_username',req.username).eq('action','drugs_run').order('created_at',{ascending:false}).limit(1).maybeSingle(),
+      supabase.from('game_audit_logs').select('created_at').eq('actor_username',req.username).eq('action','mystery_package_open').order('created_at',{ascending:false}).limit(1).maybeSingle(),
+      supabase.from('game_audit_logs').select('created_at').eq('actor_username',req.username).eq('action','mafia_work_started').order('created_at',{ascending:false}).limit(1).maybeSingle(),
+      Promise.resolve(row.red_light_state||{})
+    ]);
+    for(const result of [humanTradeLast,truckLast,drugsLast,mysteryLast,mafiaWorkLast])if(result.error)throw result.error;
+    const lastAt=result=>result.data?.created_at?new Date(result.data.created_at).getTime():0;
+    const mafiaCfg=settings.mafia_work||DEFAULT_GAME_SETTINGS.mafia_work,redCfg=settings.red_light||DEFAULT_GAME_SETTINGS.red_light,redState=redLightState(row);
+    const redSaleReadyAt=redState.sold_at+Number(redCfg.pope_cooldown_hours||168)*3600000;
     const timers = [
       { key:'jail', icon:'🔒', name:'Väzenie', readyAt:Number(row.jail_until || 0) },
       { key:'crime', icon:'🕵️', name:'Zločin', readyAt:Number(row.next_crime_at || 0) },
@@ -477,7 +491,13 @@ app.get('/api/timers', auth, async (req, res) => {
       { key:'race', icon:'🏁', name:'Preteky', readyAt:Number(row.next_race_at || 0) },
       { key:'boxing', icon:'🥊', name:'Boxerský klub', readyAt:Number(row.next_boxing_at || 0) },
       { key:'mission', icon:'📋', name:'Misie', readyAt:Number(row.next_mission_at || 0) },
-      { key:'pharaoh', icon:'𓂀', name:'Faraón', readyAt:pharaohReadyAt }
+      { key:'pharaoh', icon:'𓂀', name:'Faraón', readyAt:pharaohReadyAt },
+      { key:'truck-robbery', icon:'🚛', name:'Lúpež kamiónu', readyAt:lastAt(truckLast)+Number(settings.timers.truck_robbery_seconds||900)*1000 },
+      { key:'human-trade', icon:'🚢', name:'Námorná udalosť', readyAt:lastAt(humanTradeLast)+Number(settings.human_trade.cooldown_hours||24)*3600000 },
+      { key:'drugs', icon:'📦', name:'Drogová aktivita', readyAt:lastAt(drugsLast)+Number(settings.drugs.cooldown_seconds||600)*1000 },
+      { key:'mystery-package', icon:'🎁', name:'Záhadný balíček', readyAt:lastAt(mysteryLast)+Number(settings.mystery_package.cooldown_hours||6)*3600000 },
+      { key:'mafia-work', icon:'💼', name:'Práca pre mafiu', readyAt:lastAt(mafiaWorkLast)+Number(mafiaCfg.cooldown_minutes||30)*60000 },
+      { key:'red-light-sale', icon:'🌹', name:'Dohoda s pápežom', readyAt:redSaleReadyAt }
     ].filter(t => t.key !== 'jail' || t.readyAt > now).map(t => ({ ...t, remaining:Math.max(0, Math.ceil((t.readyAt-now)/1000)), ready:t.readyAt <= now }));
     res.json({ timers, serverNow:now, jailUntil:Number(row.jail_until || 0) });
   } catch (error) {
@@ -577,6 +597,45 @@ app.patch('/api/personal-goals/visibility',auth,async(req,res)=>{
  }catch(e){console.error('Viditeľnosť cieľov:',e.message);res.status(500).json({error:'Viditeľnosť cieľov sa nepodarilo uložiť.'});}
 });
 
+
+
+function mafiaWorkState(row){const raw=row.mafia_work_state&&typeof row.mafia_work_state==='object'?row.mafia_work_state:{};return {shifts:Array.isArray(raw.shifts)?raw.shifts.filter(x=>x&&Number.isFinite(Number(x.startedAt))&&Number.isFinite(Number(x.durationHours))).slice(-50):[]};}
+function mafiaWorkSummary(row,cfg,now=Date.now()){
+ const state=mafiaWorkState(row),weekAgo=now-7*86400000,shifts=state.shifts.filter(x=>Number(x.startedAt)>=weekAgo),used=shifts.reduce((n,x)=>n+Number(x.durationHours),0),active=state.shifts.find(x=>!x.claimed&&Number(x.endsAt)>now),last=state.shifts.reduce((n,x)=>Math.max(n,Number(x.startedAt)||0),0),rankIndex=RANKS.reduce((n,x,i)=>Number(row.xp||0)>=x.xp?i:n,0),hourly=Number(cfg.reward_per_hour_base||1500)+rankIndex*Number(cfg.reward_per_rank_step||250),cooldownMs=Number(cfg.cooldown_minutes||30)*60000;
+ return {enabled:cfg.enabled!==false,rank:rankForXp(row.xp||0),rankIndex,weeklyLimit:Number(cfg.weekly_hours||24),weeklyUsed:used,weeklyRemaining:Math.max(0,Number(cfg.weekly_hours||24)-used),activeShift:active||null,readyAt:last+cooldownMs,now,hourlyReward:hourly,cash:Number(row.cash||0),availableDurations:[1,2,4,8].filter(n=>n<=Math.max(0,Number(cfg.weekly_hours||24)-used))};
+}
+app.get('/api/mafia-work',auth,async(req,res)=>{
+ try{const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});res.json(mafiaWorkSummary(row,settings.mafia_work||DEFAULT_GAME_SETTINGS.mafia_work));}
+ catch(e){console.error('Práca pre mafiu:',e.message);res.status(500).json({error:'Pracovný plán sa nepodarilo načítať.'});}
+});
+app.post('/api/mafia-work/start',auth,async(req,res)=>{
+ try{
+  const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});
+  const cfg=settings.mafia_work,now=Date.now(),state=mafiaWorkState(row),summary=mafiaWorkSummary(row,cfg,now),hours=Number(req.body.hours);
+  if(cfg.enabled===false)return res.status(403).json({error:'Práca pre mafiu je momentálne vypnutá.'});
+  if(Number(row.jail_until||0)>now)return res.status(400).json({error:'Vo väzení nemôžeš nastúpiť na zmenu.'});
+  if(summary.activeShift)return res.status(409).json({error:'Už máš rozpracovanú zmenu.'});
+  if(summary.readyAt>now)return res.status(429).json({error:'Pred ďalšou zmenou si musíš oddýchnuť ešte '+Math.ceil((summary.readyAt-now)/60000)+' minút.'});
+  if(![1,2,4,8].includes(hours)||hours>summary.weeklyRemaining)return res.status(400).json({error:'Zvolená zmena prekračuje tvoj zostávajúci týždenný limit.'});
+  const shift={id:crypto.randomUUID(),startedAt:now,endsAt:now+hours*3600000,durationHours:hours,claimed:false,reward:hours*summary.hourlyReward};
+  const next={shifts:[...state.shifts.filter(x=>Number(x.startedAt)>now-7*86400000||!x.claimed),shift].slice(-50)};
+  const {data,error}=await supabase.from('players').update({mafia_work_state:next}).eq('username',req.username).select('*').single();if(error)throw error;
+  await writeAudit(req.username,'mafia_work_started',req.username,{hours,endsAt:shift.endsAt,reward:shift.reward,rank:summary.rank});
+  res.json({result:'Nastúpil si na '+hours+'-hodinovú zmenu.',...mafiaWorkSummary(data,cfg)});
+ }catch(e){console.error('Nástup na zmenu:',e.message);res.status(400).json({error:e.message||'Zmenu sa nepodarilo spustiť.'});}
+});
+app.post('/api/mafia-work/claim',auth,async(req,res)=>{
+ try{
+  const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});
+  const cfg=settings.mafia_work,now=Date.now(),state=mafiaWorkState(row),shift=state.shifts.find(x=>x.id===String(req.body.shift_id||'')&&!x.claimed);
+  if(!shift)return res.status(404).json({error:'Neexistujúca alebo už vyplatená zmena.'});
+  if(Number(shift.endsAt)>now)return res.status(400).json({error:'Zmena ešte nie je dokončená.'});
+  const reward=Math.max(0,Number(shift.reward||0)),next={shifts:state.shifts.map(x=>x.id===shift.id?{...x,claimed:true,claimedAt:now}:x)};
+  const {data,error}=await supabase.from('players').update({cash:Number(row.cash||0)+reward,mafia_work_state:next}).eq('username',req.username).select('*').single();if(error)throw error;
+  await writeAudit(req.username,'mafia_work_claimed',req.username,{hours:shift.durationHours,reward,shift_id:shift.id});
+  res.json({result:'Zmena dokončená. Získal si '+reward.toLocaleString('sk-SK')+' €.',reward,...mafiaWorkSummary(data,cfg)});
+ }catch(e){console.error('Vyplatenie zmeny:',e.message);res.status(400).json({error:e.message||'Odmenu sa nepodarilo vyplatiť.'});}
+});
 
 function redLightState(row){
  const raw=row.red_light_state&&typeof row.red_light_state==='object'?row.red_light_state:{};
@@ -1998,6 +2057,7 @@ app.patch('/api/owner/settings', auth, ownerOnly, async (req, res) => {
 
 
 
+    if(input.mafia_work){next.mafia_work={...current.mafia_work};for(const [key,min,max] of [['cooldown_minutes',1,1440],['weekly_hours',1,24],['reward_per_hour_base',0,10000000],['reward_per_rank_step',0,1000000]])if(input.mafia_work[key]!==undefined)next.mafia_work[key]=numberField(input.mafia_work,key,min,max);if(input.mafia_work.enabled!==undefined)next.mafia_work.enabled=input.mafia_work.enabled===true;}
     if(input.red_light){
       next.red_light={...current.red_light};
       const bounds={open_cost:[0,100000000],max_staff:[1,100],hire_cost:[0,10000000],income_per_staff_hour:[0,10000000],upkeep_per_staff_hour:[0,10000000],base_income_per_level_hour:[0,10000000],upgrade_cost_base:[0,100000000],pope_sale_base:[0,100000000],pope_sale_per_level:[0,100000000],pope_sale_per_staff:[0,10000000],pope_cooldown_hours:[1,720]};
