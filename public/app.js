@@ -1067,7 +1067,10 @@ setInterval(()=>{
   updatePlayerRobberyButton();
 },1000);
 
+const adventNavButton=document.querySelector('[data-page="advent"]');
+if(adventNavButton){const today=new Date();adventNavButton.hidden=!(today.getUTCMonth()===11&&today.getUTCDate()>=1&&today.getUTCDate()<=27);}
 function activatePage(page) {
+  if(page==="advent"&&adventNavButton?.hidden)return;
   document.querySelectorAll("[data-page]").forEach(item => item.classList.toggle("active", item.dataset.page === page));
   document.querySelectorAll("[data-page-panel]").forEach(panel => panel.classList.toggle("active", panel.dataset.pagePanel === page));
   if (page === "timers") loadTimers();
