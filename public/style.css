@@ -341,3 +341,24 @@ button:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.5)}
 .truck-robbery-action{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:20px;padding:18px;background:#211e18;border:1px solid #66553b}
 .truck-robbery-action>div{display:grid;gap:7px}.truck-robbery-action b{color:#e8c98f}.truck-robbery-action small{color:#b4a58c;font-size:10px}.truck-robbery-action button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:700px){.truck-robbery-stats,.truck-robbery-choices{grid-template-columns:1fr}.truck-robbery-action{align-items:stretch;flex-direction:column}.truck-robbery-action button{width:100%}}
+
+.personal-goals-panel{padding:26px;background:radial-gradient(ellipse at 85% 0%,#8d6a2a22,transparent 48%),linear-gradient(145deg,#1b1a17,#10100f)}
+.personal-goals-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:20px 0}
+.personal-goals-summary>div{display:grid;gap:7px;padding:16px;background:#111;border:1px solid #55462f}
+.personal-goals-summary small{font-size:9px;color:#b9a789;letter-spacing:1px}.personal-goals-summary b{font:20px Georgia;color:#e5c88e}
+.personal-goals-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.personal-goal-card{padding:17px;background:linear-gradient(145deg,#26231e,#111);border:1px solid #554831}
+.personal-goal-title{display:flex;align-items:center;gap:12px}.personal-goal-title>span{font-size:26px}.personal-goal-title>div{display:grid;gap:4px}.personal-goal-title b{font:18px Georgia;color:#e5c88e}.personal-goal-title small{font-size:11px;color:#b8ad9a}
+.goal-progress{height:6px;margin:16px 0 6px;background:#3a3429;border-radius:8px;overflow:hidden}.goal-progress span{display:block;height:100%;background:linear-gradient(90deg,#9b7438,#ead39b)}
+.goal-progress-label{font-size:10px;color:#b8a98d}
+.goal-tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:12px}
+.goal-tier{display:grid;gap:4px;padding:9px 6px;text-align:center;background:#111;border:1px solid #4a4337;opacity:.72}
+.goal-tier.earned{opacity:1;border-color:#c49c54;background:#342a19}
+.goal-tier span{font-size:9px;letter-spacing:1px;color:#d4bd91}.goal-tier b{font:17px Georgia;color:#f0d7a0}.goal-tier small{font-size:8px;color:#b7aa92}
+.profile-goals-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:22px;padding-top:16px;border-top:1px solid #594a32}
+.profile-goals-head h4{margin:2px 0;color:#e0c18c;font:18px Georgia}.profile-goals-head label{font-size:11px;color:#c6b99f}
+.profile-personal-goals{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.profile-goal-badge{display:grid;gap:4px;padding:10px 12px;border:1px solid #80683d;background:#211d15;color:#e4c990}.profile-goal-badge small{font-size:9px;color:#b7a88c}
+.modal-personal-goals:empty{display:none}.modal-personal-goals h4{margin:18px 0 10px;color:#e0c18c;font:16px Georgia}
+#togglePersonalGoals{accent-color:#c6a05d}
+@media(max-width:700px){.personal-goals-grid{grid-template-columns:1fr}.personal-goals-summary{grid-template-columns:1fr}.goal-tier{padding:8px 3px}}
