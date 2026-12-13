@@ -406,13 +406,14 @@ async function loadCars() {
  const box=$("carGrid");if(!box||!player)return;
  try {
   const data=await api("/api/car-thefts"),cooldown=Number(data.remaining||0);
+  carTheftCooldownRemaining=cooldown;updateActionCooldownNotices();
   updatePlayerCarTheftButton();
   box.innerHTML=(data.thefts||[]).map(item=>'<article class="crime-card '+(item.unlocked?'':'locked')+'"><div class="crime-top"><span class="crime-symbol">🚗</span><span class="crime-risk">ÚSPECH '+esc(item.success_chance)+'%</span></div><span class="eyebrow">OD ÚROVNE '+esc(item.level)+'</span><h4>'+esc(item.name)+'</h4><p>'+esc(item.description)+'</p><div class="crime-reward"><span>MOŽNÁ ODMENA</span><b>'+money(item.rewardMin)+' – '+money(item.rewardMax)+'</b></div><div class="crime-reward"><span>ODOMKNUTIE</span><b>Úroveň '+esc(item.level)+'</b></div><button class="primary small" data-car-theft="'+esc(item.key)+'" '+(item.unlocked&&!item.in_jail&&cooldown<=0?'':'disabled')+'>'+(item.in_jail?'VO VÄZENÍ':!item.unlocked?'ZAMKNUTÉ':cooldown>0?'ČAKAJ '+formatCountdown(cooldown):'UKRADNÚŤ AUTO →')+'</button></article>').join("");
  } catch(error){box.textContent=error.message;}
 }
 if($("carGrid"))$("carGrid").addEventListener("click",async event=>{
  const key=event.target.closest("[data-car-theft]")?.dataset.carTheft;if(!key)return;event.target.disabled=true;
- try{const data=await api("/api/car-thefts/commit",{theft_key:key});render(data.player);setText("carTheftActionResult",(data.success?"✅ ÚSPECH — ":"❌ NEÚSPECH — ")+data.result);toast(data.result);loadCars();loadTimers();}
+ try{const data=await api("/api/car-thefts/commit",{theft_key:key});render(data.player);setText("carTheftActionResult",(data.success?"✅ ÚSPECH — ":"❌ NEÚSPECH — ")+data.result+(data.car?" Získané auto: "+data.car.name+". Nájdeš ho v garáži.":""));toast(data.result);loadCars();loadTimers();loadGarage();}
  catch(error){setText("carTheftActionResult","❌ Krádež sa nevykonala: "+error.message);toast(error.message);loadCars();}
 });
 
@@ -724,6 +725,7 @@ async function loadCrimes() {
   if (!box || !player) return;
   try {
     const data = await api("/api/crimes");
+    crimeCooldownRemaining=Number(data.remaining||0);updateActionCooldownNotices();
     playerRobberyReadyAt = Number(data.playerRobberyReadyAt || 0);
     updatePlayerRobberyButton();updatePlayerCarTheftButton();
     loadGroupRobbery();
@@ -756,7 +758,7 @@ if ($("crimeGrid")) $("crimeGrid").addEventListener("click", async event => {
         : "🚨 " + data.result;
       resultBox.classList.toggle("crime-failed", !data.success);
       resultBox.classList.toggle("crime-succeeded", !!data.success);
-      resultBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      resultBox.scrollIntoView({ behavior: "smooth", block: "start" });
     }
     toast(data.result);
     loadCrimes();
@@ -1108,6 +1110,7 @@ function formatCountdown(seconds) {
   return h+":"+m+":"+sec;
 }
 let timerData=[];
+let crimeCooldownRemaining=0,carTheftCooldownRemaining=0;
 let playerRobberyReadyAt=0;
 function updatePlayerRobberyButton(){const b=$("randomPlayerRobbery");if(!b)return;const jailed=Number(player?.jail_until||0)>Date.now(),level=Number(player?.level||1);b.disabled=jailed||level<10;b.textContent=jailed?"VO VÄZENÍ":level<10?"OD ÚROVNE 10":"OKRADNÚŤ NÁHODNÉHO HRÁČA";}
 function updatePlayerCarTheftButton(){const b=$("randomPlayerCarTheft");if(!b)return;const jailed=Number(player?.jail_until||0)>Date.now(),level=Number(player?.level||1);b.disabled=jailed||level<15;b.textContent=jailed?"VO VÄZENÍ":level<15?"OD ÚROVNE 15":"POKÚSIŤ SA UKRADNÚŤ AUTO";}
@@ -1119,6 +1122,7 @@ async function loadTimers() {
     renderTimers();
   } catch(e) { $("timerGrid").textContent=e.message; }
 }
+function updateActionCooldownNotices(){const crime=$("crimeCooldownInfo"),car=$("carTheftCooldownInfo");if(crime)crime.textContent=crimeCooldownRemaining>0?"ĎALŠÍ ZLOČIN BUDE DOSTUPNÝ O "+formatCountdown(crimeCooldownRemaining):"ZLOČIN JE PRIPRAVENÝ";if(car)car.textContent=carTheftCooldownRemaining>0?"ĎALŠIA KRÁDEŽ AUTA BUDE DOSTUPNÁ O "+formatCountdown(carTheftCooldownRemaining):"KRÁDEŽ AUTA JE PRIPRAVENÁ";}
 function renderTimers() {
   const box=$("timerGrid"); if(!box) return;
   box.innerHTML=timerData.map(t=>'<article class="timer-row card" data-timer-action="'+esc(t.key)+'" title="Otvoriť akciu"><span class="timer-icon">'+esc(t.icon)+'</span><b>'+esc(t.name)+'</b><strong class="'+(t.remaining>0?'waiting':'ready')+'" data-timer-key="'+esc(t.key)+'">'+(t.remaining>0?formatCountdown(t.remaining):'PRIPRAVENÉ')+'</strong></article>').join("");
@@ -1127,7 +1131,7 @@ setInterval(()=>{
   if(!timerData.length) return;
   timerData=timerData.map(t=>({...t,remaining:Math.max(0,t.remaining-1)}));
   renderTimers();
-  updatePlayerRobberyButton();
+  crimeCooldownRemaining=Math.max(0,crimeCooldownRemaining-1);carTheftCooldownRemaining=Math.max(0,carTheftCooldownRemaining-1);updateActionCooldownNotices();updatePlayerRobberyButton();
 },1000);
 
 const adventNavButton=document.querySelector('[data-page="advent"]');
