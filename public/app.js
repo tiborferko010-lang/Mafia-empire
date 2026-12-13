@@ -413,8 +413,8 @@ async function loadCars() {
 }
 if($("carGrid"))$("carGrid").addEventListener("click",async event=>{
  const key=event.target.closest("[data-car-theft]")?.dataset.carTheft;if(!key)return;event.target.disabled=true;
- try{const data=await api("/api/car-thefts/commit",{theft_key:key});render(data.player);setText("carTheftActionResult",(data.success?"✅ ÚSPECH — ":"❌ NEÚSPECH — ")+data.result+(data.car?" Získané auto: "+data.car.name+". Nájdeš ho v garáži.":""));toast(data.result);loadCars();loadTimers();loadGarage();}
- catch(error){setText("carTheftActionResult","❌ Krádež sa nevykonala: "+error.message);toast(error.message);loadCars();}
+ try{const data=await api("/api/car-thefts/commit",{theft_key:key});render(data.player);setText("carTheftActionResult",(data.success?"✅ ÚSPECH — ":"❌ NEÚSPECH — ")+data.result+(data.car?" Získané auto: "+data.car.name+". Nájdeš ho v garáži.":""));$("carTheftActionResult")?.scrollIntoView({behavior:"smooth",block:"start"});toast(data.result);loadCars();loadTimers();loadGarage();}
+ catch(error){setText("carTheftActionResult","❌ Krádež sa nevykonala: "+error.message);$("carTheftActionResult")?.scrollIntoView({behavior:"smooth",block:"start"});toast(error.message);loadCars();}
 });
 
 let ownerPlayers = [];
