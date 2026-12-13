@@ -300,3 +300,16 @@ button:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.5)}
 .crime-title-text{font-size:10px;letter-spacing:1.7px;white-space:nowrap}
 .crime-emblem{display:block;width:94px;height:44px;object-fit:contain;flex:0 0 auto;filter:drop-shadow(0 2px 6px #b8793540)}
 @media(max-width:520px){.crime-emblem{width:78px;height:38px}}
+
+.drugs-panel{padding:26px;background:radial-gradient(ellipse at 85% 0%,#67231d33,transparent 42%),linear-gradient(145deg,#191412,#0d0d0d)}
+.drugs-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:22px 0}
+.drugs-stats>div{padding:15px;background:#0d0b0a;border:1px solid #49372b;display:grid;gap:8px}
+.drugs-stats small,.drugs-products small{font-size:9px;color:#a89a8d;letter-spacing:1px}
+.drugs-stats b{font:20px Georgia;color:#e3c18a}
+.drugs-products{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.drugs-products article{display:grid;gap:8px;padding:20px 14px;text-align:center;background:linear-gradient(145deg,#211915,#100e0d);border:1px solid #49372b}
+.drugs-products article>span{font-size:30px}.drugs-products article>b{color:#e5c28a;font:18px Georgia}.drugs-products small{letter-spacing:.3px}
+.drugs-action{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:18px;padding:18px;background:#211512;border:1px solid #70402d}
+.drugs-action>div{display:grid;gap:7px}.drugs-action b{color:#e9c78e}.drugs-action small{color:#a99a8c;font-size:10px}
+.drugs-action button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:700px){.drugs-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.drugs-products{grid-template-columns:1fr}.drugs-action{align-items:stretch;flex-direction:column}.drugs-action button{width:100%}}
