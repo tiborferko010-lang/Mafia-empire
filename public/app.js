@@ -997,6 +997,56 @@ if($("ownerResetGame"))$("ownerResetGame").onclick=async()=>{
   catch(e){$("ownerResetNotice").textContent=e.message;}
 };
 
+
+let ownerCrimeCatalog = [];
+async function loadOwnerCrimes() {
+  const host = $("ownerCrimeRewards");
+  const notice = $("ownerCrimesNotice");
+  if (!host) return;
+  if (notice) notice.textContent = "Načítavam odmeny zločinov…";
+  try {
+    const data = await api("/api/owner/settings");
+    ownerCrimeCatalog = Array.isArray(data.settings?.crime_catalog) ? data.settings.crime_catalog : [];
+    host.innerHTML = ownerCrimeCatalog.map((crime, index) => `
+      <div class="card" style="padding:14px;min-width:0">
+        <b>${esc(crime.name || crime.key)}</b>
+        <small style="display:block;margin:5px 0 10px;color:var(--muted)">Odomknutie: úroveň ${Number(crime.level || 1)} · ${crime.enabled === false ? "vypnutý zločin" : "aktívny zločin"}</small>
+        <div class="owner-fields">
+          <label>MINIMÁLNA ODMENA (€)<input type="number" min="0" max="100000000" step="1" data-crime-reward-min="${esc(crime.key)}" value="${Number(crime.rewardMin || 0)}"></label>
+          <label>MAXIMÁLNA ODMENA (€)<input type="number" min="0" max="100000000" step="1" data-crime-reward-max="${esc(crime.key)}" value="${Number(crime.rewardMax || 0)}"></label>
+        </div>
+      </div>`).join("") || '<p class="owner-help">V katalógu zatiaľ nie sú žiadne zločiny.</p>';
+    if (notice) notice.textContent = "Načítané. Zmeny sa prejavia po uložení.";
+  } catch (error) {
+    if (notice) notice.textContent = error.message;
+  }
+}
+if ($("ownerSaveCrimeRewards")) $("ownerSaveCrimeRewards").onclick = async () => {
+  const notice = $("ownerCrimesNotice");
+  const button = $("ownerSaveCrimeRewards");
+  try {
+    const updated = ownerCrimeCatalog.map(crime => {
+      const minInput = document.querySelector('[data-crime-reward-min="' + CSS.escape(crime.key) + '"]');
+      const maxInput = document.querySelector('[data-crime-reward-max="' + CSS.escape(crime.key) + '"]');
+      const rewardMin = Number(minInput?.value);
+      const rewardMax = Number(maxInput?.value);
+      if (!Number.isSafeInteger(rewardMin) || !Number.isSafeInteger(rewardMax) || rewardMin < 0 || rewardMax < rewardMin || rewardMax > 100000000) {
+        throw new Error("Skontroluj odmeny pri zločine: " + crime.name);
+      }
+      return { ...crime, rewardMin, rewardMax };
+    });
+    button.disabled = true;
+    if (notice) notice.textContent = "Ukladám odmeny…";
+    await api("/api/owner/settings", { settings: { crime_catalog: updated } });
+    ownerCrimeCatalog = updated;
+    if (notice) notice.textContent = "Odmeny zločinov boli uložené. Ostatné nastavenia zostali nezmenené.";
+  } catch (error) {
+    if (notice) notice.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+};
+
 const ownerTabButtons = document.querySelectorAll("[data-owner-tab]");
 ownerTabButtons.forEach(button => button.onclick = () => {
   const tab = button.dataset.ownerTab;
@@ -1004,6 +1054,7 @@ ownerTabButtons.forEach(button => button.onclick = () => {
   const target = $("owner" + tab[0].toUpperCase() + tab.slice(1) + "Tab");
   if (target) target.hidden = false;
   if (tab === "settings") loadOwnerSettings();
+  if (tab === "crimes") loadOwnerCrimes();
   if (tab === "team") loadOwnerTeam();
   if (tab === "audit") loadOwnerAudit();
   if (tab === "multi") loadMultiAccounts();
