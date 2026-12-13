@@ -153,6 +153,7 @@ const DEFAULT_GAME_SETTINGS = {
   drugs: { enabled:true, cooldown_seconds:600, buy_cost:2500, reward_min:4000, reward_max:12000, success_chance:60, fail_jail_seconds:300, wanted:5, xp_min:8, xp_max:18 },
   human_trade: { enabled:true, cooldown_hours:24, demand_refresh_hours:6, fail_jail_seconds:600, cash_per_person:5000, credits_per_person:1, ships:[{key:'skiff',name:'Rýchly čln',rent:10000,capacity:2,risk:12},{key:'coaster',name:'Pobrežná loď',rent:22000,capacity:5,risk:23},{key:'freighter',name:'Nákladná loď',rent:40000,capacity:10,risk:38}] },
   truck_robbery: { enabled:true, base_chance:38, reward_min:12000, reward_max:35000, fail_jail_seconds:900 },
+  personal_goals: { enabled:true, goals:[{"key":"level","name":"Rastúca legenda","description":"Dosiahni vyššiu hráčsku úroveň.","metric":"level","tiers":{"bronze":{"threshold":5,"cash":5000,"credits":0},"silver":{"threshold":15,"cash":20000,"credits":1},"gold":{"threshold":30,"cash":75000,"credits":3}}},{"key":"xp","name":"Skúsený veterán","description":"Nazbieraj skúsenosti a vybuduj si meno.","metric":"xp","tiers":{"bronze":{"threshold":1000,"cash":0,"credits":1},"silver":{"threshold":10000,"cash":0,"credits":3},"gold":{"threshold":50000,"cash":0,"credits":10}}},{"key":"respect","name":"Rešpekt ulíc","description":"Získaj rešpekt ostatných mafiánov.","metric":"respect","tiers":{"bronze":{"threshold":100,"cash":2500,"credits":0},"silver":{"threshold":500,"cash":10000,"credits":0},"gold":{"threshold":2000,"cash":30000,"credits":1}}},{"key":"race_wins","name":"Kráľ asfaltu","description":"Vyhraj mestské automobilové preteky.","metric":"race_wins","tiers":{"bronze":{"threshold":1,"cash":3000,"credits":0},"silver":{"threshold":10,"cash":12000,"credits":1},"gold":{"threshold":30,"cash":40000,"credits":3}}},{"key":"shooting_skill","name":"Ostré oko","description":"Zlepši svoju streleckú zručnosť.","metric":"shooting_skill","tiers":{"bronze":{"threshold":5,"cash":3000,"credits":0},"silver":{"threshold":20,"cash":12000,"credits":0},"gold":{"threshold":50,"cash":40000,"credits":2}}}] },
   balance: { minimum_success_chance:15, maximum_success_chance:90, pity_after_failures:3 }
 };
 async function getGameSettings() {
@@ -179,6 +180,7 @@ async function getGameSettings() {
     drugs: { ...DEFAULT_GAME_SETTINGS.drugs, ...(stored.drugs || {}) },
     human_trade: { ...DEFAULT_GAME_SETTINGS.human_trade, ...(stored.human_trade || {}), ships: Array.isArray(stored.human_trade?.ships) ? stored.human_trade.ships : DEFAULT_GAME_SETTINGS.human_trade.ships },
     truck_robbery: { ...DEFAULT_GAME_SETTINGS.truck_robbery, ...(stored.truck_robbery || {}) },
+    personal_goals: { ...DEFAULT_GAME_SETTINGS.personal_goals, ...(stored.personal_goals || {}), goals:Array.isArray(stored.personal_goals?.goals)?stored.personal_goals.goals:DEFAULT_GAME_SETTINGS.personal_goals.goals },
     balance: { ...DEFAULT_GAME_SETTINGS.balance, ...(stored.balance || {}) },
     countries: Array.isArray(stored.countries) ? stored.countries : DEFAULT_COUNTRIES,
     player_robbery: { ...DEFAULT_GAME_SETTINGS.player_robbery, ...(stored.player_robbery || {}) },
@@ -215,7 +217,9 @@ function publicPlayer(row) {
     rank: rankForXp(xp),
     jail_until: Number(row.jail_until || 0),
     shooting_skill: Number(row.shooting_skill || 0), shooting_xp: Number(row.shooting_xp || 0),
-    double_attack_charges: Number(row.double_attack_charges || 0)
+    double_attack_charges: Number(row.double_attack_charges || 0),
+    personal_goal_badges: row.personal_goal_badges && typeof row.personal_goal_badges==='object' ? row.personal_goal_badges : {},
+    show_personal_goals: row.show_personal_goals !== false
   };
 }
 
@@ -520,6 +524,56 @@ app.post('/api/pharaoh/attack', auth, async(req,res)=>{
 
 
 
+
+
+function personalGoalMetric(row, metric) {
+ const xp=Number(row.xp||0),values={level:Math.max(1,Number(row.level||1),Math.floor(xp/1000)+1),xp,respect:Number(row.respect||0),race_wins:Number(row.race_wins||0),shooting_skill:Number(row.shooting_skill||0)};
+ return Number(values[metric]||0);
+}
+function personalGoalView(goal,row,badges) {
+ const progress=personalGoalMetric(row,goal.metric),tiers=['bronze','silver','gold'];
+ return {...goal,progress,tiers:tiers.map(tier=>({key:tier,...goal.tiers[tier],completed:Boolean(badges?.[goal.key]?.[tier]),completed_at:badges?.[goal.key]?.[tier]?.completed_at||null}))};
+}
+app.get('/api/personal-goals',auth,async(req,res)=>{
+ try{
+  const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);
+  if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});
+  const cfg=settings.personal_goals||DEFAULT_GAME_SETTINGS.personal_goals;
+  if(cfg.enabled===false)return res.status(403).json({error:'Osobné ciele sú momentálne vypnuté.'});
+  const badges=row.personal_goal_badges&&typeof row.personal_goal_badges==='object'?{...row.personal_goal_badges}:{};
+  let cashReward=0,creditReward=0,unlocked=[];
+  for(const goal of cfg.goals||[]){
+   if(goal.enabled===false)continue;
+   const progress=personalGoalMetric(row,goal.metric);
+   badges[goal.key]=badges[goal.key]&&typeof badges[goal.key]==='object'?{...badges[goal.key]}:{};
+   for(const tier of ['bronze','silver','gold']){
+    const rule=goal.tiers?.[tier];
+    if(rule&&progress>=Number(rule.threshold||0)&&!badges[goal.key][tier]){
+     badges[goal.key][tier]={completed_at:new Date().toISOString()};
+     cashReward+=Number(rule.cash||0);creditReward+=Number(rule.credits||0);
+     unlocked.push({goal:goal.name,tier,cash:Number(rule.cash||0),credits:Number(rule.credits||0)});
+    }
+   }
+  }
+  let updated=row;
+  if(unlocked.length){
+   const {data,error}=await supabase.from('players').update({personal_goal_badges:badges,cash:Number(row.cash||0)+cashReward,credits:Number(row.credits||0)+creditReward}).eq('username',req.username).select('*').single();
+   if(error)throw error;updated=data;
+   await writeAudit(req.username,'personal_goals_claimed',req.username,{unlocked,cashReward,creditReward});
+  }
+  const goals=(cfg.goals||[]).filter(g=>g.enabled!==false).map(g=>personalGoalView(g,updated,badges));
+  res.json({enabled:true,goals,badges,showOnProfile:updated.show_personal_goals!==false,player:publicPlayer(updated),rewards:{cash:cashReward,credits:creditReward},unlocked});
+ }catch(e){console.error('Osobné ciele:',e.message);res.status(500).json({error:'Osobné ciele sa nepodarilo načítať.'});}
+});
+app.patch('/api/personal-goals/visibility',auth,async(req,res)=>{
+ try{
+  const visible=req.body.visible===true;
+  const {data,error}=await supabase.from('players').update({show_personal_goals:visible}).eq('username',req.username).select('*').single();
+  if(error)throw error;
+  await writeAudit(req.username,'personal_goals_visibility',req.username,{visible});
+  res.json({showOnProfile:visible,player:publicPlayer(data)});
+ }catch(e){console.error('Viditeľnosť cieľov:',e.message);res.status(500).json({error:'Viditeľnosť cieľov sa nepodarilo uložiť.'});}
+});
 
 const TRUCK_ROBBERY_LOADOUTS = {
   gear: [
@@ -1409,6 +1463,8 @@ app.get('/api/player/:username', auth, async (req, res) => {
     if (!row) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
     const xp = Number(row.xp || 0);
     const rankIndex = RANKS.reduce((n, item, i) => xp >= item.xp ? i : n, 0);
+    const settings=await getGameSettings();
+    const publicGoals=row.show_personal_goals===false||settings.personal_goals?.enabled===false?[]:(settings.personal_goals?.goals||[]).filter(g=>g.enabled!==false).map(g=>personalGoalView(g,row,row.personal_goal_badges||{})).filter(g=>g.tiers.some(t=>t.completed));
     res.json({ profile: {
       username: row.username, role: row.role || 'player', staff_title: row.staff_title || '', staff_color: row.staff_color || '#b88a43', rank: rankForXp(xp), rankIndex,
       level: Math.max(1, Number(row.level || 1), Math.floor(xp / 1000) + 1), xp,
@@ -1416,7 +1472,7 @@ app.get('/api/player/:username', auth, async (req, res) => {
       respect: Number(row.respect || 0), credits: Number(row.credits || 0),
       country: row.country || 'Slovensko', strength: Number(row.strength || 1),
       weapon_power: Number(row.weapon_power || 1), ammo: Number(row.ammo || 0),
-      vip: Number(row.vip_until || 0) > Date.now(), protection_until: Number(row.protection_until || 0)
+      vip: Number(row.vip_until || 0) > Date.now(), protection_until: Number(row.protection_until || 0), personal_goals:publicGoals
     }});
   } catch (error) {
     console.error('Profil hráča:', error.message);
@@ -1855,6 +1911,20 @@ app.patch('/api/owner/settings', auth, ownerOnly, async (req, res) => {
     if(input.mystery_package){next.mystery_package={...current.mystery_package};for(const key of ['cooldown_hours','cash_min','cash_max','credits_min','credits_max','ammo_min','ammo_max'])if(input.mystery_package[key]!==undefined)next.mystery_package[key]=numberField(input.mystery_package,key,key==='cooldown_hours'?1:0,key==='cooldown_hours'?168:key.startsWith('cash')?3000000:key.startsWith('credits')?20:200);if(input.mystery_package.enabled!==undefined)next.mystery_package.enabled=input.mystery_package.enabled===true;if(next.mystery_package.cash_max<next.mystery_package.cash_min||next.mystery_package.credits_max<next.mystery_package.credits_min||next.mystery_package.ammo_max<next.mystery_package.ammo_min)throw new Error('Skontroluj rozsahy odmien záhadného balíčka.');}
 
 
+
+    if(input.personal_goals){
+      const goals=input.personal_goals.goals;
+      if(!Array.isArray(goals)||goals.length<1||goals.length>30)throw new Error('Osobné ciele musia obsahovať 1 až 30 položiek.');
+      const keys=new Set(),metrics=['level','xp','respect','race_wins','shooting_skill'];
+      next.personal_goals={enabled:input.personal_goals.enabled!==false,goals:goals.map(goal=>{
+       const key=String(goal.key||'').trim().slice(0,32),name=String(goal.name||'').trim().slice(0,80),metric=String(goal.metric||'');
+       if(!/^[a-z0-9_-]+$/.test(key)||!name||keys.has(key)||!metrics.includes(metric))throw new Error('Každý cieľ musí mať jedinečný kľúč, názov a podporovanú metriku.');
+       keys.add(key);const tiers={};
+       for(const tier of ['bronze','silver','gold']){const rule=goal.tiers?.[tier];if(!rule)throw new Error('Každý cieľ potrebuje bronzovú, striebornú aj zlatú úroveň.');tiers[tier]={threshold:numberField(rule,'threshold',1,1000000000),cash:numberField(rule,'cash',0,100000000),credits:numberField(rule,'credits',0,1000000)};}
+       if(!(tiers.bronze.threshold<tiers.silver.threshold&&tiers.silver.threshold<tiers.gold.threshold))throw new Error('Prahy bronzovej, striebornej a zlatej úrovne musia postupne rásť.');
+       return {key,name,description:String(goal.description||'').slice(0,240),metric,enabled:goal.enabled!==false,tiers};
+      })};
+    }
     if(input.truck_robbery){
       next.truck_robbery={...current.truck_robbery};
       for(const key of ['base_chance','reward_min','reward_max','fail_jail_seconds'])if(input.truck_robbery[key]!==undefined)next.truck_robbery[key]=numberField(input.truck_robbery,key,0,key==='base_chance'?85:key==='fail_jail_seconds'?86400:100000000);
