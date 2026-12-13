@@ -121,7 +121,7 @@ const DEFAULT_GAME_SETTINGS = {
   registration_rewards: { cash: 1000000, bank: 3000000, credits: 0, ammo: 100, vip_days: 3 },
   exchange_prices: { health: 20, rename: 500, vip2: 50, vip15: 300, vip30: 500, bank1m: 60, bank5m: 275, bank15m: 700, bankActions5: 10, bankActions30: 30, stone: 100, protection1: 30, protection12: 180, protection24: 300, protection48: 480, ammo500: 200, ammo5000: 1500, groupRobbery5: 35, doubleAttack: 760 },
   protection_pricing: { rank_multipliers: [1, 1.2, 1.4, 1.7, 2] },
-  shooting: { session_seconds: 30, xp_per_level: 100, points_min: 1, points_max: 3, civilian_penalty: 3 },
+  shooting: { session_seconds: 40, xp_per_level: 100, points_min: 1, points_max: 3, civilian_penalty: 3 },
   combat: { attack_ammo_cost: 10, attack_damage: 20, double_attack_damage: 40, attack_min_chance: 8, attack_max_chance: 92, failed_health_loss: 5, attack_xp: 20, attack_respect: 5, max_attacks_per_target_day: 5 },
   criminality_features: {"crimes":true,"group_robbery":true,"shooting":true,"player_murder":true,"car_theft":true,"racing":true,"drugs":true,"human_trade":true,"truck_robbery":true,"personal_goals":true,"missions":true,"red_light":true,"mafia_work":true,"daily_tasks":true,"advent_calendar":true,"mystery_package":true,"pharaoh":true,"pope":true},
   group_robbery: { enabled: true, daily_limit: 5, extra_attempts: 5, min_players: 3, reward_min: 3000, reward_max: 12000, fail_jail_seconds: 300, success_base_chance: 35, rank_bonus: 3 },
@@ -1313,7 +1313,7 @@ app.post('/api/shooting/start', auth, async (req,res)=>{
     if(Number(row.shooting_session_until||0)>now)return res.status(409).json({error:'Strelecká skúška už prebieha.'});
     if(Number(row.next_shooting_at||0)>now)return res.status(429).json({error:'Na ďalšiu streľbu ešte čakáš.'});
     if(Number(row.ammo||0)<1)return res.status(400).json({error:'Nemáš žiadne náboje.'});
-    const duration=Math.max(10,Math.min(120,Number(settings.shooting.session_seconds||30)))*1000;
+    const duration=40000;
     const baseCooldown=Math.max(0,Number(settings.timers.shooting_seconds||390))*1000;
     const cooldown=Number(row.vip_until||0)>now?Math.round(baseCooldown*270/390):baseCooldown;
     const until=now+duration;
