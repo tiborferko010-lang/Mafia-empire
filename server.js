@@ -123,7 +123,7 @@ const DEFAULT_GAME_SETTINGS = {
   protection_pricing: { rank_multipliers: [1, 1.2, 1.4, 1.7, 2] },
   shooting: { session_seconds: 30, xp_per_level: 100, points_min: 1, points_max: 3, civilian_penalty: 3 },
   combat: { attack_ammo_cost: 10, attack_damage: 20, double_attack_damage: 40, attack_min_chance: 8, attack_max_chance: 92, failed_health_loss: 5, attack_xp: 20, attack_respect: 5, max_attacks_per_target_day: 5 },
-  group_robbery: { daily_limit: 5, min_players: 3, reward_min: 3000, reward_max: 12000, fail_jail_seconds: 300, success_base_chance: 35, rank_bonus: 3 },
+  group_robbery: { enabled: true, daily_limit: 5, min_players: 3, reward_min: 3000, reward_max: 12000, fail_jail_seconds: 300, success_base_chance: 35, rank_bonus: 3 },
   rewards: { mission_cash_min: 70, mission_cash_max: 180, mission_xp_min: 12, mission_xp_max: 25 },
   difficulty: 'medium',
   player_robbery: { enabled:true, success_chance:42, steal_percent_min:5, steal_percent_max:15, jail_seconds:300, max_reward:25000 },
@@ -1206,7 +1206,7 @@ app.get('/api/group-robbery', auth, async (req,res)=>{
   const settings=await getGameSettings(),today=groupRobberyDay();
   const used=String(row.group_robbery_day||'')===today?Number(row.group_robbery_count||0):0;
   const extra=String(row.group_robbery_extra_day||'')===today?Number(row.group_robbery_extra_count||0):0;
-  const baseLimit=5,limit=baseLimit+extra;
+  const baseLimit=Math.max(0,Number(settings.group_robbery.daily_limit??5)),limit=baseLimit+extra;
   const {data:rooms,error}=await supabase.from('group_robbery_rooms').select('id,country,participants,status,created_at,result').eq('country','Medzinárodná sieť').eq('status','waiting').order('created_at',{ascending:true}).limit(20);
   if(error)throw error;
   const {data:lastRoom,error:lastError}=await supabase.from('group_robbery_rooms').select('id,result,finished_at').eq('status','completed').contains('participants',[req.username]).order('finished_at',{ascending:false}).limit(1).maybeSingle();
@@ -1219,8 +1219,9 @@ app.post('/api/group-robbery/join', auth, async (req,res)=>{
   const row=await loadPlayer(req.username);if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});
   const now=Date.now();if(Number(row.jail_until||0)>now)return res.status(400).json({error:'Z väzenia sa skupinovej lúpeže zúčastniť nemôžeš.'});
   const settings=await getGameSettings(),today=groupRobberyDay();
+  if(settings.group_robbery.enabled===false)return res.status(403).json({error:'Skupinové lúpeže sú momentálne vypnuté majiteľom.'});
   const extra=String(row.group_robbery_extra_day||'')===today?Number(row.group_robbery_extra_count||0):0;
-  const limit=5+extra;
+  const limit=Math.max(0,Number(settings.group_robbery.daily_limit??5))+extra;
   const {data:room,error}=await supabase.rpc('join_group_robbery_global',{p_username:req.username,p_min_players:Number(settings.group_robbery.min_players||3),p_day:today,p_daily_limit:limit});
   if(error)throw error;
   const participants=Array.isArray(room.participants)?room.participants:[];
@@ -2116,6 +2117,7 @@ app.patch('/api/owner/settings', auth, ownerOnly, async (req, res) => {
     if(next.player_robbery.steal_percent_max<next.player_robbery.steal_percent_min||next.player_robbery.steal_percent_max>100||next.player_robbery.success_chance>95||next.player_car_theft.success_chance>95||next.jail.bail_max<next.jail.bail_base)throw new Error('Skontroluj nastavenia krádeží a väzenia.');
     if (input.group_robbery) {
       next.group_robbery = { ...current.group_robbery };
+      if(input.group_robbery.enabled!==undefined) next.group_robbery.enabled=input.group_robbery.enabled===true;
       for (const key of ['daily_limit','min_players','reward_min','reward_max','fail_jail_seconds','success_base_chance','rank_bonus']) if(input.group_robbery[key]!==undefined) next.group_robbery[key]=numberField(input.group_robbery,key,0,100000);
       if(next.group_robbery.min_players<2||next.group_robbery.min_players>10||next.group_robbery.reward_max<next.group_robbery.reward_min||next.group_robbery.success_base_chance>95) throw new Error('Skontroluj nastavenia skupinovej lúpeže.');
     }
