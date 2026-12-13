@@ -470,7 +470,7 @@ app.get('/api/timers', auth, async (req, res) => {
     const pharaohReadyAt = pharaohLast.data ? new Date(pharaohLast.data.created_at).getTime() + Number(settings.pharaoh.cooldown_days||7)*86400000 : 0;
     const systemCarReadyAt = Number(row.next_car_theft_at || 0) > now ? Number(row.next_car_theft_at) : 0;
     const playerCarReadyAt = Number(row.next_player_car_theft_at || 0) > now ? Number(row.next_player_car_theft_at) : 0;
-    const [humanTradeLast,truckLast,drugsLast,mysteryLast,mafiaWorkLast,redLightStateRow]=await Promise.all([
+    const [humanTradeLast,truckLast,drugsLast,mysteryLast]=await Promise.all([
       supabase.from('game_audit_logs').select('created_at').eq('actor_username',req.username).eq('action','human_trade_run').order('created_at',{ascending:false}).limit(1).maybeSingle(),
       supabase.from('game_audit_logs').select('created_at').eq('actor_username',req.username).eq('action','truck_robbery_run').order('created_at',{ascending:false}).limit(1).maybeSingle(),
       supabase.from('game_audit_logs').select('created_at').eq('actor_username',req.username).eq('action','drug_deal').order('created_at',{ascending:false}).limit(1).maybeSingle(),
@@ -484,7 +484,9 @@ app.get('/api/timers', auth, async (req, res) => {
     const timers = [
       { key:'jail', icon:'🔒', name:'Väzenie', readyAt:Number(row.jail_until || 0) },
       { key:'crime', icon:'🕵️', name:'Zločin', readyAt:Number(row.next_crime_at || 0) },
-      { key:'car', icon:'🚗', name:'Krádež áut', readyAt:Math.min(systemCarReadyAt || 0, playerCarReadyAt || 0) },
+      { key:'car', icon:'🚗', name:'Krádež áut', readyAt:systemCarReadyAt },
+      { key:'player-car-theft', icon:'🚘', name:'Krádež auta hráčovi', readyAt:playerCarReadyAt },
+      { key:'player-robbery', icon:'💰', name:'Lúpež hráča', readyAt:Number(row.next_player_robbery_at || 0) },
       { key:'attack', icon:'🎯', name:'Útok na hráča', readyAt:Number(row.next_attack_at || 0) },
       { key:'shooting', icon:'🎯', name:'Strelnica', readyAt:Number(row.next_shooting_at || 0) },
       { key:'race', icon:'🏁', name:'Preteky', readyAt:Number(row.next_race_at || 0) },
@@ -496,6 +498,7 @@ app.get('/api/timers', auth, async (req, res) => {
       { key:'drugs', icon:'📦', name:'Drogová aktivita', readyAt:lastAt(drugsLast)+Number(settings.drugs.cooldown_seconds||600)*1000 },
       { key:'mystery-package', icon:'🎁', name:'Záhadný balíček', readyAt:lastAt(mysteryLast)+Number(settings.mystery_package.cooldown_hours||6)*3600000 },
       { key:'mafia-work', icon:'💼', name:'Práca pre mafiu', readyAt:mafiaWorkSummary(row,mafiaCfg,now).readyAt },
+      ...(redState.level>0?[{key:'red-light-income',icon:'🌹',name:'Príjem nočného podniku',readyAt:redState.last_income_at+3600000}]:[]),
       { key:'red-light-sale', icon:'🌹', name:'Dohoda s pápežom', readyAt:redSaleReadyAt }
     ].filter(t => t.key !== 'jail' || t.readyAt > now).map(t => ({ ...t, remaining:Math.max(0, Math.ceil((t.readyAt-now)/1000)), ready:t.readyAt <= now }));
     res.json({ timers, serverNow:now, jailUntil:Number(row.jail_until || 0) });
