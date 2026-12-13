@@ -23,6 +23,7 @@
   <div class="owner-subnav">
     <button class="ghost" type="button" data-owner-tab="players">HRÁČI</button>
     <button class="ghost" type="button" data-owner-tab="settings">NASTAVENIA HRY</button>
+    <button class="ghost" type="button" data-owner-tab="timers">ČASOVAČE</button>
     <button class="ghost" type="button" data-owner-tab="crimes">ZLOČINY – ODMENY</button>
     <button class="ghost" type="button" data-owner-tab="gifts">DARY A DOPLNENIE</button>
     <button class="ghost" type="button" data-owner-tab="moderation">BAN / MUTE</button>
@@ -165,6 +166,13 @@
     <button class="primary" id="ownerSaveSettings" type="button">ULOŽIŤ NASTAVENIA HRY</button>
     <p id="ownerSettingsNotice" class="notice"></p>
   </div>
+  <div id="ownerTimersTab" class="owner-tab" hidden>
+    <h4>ČASOVAČE – CENTRÁLNE NASTAVENIE</h4>
+    <p class="owner-help">Nastav dĺžku čakania a trvanie jednotlivých herných akcií. Hodnoty sa zadávajú v jednotkách uvedených pri poli. Zmeny sa použijú pri ďalšom spustení časovača; už bežiace časovače hráčov sa spätne nemenia. Sekcia zločinov zostáva nedotknutá.</p>
+    <div id="ownerTimerFields" class="owner-fields"></div>
+    <div class="owner-toolbar"><button class="primary" id="ownerSaveTimers" type="button">ULOŽIŤ ČASOVAČE</button></div>
+    <p id="ownerTimerNotice" class="notice" aria-live="polite"></p>
+  </div>
   <div id="ownerCrimesTab" class="owner-tab" hidden>
     <h4>ODMĚNY ZA ZLOČINY</h4>
     <p class="owner-help">Uprav iba minimálnu a maximálnu peňažnú odmenu. Úroveň, úspešnosť, trest, hľadanosť, XP a čakacia doba zostávajú nezmenené.</p>
@@ -288,7 +296,7 @@
 </section>
 <section class="page-panel" data-page-panel="missions"><section class="game-section"><div class="section-head"><div><p class="eyebrow">ZÁROBKY A RIZIKO</p><h3>MAFIÁNSKE MISIE</h3></div><span class="tag">VYBER SI ÚLOHU</span></div><p class="owner-help">Každá misia má vlastnú šancu na úspech, odmenu a trest pri neúspechu. Výsledok sa vždy zobrazí po dokončení.</p><div id="missionGrid" class="crime-grid"></div><p class="notice action-result" id="missionActionResult" aria-live="polite"></p></section></section>
 <section class="page-panel" data-page-panel="crimes">
-  <section id="crimeSection" class="game-section"><div class="section-head"><div><p class="eyebrow">KRIMINALITA</p><h3>ZLOČINY A LÚPEŽE</h3></div><span class="tag">ÚSPECH NIE JE ZARUČENÝ</span></div><p class="owner-help">Vyber si zločin. Pri neúspechu ťa môže chytiť polícia a poslať do väzenia. Vyššia úspešnosť skracuje prípadný trest.</p><p class="notice action-result" id="crimeActionResult" aria-live="assertive"></p><p class="notice" id="crimeCooldownInfo" aria-live="polite"></p><div id="crimeGrid" class="crime-grid"></div><div class="garage-block"><h4>OKRADNÚŤ HRÁČA</h4><p class="owner-help">Systém náhodne vyberie hráča v tvojej krajine. Nemusíš zadávať jeho meno. Ak ťa polícia chytí, ideš automaticky do väzenia.</p><button class="danger-btn" id="randomPlayerRobbery">OKRADNÚŤ NÁHODNÉHO HRÁČA</button><p class="notice action-result" id="randomRobberyResult" aria-live="polite"></p><small class="owner-help">Vykúpenie z väzenia: 50 € za každú začatú minútu.</small></div></section>
+  <section id="crimeSection" class="game-section"><div class="section-head"><div><p class="eyebrow">KRIMINALITA</p><h3>ZLOČINY A LÚPEŽE</h3></div><span class="tag">ÚSPECH NIE JE ZARUČENÝ</span></div><p class="owner-help">Vyber si zločin. Pri neúspechu ťa môže chytiť polícia a poslať do väzenia. Vyššia úspešnosť skracuje prípadný trest.</p><p class="notice action-result" id="crimeActionResult" aria-live="assertive"></p><div id="crimeGrid" class="crime-grid"></div><div class="garage-block"><h4>OKRADNÚŤ HRÁČA</h4><p class="owner-help">Systém náhodne vyberie hráča v tvojej krajine. Nemusíš zadávať jeho meno. Ak ťa polícia chytí, ideš automaticky do väzenia.</p><button class="danger-btn" id="randomPlayerRobbery">OKRADNÚŤ NÁHODNÉHO HRÁČA</button><p class="notice action-result" id="randomRobberyResult" aria-live="polite"></p><small class="owner-help">Vykúpenie z väzenia: 50 € za každú začatú minútu.</small></div></section>
 </section>
 <section class="page-panel" data-page-panel="pharaoh"><section class="game-section"><div class="garage-block pharaoh-event"><h4>𓂀 FARAÓN V EGY PTE</h4><p class="owner-help">Poraz starovekého Faraóna pomocou zázračného kameňa. Odmena je v kreditoch a eurách. Jeden pokus za nastavený počet dní.</p><div class="crime-reward"><span>ZÁZRAČNÉ KAMENE</span><b id="pharaohStones">0</b></div><div class="crime-reward"><span>ODMENA</span><b id="pharaohReward">50–150 kreditov + €</b></div><button class="danger-btn" id="pharaohAttack">POUŽIŤ KAMEŇ A ZAÚTOČIŤ</button><p class="notice" id="pharaohResult"></p></div></section></section>
 <section class="page-panel" data-page-panel="group-robbery"><section class="game-section group-heist-page">
@@ -359,4 +367,4 @@
 </section>
 <div class="mini-chat-slot"><div id="miniChat" class="mini-chat card" hidden><div class="section-head"><div><p class="eyebrow">ŽIVÉ SPOJENIE</p><h3>MINI MESTSKÝ CHAT</h3></div><span class="live-dot"></span></div><div id="miniMessages" class="messages"></div><form id="miniChatForm"><input id="miniChatInput" maxlength="240" placeholder="Napíš správu do mesta..."><button class="send" aria-label="Odoslať správu">➤</button></form></div></div>
 <footer><span>MAFIA EMPIRE © 2026</span><span>VLASTNÉ PODSVETIE. VLASTNÉ PRAVIDLÁ.</span></footer>
-</main><div id="toast" class="toast"></div><script src="/app.js?v=20261213-crime-car-timers-garage-1"></script></body></html>
+</main><div id="toast" class="toast"></div><script src="/app.js?v=20261213-owner-timer-panel-1"></script></body></html>
