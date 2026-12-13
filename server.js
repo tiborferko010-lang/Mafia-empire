@@ -152,6 +152,7 @@ const DEFAULT_GAME_SETTINGS = {
   mystery_package: { enabled:true, cooldown_hours:6, cash_min:10000, cash_max:3000000, credits_min:1, credits_max:20, ammo_min:20, ammo_max:60 },
   drugs: { enabled:true, cooldown_seconds:600, buy_cost:2500, reward_min:4000, reward_max:12000, success_chance:60, fail_jail_seconds:300, wanted:5, xp_min:8, xp_max:18 },
   human_trade: { enabled:true, cooldown_hours:24, demand_refresh_hours:6, fail_jail_seconds:600, cash_per_person:5000, credits_per_person:1, ships:[{key:'skiff',name:'Rýchly čln',rent:10000,capacity:2,risk:12},{key:'coaster',name:'Pobrežná loď',rent:22000,capacity:5,risk:23},{key:'freighter',name:'Nákladná loď',rent:40000,capacity:10,risk:38}] },
+  truck_robbery: { enabled:true, base_chance:38, reward_min:12000, reward_max:35000, fail_jail_seconds:900 },
   balance: { minimum_success_chance:15, maximum_success_chance:90, pity_after_failures:3 }
 };
 async function getGameSettings() {
@@ -177,6 +178,7 @@ async function getGameSettings() {
     mystery_package: { ...DEFAULT_GAME_SETTINGS.mystery_package, ...(stored.mystery_package || {}) },
     drugs: { ...DEFAULT_GAME_SETTINGS.drugs, ...(stored.drugs || {}) },
     human_trade: { ...DEFAULT_GAME_SETTINGS.human_trade, ...(stored.human_trade || {}), ships: Array.isArray(stored.human_trade?.ships) ? stored.human_trade.ships : DEFAULT_GAME_SETTINGS.human_trade.ships },
+    truck_robbery: { ...DEFAULT_GAME_SETTINGS.truck_robbery, ...(stored.truck_robbery || {}) },
     balance: { ...DEFAULT_GAME_SETTINGS.balance, ...(stored.balance || {}) },
     countries: Array.isArray(stored.countries) ? stored.countries : DEFAULT_COUNTRIES,
     player_robbery: { ...DEFAULT_GAME_SETTINGS.player_robbery, ...(stored.player_robbery || {}) },
@@ -517,6 +519,69 @@ app.post('/api/pharaoh/attack', auth, async(req,res)=>{
 });
 
 
+
+
+const TRUCK_ROBBERY_LOADOUTS = {
+  gear: [
+    { key:'basic', name:'Základná výstroj', cost:3000, bonus:0 },
+    { key:'pro', name:'Profesionálna výstroj', cost:9000, bonus:9 },
+    { key:'elite', name:'Špecializovaná výstroj', cost:18000, bonus:16 }
+  ],
+  vehicle: [
+    { key:'van', name:'Nenápadná dodávka', cost:5000, bonus:0 },
+    { key:'suv', name:'Výkonné SUV', cost:12000, bonus:7 },
+    { key:'armored', name:'Obrnený transport', cost:24000, bonus:13 }
+  ],
+  investment: [
+    { key:'small', name:'Malá investícia', cost:5000, bonus:0, reward:0.8 },
+    { key:'medium', name:'Stredná investícia', cost:15000, bonus:7, reward:1 },
+    { key:'large', name:'Veľká investícia', cost:30000, bonus:13, reward:1.35 }
+  ]
+};
+async function getTruckRobberyState(username, settings) {
+  const cfg=settings.truck_robbery, timer=Math.max(1,Number(settings.timers.truck_robbery_seconds||900));
+  const last=await supabase.from('game_audit_logs').select('created_at').eq('actor_username',username).eq('action','truck_robbery_run').order('created_at',{ascending:false}).limit(1).maybeSingle();
+  if(last.error)throw last.error;
+  const lastAt=last.data?.created_at?new Date(last.data.created_at).getTime():0;
+  return {readyAt:lastAt+timer*1000,cooldownSeconds:timer};
+}
+app.get('/api/truck-robbery',auth,async(req,res)=>{
+  try{
+    const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);
+    if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});
+    const state=await getTruckRobberyState(req.username,settings);
+    res.json({enabled:settings.truck_robbery.enabled!==false,...state,cash:Number(row.cash||0),level:Number(row.level||1),baseChance:Number(settings.truck_robbery.base_chance||38),rewardMin:Number(settings.truck_robbery.reward_min||12000),rewardMax:Number(settings.truck_robbery.reward_max||35000),failJailSeconds:Number(settings.truck_robbery.fail_jail_seconds||900),loadouts:TRUCK_ROBBERY_LOADOUTS});
+  }catch(e){console.error('Lúpež kamiónu:',e.message);res.status(500).json({error:'Lúpež kamiónu sa nepodarilo načítať.'});}
+});
+app.post('/api/truck-robbery/run',auth,async(req,res)=>{
+  try{
+    const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);
+    if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});
+    const cfg=settings.truck_robbery,now=Date.now();
+    if(cfg.enabled===false)return res.status(403).json({error:'Táto aktivita je momentálne vypnutá.'});
+    if(Number(row.jail_until||0)>now)return res.status(400).json({error:'Počas pobytu vo väzení nemôžeš plánovať akciu.'});
+    const state=await getTruckRobberyState(req.username,settings);
+    if(state.readyAt>now)return res.status(429).json({error:'Ďalšiu akciu môžeš vykonať o '+Math.ceil((state.readyAt-now)/1000)+' sekúnd.'});
+    const pick=(group,key)=>TRUCK_ROBBERY_LOADOUTS[group].find(item=>item.key===String(key||''));
+    const gear=pick('gear',req.body.gear),vehicle=pick('vehicle',req.body.vehicle),investment=pick('investment',req.body.investment);
+    if(!gear||!vehicle||!investment)return res.status(400).json({error:'Vyber výstroj, vozidlo aj výšku investície.'});
+    const totalCost=gear.cost+vehicle.cost+investment.cost;
+    if(!Number.isSafeInteger(totalCost)||Number(row.cash||0)<totalCost)return res.status(400).json({error:'Na zvolenú výbavu a investíciu nemáš dosť hotovosti.'});
+    const levelBonus=Math.min(12,Math.floor(Math.max(0,Number(row.level||1)-1)/2));
+    const chance=Math.max(5,Math.min(90,Number(cfg.base_chance||38)+gear.bonus+vehicle.bonus+investment.bonus+levelBonus));
+    const success=Math.random()*100<chance;
+    const reward=success?Math.floor((Number(cfg.reward_min||12000)+Math.random()*(Number(cfg.reward_max||35000)-Number(cfg.reward_min||12000)+1))*investment.reward):0;
+    const jailSeconds=success?0:Number(cfg.fail_jail_seconds||900);
+    const xp=success?Math.floor(10+Math.random()*16):0;
+    const xpTotal=Number(row.xp||0)+xp;
+    const patch={cash:Number(row.cash||0)-totalCost+reward,xp:xpTotal,level:Math.max(Number(row.level||1),Math.floor(xpTotal/1000)+1),wanted:Math.min(100,Number(row.wanted||0)+(success?4:12)),respect:Number(row.respect||0)+(success?Math.max(1,Math.floor(xp/4)):0),jail_until:success?Number(row.jail_until||0):now+jailSeconds*1000,last_active:new Date().toISOString()};
+    const {data:updated,error}=await supabase.from('players').update(patch).eq('username',req.username).select('*').single();
+    if(error)throw error;
+    await writeAudit(req.username,'truck_robbery_run',req.username,{gear:gear.key,vehicle:vehicle.key,investment:investment.key,totalCost,chance,success,reward,xp,jailSeconds});
+    const result=success?'Akcia sa podarila! Získal si '+reward.toLocaleString('sk-SK')+' €, '+xp+' XP. Náklady: '+totalCost.toLocaleString('sk-SK')+' €.':'Akcia zlyhala. Prišiel si o investovaných '+totalCost.toLocaleString('sk-SK')+' € a dostávaš trest väzenia na '+jailSeconds+' sekúnd.';
+    res.json({player:publicPlayer(updated),success,reward,xp,chance,totalCost,result});
+  }catch(e){console.error('Lúpež kamiónu:',e.message);res.status(400).json({error:e.message||'Akciu sa nepodarilo dokončiť.'});}
+});
 
 function humanTradeDemand(settings, now = Date.now()) {
   const refreshMs = Math.max(1, Number(settings.demand_refresh_hours || 6)) * 3600000;
@@ -1789,6 +1854,13 @@ app.patch('/api/owner/settings', auth, ownerOnly, async (req, res) => {
     }
     if(input.mystery_package){next.mystery_package={...current.mystery_package};for(const key of ['cooldown_hours','cash_min','cash_max','credits_min','credits_max','ammo_min','ammo_max'])if(input.mystery_package[key]!==undefined)next.mystery_package[key]=numberField(input.mystery_package,key,key==='cooldown_hours'?1:0,key==='cooldown_hours'?168:key.startsWith('cash')?3000000:key.startsWith('credits')?20:200);if(input.mystery_package.enabled!==undefined)next.mystery_package.enabled=input.mystery_package.enabled===true;if(next.mystery_package.cash_max<next.mystery_package.cash_min||next.mystery_package.credits_max<next.mystery_package.credits_min||next.mystery_package.ammo_max<next.mystery_package.ammo_min)throw new Error('Skontroluj rozsahy odmien záhadného balíčka.');}
 
+
+    if(input.truck_robbery){
+      next.truck_robbery={...current.truck_robbery};
+      for(const key of ['base_chance','reward_min','reward_max','fail_jail_seconds'])if(input.truck_robbery[key]!==undefined)next.truck_robbery[key]=numberField(input.truck_robbery,key,0,key==='base_chance'?85:key==='fail_jail_seconds'?86400:100000000);
+      if(input.truck_robbery.enabled!==undefined)next.truck_robbery.enabled=input.truck_robbery.enabled===true;
+      if(next.truck_robbery.reward_max<next.truck_robbery.reward_min)throw new Error('Maximálna odmena za lúpež kamiónu musí byť aspoň minimálna.');
+    }
     if(input.human_trade){
       next.human_trade={...current.human_trade};
       for(const key of ['cooldown_hours','demand_refresh_hours','fail_jail_seconds','cash_per_person','credits_per_person'])if(input.human_trade[key]!==undefined)next.human_trade[key]=numberField(input.human_trade,key,key==='cooldown_hours'||key==='demand_refresh_hours'?1:0,key==='cooldown_hours'?168:key==='demand_refresh_hours'?24:key==='fail_jail_seconds'?86400:10000000);
