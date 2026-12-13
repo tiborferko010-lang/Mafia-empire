@@ -2066,6 +2066,12 @@ app.patch('/api/owner/settings', auth, ownerOnly, async (req, res) => {
       for(const [key,[min,max]] of Object.entries(bounds))if(input.red_light[key]!==undefined)next.red_light[key]=numberField(input.red_light,key,min,max);
       if(input.red_light.enabled!==undefined)next.red_light.enabled=input.red_light.enabled===true;
     }
+    if(input.daily_tasks){
+      next.daily_tasks={...current.daily_tasks};
+      next.daily_tasks.reward_per_task=numberField(input.daily_tasks,'reward_per_task',0,100000000);
+      next.daily_tasks.completion_bonus=numberField(input.daily_tasks,'completion_bonus',0,100000000);
+      if(input.daily_tasks.enabled!==undefined)next.daily_tasks.enabled=input.daily_tasks.enabled===true;
+    }
     if(input.personal_goals){
       const goals=input.personal_goals.goals;
       if(!Array.isArray(goals)||goals.length<1||goals.length>30)throw new Error('Osobné ciele musia obsahovať 1 až 30 položiek.');
