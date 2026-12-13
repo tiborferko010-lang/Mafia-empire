@@ -496,7 +496,7 @@ app.get('/api/timers', auth, async (req, res) => {
       { key:'human-trade', icon:'🚢', name:'Námorná udalosť', readyAt:lastAt(humanTradeLast)+Number(settings.human_trade.cooldown_hours||24)*3600000 },
       { key:'drugs', icon:'📦', name:'Drogová aktivita', readyAt:lastAt(drugsLast)+Number(settings.drugs.cooldown_seconds||600)*1000 },
       { key:'mystery-package', icon:'🎁', name:'Záhadný balíček', readyAt:lastAt(mysteryLast)+Number(settings.mystery_package.cooldown_hours||6)*3600000 },
-      { key:'mafia-work', icon:'💼', name:'Práca pre mafiu', readyAt:lastAt(mafiaWorkLast)+Number(mafiaCfg.cooldown_minutes||30)*60000 },
+      { key:'mafia-work', icon:'💼', name:'Práca pre mafiu', readyAt:Math.max(lastAt(mafiaWorkLast)+Number(mafiaCfg.cooldown_minutes||30)*60000,(mafiaWorkSummary(row,mafiaCfg,now).activeShift?.endsAt||0)+Number(mafiaCfg.cooldown_minutes||30)*60000) },
       { key:'red-light-sale', icon:'🌹', name:'Dohoda s pápežom', readyAt:redSaleReadyAt }
     ].filter(t => t.key !== 'jail' || t.readyAt > now).map(t => ({ ...t, remaining:Math.max(0, Math.ceil((t.readyAt-now)/1000)), ready:t.readyAt <= now }));
     res.json({ timers, serverNow:now, jailUntil:Number(row.jail_until || 0) });
@@ -601,8 +601,8 @@ app.patch('/api/personal-goals/visibility',auth,async(req,res)=>{
 
 function mafiaWorkState(row){const raw=row.mafia_work_state&&typeof row.mafia_work_state==='object'?row.mafia_work_state:{};return {shifts:Array.isArray(raw.shifts)?raw.shifts.filter(x=>x&&Number.isFinite(Number(x.startedAt))&&Number.isFinite(Number(x.durationHours))).slice(-50):[]};}
 function mafiaWorkSummary(row,cfg,now=Date.now()){
- const state=mafiaWorkState(row),weekAgo=now-7*86400000,shifts=state.shifts.filter(x=>Number(x.startedAt)>=weekAgo),used=shifts.reduce((n,x)=>n+Number(x.durationHours),0),active=state.shifts.find(x=>!x.claimed&&Number(x.endsAt)>now),last=state.shifts.reduce((n,x)=>Math.max(n,Number(x.startedAt)||0),0),rankIndex=RANKS.reduce((n,x,i)=>Number(row.xp||0)>=x.xp?i:n,0),hourly=Number(cfg.reward_per_hour_base||1500)+rankIndex*Number(cfg.reward_per_rank_step||250),cooldownMs=Number(cfg.cooldown_minutes||30)*60000;
- return {enabled:cfg.enabled!==false,rank:rankForXp(row.xp||0),rankIndex,weeklyLimit:Number(cfg.weekly_hours||24),weeklyUsed:used,weeklyRemaining:Math.max(0,Number(cfg.weekly_hours||24)-used),activeShift:active||null,readyAt:last+cooldownMs,now,hourlyReward:hourly,cash:Number(row.cash||0),availableDurations:[1,2,4,8].filter(n=>n<=Math.max(0,Number(cfg.weekly_hours||24)-used))};
+ const state=mafiaWorkState(row),weekAgo=now-7*86400000,shifts=state.shifts.filter(x=>Number(x.startedAt)>=weekAgo),used=shifts.reduce((n,x)=>n+Number(x.durationHours),0),active=state.shifts.find(x=>!x.claimed&&Number(x.endsAt)>now),last=state.shifts.reduce((best,x)=>!best||Number(x.endsAt)>Number(best.endsAt)?x:best,null),rankIndex=RANKS.reduce((n,x,i)=>Number(row.xp||0)>=x.xp?i:n,0),hourly=Number(cfg.reward_per_hour_base||1500)+rankIndex*Number(cfg.reward_per_rank_step||250),cooldownMs=Number(cfg.cooldown_minutes||30)*60000;
+ return {enabled:cfg.enabled!==false,rank:rankForXp(row.xp||0),rankIndex,weeklyLimit:Number(cfg.weekly_hours||24),weeklyUsed:used,weeklyRemaining:Math.max(0,Number(cfg.weekly_hours||24)-used),activeShift:active||null,readyAt:(last?Number(last.endsAt):0)+cooldownMs,now,hourlyReward:hourly,cash:Number(row.cash||0),availableDurations:[1,2,4,8].filter(n=>n<=Math.max(0,Number(cfg.weekly_hours||24)-used))};
 }
 app.get('/api/mafia-work',auth,async(req,res)=>{
  try{const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});res.json(mafiaWorkSummary(row,settings.mafia_work||DEFAULT_GAME_SETTINGS.mafia_work));}
