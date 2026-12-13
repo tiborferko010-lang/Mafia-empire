@@ -387,3 +387,48 @@ button:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.5)}
 .advent-panel{padding:26px;background:radial-gradient(ellipse at 50% 0%,#6b4d2526,transparent 55%),linear-gradient(145deg,#191711,#10100e)}.advent-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:20px 0}.advent-summary>div{display:grid;gap:7px;padding:14px;background:#15130f;border:1px solid #6b5938}.advent-summary small{font-size:9px;letter-spacing:1px;color:#b9ad91}.advent-summary b{font:20px Georgia;color:#e6cf96}.advent-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}.advent-gift{display:flex;min-height:180px;flex-direction:column;align-items:center;justify-content:space-between;gap:9px;padding:12px 8px;text-align:center;background:linear-gradient(155deg,#29251a,#12120f);border:1px solid #75603b;border-radius:10px}.advent-gift.locked{opacity:.55;filter:saturate(.55)}.advent-gift.claimed{border-color:#637e55;background:linear-gradient(155deg,#1d2b1d,#101510)}.advent-gift-day{font-size:10px;letter-spacing:1px;color:#d9c18c}.advent-gift-icon{font-size:27px}.advent-gift-rewards{display:grid;gap:4px;font-size:10px;color:#d6d0bb}.advent-gift button{width:100%;font-size:9px;padding:8px 4px}.advent-gift button:disabled{opacity:.48;cursor:not-allowed}.advent-inactive{grid-column:1/-1;padding:30px;text-align:center;background:#171611;border:1px solid #625234;color:#d7c89e}.advent-panel>.notice{margin-top:16px}@media(max-width:900px){.advent-calendar-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:560px){.advent-calendar-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.advent-summary{grid-template-columns:1fr}.advent-gift{min-height:160px}}
 
 .pope-panel{padding:26px;background:radial-gradient(ellipse at 82% 0%,#8d74402b,transparent 48%),linear-gradient(145deg,#211c14,#100f0d)}.pope-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:20px 0}.pope-stats>div{display:grid;gap:7px;padding:15px;background:#15130f;border:1px solid #625234}.pope-stats small{font-size:9px;letter-spacing:1px;color:#c3b28d}.pope-stats b{font:20px Georgia;color:#e7cf9d}.pope-action{display:flex;align-items:end;gap:14px;flex-wrap:wrap;padding:20px;background:#17140f;border:1px solid #625234}.pope-action label{width:100%;font-size:10px;letter-spacing:1px;color:#c7b58d}.pope-action select{min-width:220px;padding:12px;background:#0e0e0c;color:#eee;border:1px solid #6b5938}.pope-cooldown{display:flex;align-items:center;gap:12px;margin-top:16px;padding:16px;background:#17140f;border:1px solid #625234;color:#e2c98e}.pope-panel button:disabled{opacity:.45;cursor:not-allowed}@media(max-width:700px){.pope-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.pope-action{align-items:stretch;flex-direction:column}.pope-action select,.pope-action button{width:100%}}
+
+
+/* International group robbery – cinematic heist lobby */
+.group-heist-page{display:grid;gap:18px}
+.group-heist-hero{position:relative;display:grid;grid-template-columns:minmax(210px,34%) 1fr;min-height:240px;overflow:hidden;border:1px solid #63452c;border-radius:12px;background:radial-gradient(ellipse at 18% 55%,#8d4a262b,transparent 45%),linear-gradient(115deg,#17110f,#090b0d 68%);box-shadow:0 18px 48px #0008}
+.group-heist-art{position:relative;min-height:240px;overflow:hidden;background:linear-gradient(180deg,#121a25,#251710 80%);border-right:1px solid #76502c55}
+.heist-moon{position:absolute;width:92px;height:92px;left:25%;top:24px;border-radius:50%;background:radial-gradient(circle,#d8bb7b 0 25%,#9a7445 26% 50%,#76553655 51%);box-shadow:0 0 42px #c79a5b66}
+.heist-building{position:absolute;bottom:0;left:17%;width:70%;height:130px;background:linear-gradient(90deg,#121315,#25201c,#101214);border:1px solid #7e6545;box-shadow:0 0 30px #000}
+.heist-building:before{content:"";position:absolute;left:-12px;right:-12px;top:-15px;height:16px;background:#28211a;border:1px solid #72583b}
+.heist-building i{display:inline-block;width:17%;height:25px;margin:20px 3% 0;background:#d5a45a22;border:1px solid #a87a3d66;box-shadow:inset 0 0 12px #b77c3222}
+.heist-building b{position:absolute;left:42%;bottom:0;width:38px;height:56px;display:grid;place-items:center;border:3px solid #8b673a;border-bottom:0;color:#d4ad6d;background:#100f0e;font-size:23px}
+.heist-car{position:absolute;bottom:8px;left:4%;font-size:58px;color:#090a0b;transform:scaleX(1.7);text-shadow:0 3px 0 #87613b,0 0 18px #000}
+.heist-mask{position:absolute;right:9%;top:35%;font-size:48px;color:#e0c28a;opacity:.72;text-shadow:0 0 24px #d4a65c}
+.group-heist-copy{align-self:center;padding:26px 30px}
+.group-heist-copy h3{font:clamp(25px,3vw,39px) Georgia,serif;letter-spacing:1px;color:#f0d7a7;margin:5px 0 12px;text-shadow:0 4px 20px #000}
+.group-heist-copy>p:not(.eyebrow){max-width:680px;color:#c5b7a4;line-height:1.7}
+.group-heist-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.group-heist-tags span{padding:8px 10px;border:1px solid #705332;background:#241a14;color:#d9bd8c;border-radius:4px;font-size:9px;font-weight:900;letter-spacing:1px}
+.group-heist-dashboard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.group-heist-stat{padding:17px;border:1px solid #4d3b29;border-radius:8px;background:linear-gradient(145deg,#1b1713,#0d0e0f);display:grid;gap:7px}
+.group-heist-stat span{font-size:9px;letter-spacing:1.5px;color:#bda276;font-weight:900}
+.group-heist-stat strong{font:30px Georgia,serif;color:#f0d29a}
+.group-heist-stat small{color:#928678;font-size:10px}
+.group-heist-panel{padding:20px;border:1px solid #44362a;border-radius:9px;background:linear-gradient(150deg,#171412,#0c0d0e)}
+.group-heist-rooms{display:grid;gap:10px;margin:15px 0}
+.group-heist-room{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid #3c3329;border-radius:7px;background:#111214}
+.group-heist-room-icon{width:44px;height:44px;display:grid;place-items:center;border:1px solid #78572f;background:linear-gradient(145deg,#392819,#15120f);color:#e2c18a;font-size:25px;border-radius:6px}
+.group-heist-room-info{flex:1;min-width:0;display:grid;gap:7px}
+.group-heist-room-info b{color:#ead2a8;font-size:12px;letter-spacing:1px}
+.group-heist-room-info span{color:#9e9488;font-size:10px}
+.group-heist-progress{height:5px;background:#2c2925;border-radius:9px;overflow:hidden}
+.group-heist-progress i{display:block;height:100%;background:linear-gradient(90deg,#85552b,#e0bd79);box-shadow:0 0 12px #c18b43}
+.group-heist-room-status{font-size:9px;letter-spacing:1px;color:#c7a46d;font-weight:900;white-space:nowrap}
+.group-heist-empty{padding:30px 15px;text-align:center;border:1px dashed #59452e;border-radius:7px;background:#15120f}
+.group-heist-empty>span{display:block;font-size:34px;color:#b68a50}
+.group-heist-empty b{display:block;margin:8px;color:#e3c28d}
+.group-heist-empty p{margin:0;color:#928679;font-size:11px}
+.group-heist-join{width:100%;min-height:48px;letter-spacing:1.4px}
+.group-heist-shop-note{display:flex;align-items:center;gap:14px;padding:15px 18px;border:1px solid #6b542f;border-radius:8px;background:linear-gradient(110deg,#282014,#13110e)}
+.group-heist-coin{width:38px;height:38px;display:grid;place-items:center;border-radius:50%;border:1px solid #bd9453;color:#e5c27e;font-size:22px}
+.group-heist-shop-note>div{flex:1}
+.group-heist-shop-note b{color:#e8d0a4;font-size:12px}
+.group-heist-shop-note p{margin:5px 0 0;color:#a99b88;font-size:11px;line-height:1.5}
+.group-heist-shop-note strong{color:#e9c27c}
+@media(max-width:700px){.group-heist-hero{grid-template-columns:1fr}.group-heist-art{min-height:165px;border-right:0;border-bottom:1px solid #76502c55}.group-heist-copy{padding:20px}.group-heist-dashboard{grid-template-columns:1fr}.group-heist-stat{grid-template-columns:1fr auto;align-items:center}.group-heist-stat small{grid-column:1/-1}.group-heist-room{gap:9px;padding:10px}.group-heist-room-status{font-size:8px}.group-heist-shop-note{align-items:flex-start;flex-wrap:wrap}.group-heist-shop-note .secondary-btn{width:100%}}
