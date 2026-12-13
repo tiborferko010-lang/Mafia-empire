@@ -424,8 +424,13 @@ app.post('/api/logout', (req, res) => {
 });
 
 app.get('/api/me', auth, async (req, res) => {
-  const row = await currentPlayer(req, res);
-  if (row) res.json({ player: publicPlayer(row) });
+  try{
+    let row=await currentPlayer(req,res);if(!row)return;
+    const settings=await getGameSettings();
+    const awarded=await awardPersonalGoals(row,settings.personal_goals,req.username);
+    row=awarded.row||row;
+    res.json({player:publicPlayer(row),personalGoalRewards:awarded.rewards,personalGoalsUnlocked:awarded.unlocked});
+  }catch(error){console.error('Načítanie hráča:',error.message);res.status(500).json({error:'Údaje hráča sa nepodarilo načítať.'});}
 });
 
 app.get('/api/missions',auth,async(req,res)=>{
@@ -568,6 +573,30 @@ function personalGoalView(goal,row,badges) {
  const progress=personalGoalMetric(row,goal.metric),tiers=['bronze','silver','gold'];
  return {...goal,progress,tiers:tiers.map(tier=>({key:tier,...goal.tiers[tier],completed:Boolean(badges?.[goal.key]?.[tier]),completed_at:badges?.[goal.key]?.[tier]?.completed_at||null}))};
 }
+async function awardPersonalGoals(row,cfg,username){
+ if(!row||!cfg||cfg.enabled===false)return {row,rewards:{cash:0,credits:0},unlocked:[]};
+ const rawBadges=row.personal_goal_badges&&typeof row.personal_goal_badges==='object'?row.personal_goal_badges:{};
+ const badges={...rawBadges};let cashReward=0,creditReward=0;const unlocked=[];
+ for(const goal of cfg.goals||[]){
+  if(goal.enabled===false)continue;
+  const progress=personalGoalMetric(row,goal.metric);
+  badges[goal.key]=badges[goal.key]&&typeof badges[goal.key]==='object'?{...badges[goal.key]}:{};
+  for(const tier of ['bronze','silver','gold']){
+   const rule=goal.tiers?.[tier];
+   if(rule&&progress>=Number(rule.threshold||0)&&!badges[goal.key][tier]){
+    badges[goal.key][tier]={completed_at:new Date().toISOString()};
+    cashReward+=Number(rule.cash||0);creditReward+=Number(rule.credits||0);
+    unlocked.push({goal:goal.name,tier,cash:Number(rule.cash||0),credits:Number(rule.credits||0)});
+   }
+  }
+ }
+ if(!unlocked.length)return {row,rewards:{cash:0,credits:0},unlocked:[]};
+ const {data,error}=await supabase.from('players').update({personal_goal_badges:badges,cash:Number(row.cash||0)+cashReward,credits:Number(row.credits||0)+creditReward}).eq('username',username).eq('personal_goal_badges',JSON.stringify(rawBadges)).select('*').maybeSingle();
+ if(error)throw error;
+ if(!data)return {row:await loadPlayer(username),rewards:{cash:0,credits:0},unlocked:[]};
+ await writeAudit(username,'personal_goals_claimed',username,{unlocked,cashReward,creditReward});
+ return {row:data,rewards:{cash:cashReward,credits:creditReward},unlocked};
+}
 function adventWindow(now=Date.now()){const d=new Date(now),year=d.getUTCFullYear(),month=d.getUTCMonth()+1,day=d.getUTCDate();return {year,month,day,active:month===12&&day>=1&&day<=27,expired:month===12&&day>27};}
 function adventPayload(row,cfg,now=Date.now()){const w=adventWindow(now),raw=row.advent_calendar_state&&typeof row.advent_calendar_state==='object'?row.advent_calendar_state:{},state=Number(raw.year)===w.year?raw:{year:w.year,claimed:[]},claimed=new Set(state.claimed||[]),gifts=(cfg.gifts||DEFAULT_ADVENT_GIFTS).map(g=>({day:Number(g.day),cash:Number(g.cash||0),credits:Number(g.credits||0),ammo:Number(g.ammo||0),claimed:claimed.has(Number(g.day)),available:w.active&&Number(g.day)<=w.day})),nextReset=w.active?Date.UTC(w.year,11,Math.min(w.day+1,28)):0;return {enabled:cfg.enabled!==false,active:w.active&&cfg.enabled!==false,expired:w.expired,year:w.year,day:w.day,gifts,claimedCount:gifts.filter(g=>g.claimed).length,availableCount:gifts.filter(g=>g.available).length,nextReset,claimedDays:[...claimed]};}
 app.get('/api/advent-calendar',auth,async(req,res)=>{try{const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});res.json(adventPayload(row,settings.advent_calendar||DEFAULT_GAME_SETTINGS.advent_calendar));}catch(e){console.error('Adventný kalendár:',e.message);res.status(500).json({error:'Adventný kalendár sa nepodarilo načítať.'});}});
@@ -615,32 +644,10 @@ app.get('/api/personal-goals',auth,async(req,res)=>{
   if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});
   const cfg=settings.personal_goals||DEFAULT_GAME_SETTINGS.personal_goals;
   if(cfg.enabled===false)return res.status(403).json({error:'Osobné ciele sú momentálne vypnuté.'});
-  const badges=row.personal_goal_badges&&typeof row.personal_goal_badges==='object'?{...row.personal_goal_badges}:{};
-  let cashReward=0,creditReward=0,unlocked=[];
-  for(const goal of cfg.goals||[]){
-   if(goal.enabled===false)continue;
-   const progress=personalGoalMetric(row,goal.metric);
-   badges[goal.key]=badges[goal.key]&&typeof badges[goal.key]==='object'?{...badges[goal.key]}:{};
-   for(const tier of ['bronze','silver','gold']){
-    const rule=goal.tiers?.[tier];
-    if(rule&&progress>=Number(rule.threshold||0)&&!badges[goal.key][tier]){
-     badges[goal.key][tier]={completed_at:new Date().toISOString()};
-     cashReward+=Number(rule.cash||0);creditReward+=Number(rule.credits||0);
-     unlocked.push({goal:goal.name,tier,cash:Number(rule.cash||0),credits:Number(rule.credits||0)});
-    }
-   }
-  }
-  let updated=row;
-  if(unlocked.length){
-   const rawBadges=row.personal_goal_badges&&typeof row.personal_goal_badges==='object'?row.personal_goal_badges:{};
-   const {data,error}=await supabase.from('players').update({personal_goal_badges:badges,cash:Number(row.cash||0)+cashReward,credits:Number(row.credits||0)+creditReward}).eq('username',req.username).eq('personal_goal_badges',JSON.stringify(rawBadges)).select('*').maybeSingle();
-   if(error)throw error;
-   if(!data)return res.status(409).json({error:'Ciele sa práve aktualizovali. Obnov stránku a skús to znova.'});
-   updated=data;
-   await writeAudit(req.username,'personal_goals_claimed',req.username,{unlocked,cashReward,creditReward});
-  }
+  const awarded=await awardPersonalGoals(row,cfg,req.username),updated=awarded.row||row;
+  const badges=updated.personal_goal_badges&&typeof updated.personal_goal_badges==='object'?updated.personal_goal_badges:{};
   const goals=(cfg.goals||[]).filter(g=>g.enabled!==false).map(g=>personalGoalView(g,updated,badges));
-  res.json({enabled:true,goals,badges,showOnProfile:updated.show_personal_goals!==false,player:publicPlayer(updated),rewards:{cash:cashReward,credits:creditReward},unlocked});
+  res.json({enabled:true,goals,badges,showOnProfile:updated.show_personal_goals!==false,player:publicPlayer(updated),rewards:awarded.rewards,unlocked:awarded.unlocked});
  }catch(e){console.error('Osobné ciele:',e.message);res.status(500).json({error:'Osobné ciele sa nepodarilo načítať.'});}
 });
 app.patch('/api/personal-goals/visibility',auth,async(req,res)=>{
