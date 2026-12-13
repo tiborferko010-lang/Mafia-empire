@@ -119,12 +119,12 @@ const DEFAULT_ADVENT_GIFTS=Array.from({length:27},(_,i)=>({day:i+1,cash:1500+(i+
 const DEFAULT_GAME_SETTINGS = {
   site_content: { team: [], rules: 'Dodržiavaj pravidlá hry, správaj sa férovo k ostatným hráčom a nezneužívaj chyby systému.', info: 'Vitaj v Mafia Empire. Vybuduj si meno, získaj rešpekt a ovládni mesto.' },
   registration_rewards: { cash: 1000000, bank: 3000000, credits: 0, ammo: 100, vip_days: 3 },
-  exchange_prices: { health: 20, rename: 500, vip2: 50, vip15: 300, vip30: 500, bank1m: 60, bank5m: 275, bank15m: 700, bankActions5: 10, bankActions30: 30, stone: 100, protection1: 30, protection12: 180, protection24: 300, protection48: 480, ammo500: 200, ammo5000: 1500, doubleAttack: 760 },
+  exchange_prices: { health: 20, rename: 500, vip2: 50, vip15: 300, vip30: 500, bank1m: 60, bank5m: 275, bank15m: 700, bankActions5: 10, bankActions30: 30, stone: 100, protection1: 30, protection12: 180, protection24: 300, protection48: 480, ammo500: 200, ammo5000: 1500, groupRobbery5: 35, doubleAttack: 760 },
   protection_pricing: { rank_multipliers: [1, 1.2, 1.4, 1.7, 2] },
   shooting: { session_seconds: 30, xp_per_level: 100, points_min: 1, points_max: 3, civilian_penalty: 3 },
   combat: { attack_ammo_cost: 10, attack_damage: 20, double_attack_damage: 40, attack_min_chance: 8, attack_max_chance: 92, failed_health_loss: 5, attack_xp: 20, attack_respect: 5, max_attacks_per_target_day: 5 },
   criminality_features: {"crimes":true,"group_robbery":true,"shooting":true,"player_murder":true,"car_theft":true,"racing":true,"drugs":true,"human_trade":true,"truck_robbery":true,"personal_goals":true,"missions":true,"red_light":true,"mafia_work":true,"daily_tasks":true,"advent_calendar":true,"mystery_package":true,"pharaoh":true,"pope":true},
-  group_robbery: { enabled: true, daily_limit: 5, min_players: 3, reward_min: 3000, reward_max: 12000, fail_jail_seconds: 300, success_base_chance: 35, rank_bonus: 3 },
+  group_robbery: { enabled: true, daily_limit: 5, extra_attempts: 5, min_players: 3, reward_min: 3000, reward_max: 12000, fail_jail_seconds: 300, success_base_chance: 35, rank_bonus: 3 },
   rewards: { mission_cash_min: 70, mission_cash_max: 180, mission_xp_min: 12, mission_xp_max: 25 },
   difficulty: 'medium',
   player_robbery: { enabled:true, success_chance:42, steal_percent_min:5, steal_percent_max:15, jail_seconds:300, max_reward:25000 },
@@ -1489,12 +1489,12 @@ const CREDIT_ITEMS = [
   { key: 'protection48', name: '48 hodín ochrany', description: 'Počas ochrany na teba nikto nemôže zaútočiť.', price: 480, protectionHours: 48 },
   { key: 'ammo500', name: '500 nábojov', description: 'Pridá 500 nábojov do zásoby.', price: 200, ammo: 500 },
   { key: 'ammo5000', name: '5 000 nábojov', description: 'Pridá 5 000 nábojov do zásoby.', price: 1500, ammo: 5000 },
-  { key: 'groupRobbery5', name: '5 skupinových lúpeží navyše', description: 'Pridá päť ďalších pokusov do dnešnej polnoci. Základných 5 pokusov sa obnovuje každý deň.', price: 35, groupRobberyExtra: 5 },
+  { key: 'groupRobbery5', name: 'Skupinové lúpeže navyše', description: 'Pridá ďalšie pokusy do dnešnej polnoci. Základný limit sa obnovuje každý deň.', price: 35, groupRobberyExtra: 5 },
   { key: 'doubleAttack', name: 'Dvojitý útok', description: 'Najbližší útok spôsobí dvojnásobný zásah. Jednorazové použitie.', price: 760, doubleAttack: 1 }
 ];
 
 app.get('/api/exchange', auth, async (req, res) => {
-  try { const [settings, player] = await Promise.all([getGameSettings(), loadPlayer(req.username)]); res.json({ items: CREDIT_ITEMS.map(item => ({ ...item, price: exchangeItemPrice(item, player, settings) })) }); }
+  try { const [settings, player] = await Promise.all([getGameSettings(), loadPlayer(req.username)]); res.json({ items: CREDIT_ITEMS.map(item => ({ ...item, ...(item.key==='groupRobbery5'?{groupRobberyExtra:Number(settings.group_robbery.extra_attempts??5),description:'Pridá '+Number(settings.group_robbery.extra_attempts??5)+' ďalších pokusov do dnešnej polnoci.'}:{}), price: exchangeItemPrice(item, player, settings) })) }); }
   catch (error) { res.status(500).json({ error: 'Zmenáreň sa nepodarilo načítať.' }); }
 });
 
@@ -1504,7 +1504,7 @@ app.post('/api/exchange/buy', auth, async (req, res) => {
     const baseItem = CREDIT_ITEMS.find(entry => entry.key === String(req.body.item || ''));
     if (!baseItem) return res.status(400).json({ error: 'Táto ponuka neexistuje.' });
     const row = await loadPlayer(req.username);
-    const item = { ...baseItem, price: exchangeItemPrice(baseItem, row, settings) };
+    const item = { ...baseItem, ...(baseItem.key==='groupRobbery5'?{groupRobberyExtra:Number(settings.group_robbery.extra_attempts??5)}:{}), price: exchangeItemPrice(baseItem, row, settings) };
     if (!row) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
     if (Number(row.credits || 0) < item.price) return res.status(400).json({ error: 'Nemáš dostatok kreditov.' });
     if (item.rename) {
@@ -1525,7 +1525,8 @@ app.post('/api/exchange/buy', auth, async (req, res) => {
       if(error)throw error;
       if(!data)return res.status(409).json({error:'Účet sa práve zmenil. Obnov stránku a skús nákup znova.'});
       await writeAudit(req.username,'credit_exchange_purchase',req.username,{item:item.key,price:item.price,extraAttempts:item.groupRobberyExtra,day:today});
-      return res.json({player:publicPlayer(data),result:'Zakúpených 5 skupinových lúpeží navyše. Dnešný limit je teraz '+(5+currentExtra+item.groupRobberyExtra)+'.'});
+      const baseLimit=Math.max(0,Number(settings.group_robbery.daily_limit??5));
+      return res.json({player:publicPlayer(data),result:'Zakúpených '+item.groupRobberyExtra+' skupinových lúpeží navyše. Dnešný limit je teraz '+(baseLimit+currentExtra+item.groupRobberyExtra)+'.'});
     }
     const patch = { credits: Number(row.credits) - item.price };
     if (item.health) patch.health = item.health;
@@ -2167,7 +2168,7 @@ app.patch('/api/owner/settings', auth, ownerOnly, async (req, res) => {
     if (input.group_robbery) {
       next.group_robbery = { ...current.group_robbery };
       if(input.group_robbery.enabled!==undefined) next.group_robbery.enabled=input.group_robbery.enabled===true;
-      for (const key of ['daily_limit','min_players','reward_min','reward_max','fail_jail_seconds','success_base_chance','rank_bonus']) if(input.group_robbery[key]!==undefined) next.group_robbery[key]=numberField(input.group_robbery,key,0,100000);
+      for (const key of ['daily_limit','extra_attempts','min_players','reward_min','reward_max','fail_jail_seconds','success_base_chance','rank_bonus']) if(input.group_robbery[key]!==undefined) next.group_robbery[key]=numberField(input.group_robbery,key,0,100000);
       if(next.group_robbery.min_players<2||next.group_robbery.min_players>10||next.group_robbery.reward_max<next.group_robbery.reward_min||next.group_robbery.success_base_chance>95) throw new Error('Skontroluj nastavenia skupinovej lúpeže.');
     }
     if (input.combat) {
