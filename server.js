@@ -155,6 +155,7 @@ const DEFAULT_GAME_SETTINGS = {
   truck_robbery: { enabled:true, base_chance:38, reward_min:12000, reward_max:35000, fail_jail_seconds:900 },
   red_light: { enabled:true, open_cost:50000, max_staff:12, hire_cost:5000, income_per_staff_hour:1200, upkeep_per_staff_hour:250, base_income_per_level_hour:2500, upgrade_cost_base:30000, pope_sale_base:40000, pope_sale_per_level:25000, pope_sale_per_staff:3500, pope_cooldown_hours:168 },
   mafia_work: { enabled:true, cooldown_minutes:30, weekly_hours:24, reward_per_hour_base:1500, reward_per_rank_step:250 },
+  daily_tasks: { enabled:true, reward_per_task:2500, completion_bonus:10000 },
   personal_goals: { enabled:true, goals:[{"key":"level","name":"Rastúca legenda","description":"Dosiahni vyššiu hráčsku úroveň.","metric":"level","tiers":{"bronze":{"threshold":5,"cash":5000,"credits":0},"silver":{"threshold":15,"cash":20000,"credits":1},"gold":{"threshold":30,"cash":75000,"credits":3}}},{"key":"xp","name":"Skúsený veterán","description":"Nazbieraj skúsenosti a vybuduj si meno.","metric":"xp","tiers":{"bronze":{"threshold":1000,"cash":0,"credits":1},"silver":{"threshold":10000,"cash":0,"credits":3},"gold":{"threshold":50000,"cash":0,"credits":10}}},{"key":"respect","name":"Rešpekt ulíc","description":"Získaj rešpekt ostatných mafiánov.","metric":"respect","tiers":{"bronze":{"threshold":100,"cash":2500,"credits":0},"silver":{"threshold":500,"cash":10000,"credits":0},"gold":{"threshold":2000,"cash":30000,"credits":1}}},{"key":"race_wins","name":"Kráľ asfaltu","description":"Vyhraj mestské automobilové preteky.","metric":"race_wins","tiers":{"bronze":{"threshold":1,"cash":3000,"credits":0},"silver":{"threshold":10,"cash":12000,"credits":1},"gold":{"threshold":30,"cash":40000,"credits":3}}},{"key":"shooting_skill","name":"Ostré oko","description":"Zlepši svoju streleckú zručnosť.","metric":"shooting_skill","tiers":{"bronze":{"threshold":5,"cash":3000,"credits":0},"silver":{"threshold":20,"cash":12000,"credits":0},"gold":{"threshold":50,"cash":40000,"credits":2}}}] },
   balance: { minimum_success_chance:15, maximum_success_chance:90, pity_after_failures:3 }
 };
@@ -185,6 +186,7 @@ async function getGameSettings() {
     personal_goals: { ...DEFAULT_GAME_SETTINGS.personal_goals, ...(stored.personal_goals || {}), goals:Array.isArray(stored.personal_goals?.goals)?stored.personal_goals.goals:DEFAULT_GAME_SETTINGS.personal_goals.goals },
     red_light: { ...DEFAULT_GAME_SETTINGS.red_light, ...(stored.red_light || {}) },
     mafia_work: { ...DEFAULT_GAME_SETTINGS.mafia_work, ...(stored.mafia_work || {}) },
+    daily_tasks: { ...DEFAULT_GAME_SETTINGS.daily_tasks, ...(stored.daily_tasks || {}) },
     balance: { ...DEFAULT_GAME_SETTINGS.balance, ...(stored.balance || {}) },
     countries: Array.isArray(stored.countries) ? stored.countries : DEFAULT_COUNTRIES,
     player_robbery: { ...DEFAULT_GAME_SETTINGS.player_robbery, ...(stored.player_robbery || {}) },
@@ -492,6 +494,7 @@ app.get('/api/timers', auth, async (req, res) => {
       { key:'race', icon:'🏁', name:'Preteky', readyAt:Number(row.next_race_at || 0) },
       { key:'boxing', icon:'🥊', name:'Boxerský klub', readyAt:Number(row.next_boxing_at || 0) },
       { key:'mission', icon:'📋', name:'Misie', readyAt:Number(row.next_mission_at || 0) },
+      { key:'daily-tasks', icon:'📅', name:'Denné úlohy – reset', readyAt:Date.UTC(new Date(now).getUTCFullYear(),new Date(now).getUTCMonth(),new Date(now).getUTCDate()+1) },
       { key:'pharaoh', icon:'𓂀', name:'Faraón', readyAt:pharaohReadyAt },
       { key:'truck-robbery', icon:'🚛', name:'Lúpež kamiónu', readyAt:lastAt(truckLast)+Number(settings.timers.truck_robbery_seconds||900)*1000 },
       { key:'human-trade', icon:'🚢', name:'Námorná udalosť', readyAt:lastAt(humanTradeLast)+Number(settings.human_trade.cooldown_hours||24)*3600000 },
@@ -558,6 +561,30 @@ function personalGoalView(goal,row,badges) {
  const progress=personalGoalMetric(row,goal.metric),tiers=['bronze','silver','gold'];
  return {...goal,progress,tiers:tiers.map(tier=>({key:tier,...goal.tiers[tier],completed:Boolean(badges?.[goal.key]?.[tier]),completed_at:badges?.[goal.key]?.[tier]?.completed_at||null}))};
 }
+const DAILY_TASK_DEFS=[{key:'crimes',name:'Pouličný rozruch',description:'Vykonaj 3 zločiny.',action:'crime_committed',target:3,icon:'🕵️'},{key:'missions',name:'Spoľahlivý kuriér',description:'Dokonči 1 misiu.',action:'mission_completed',target:1,icon:'📋'},{key:'races',name:'Kráľ asfaltu',description:'Dokonči 1 automobilové preteky.',action:'race_completed',target:1,icon:'🏁'}];
+function dailyTaskDate(now=Date.now()){return new Date(now).toISOString().slice(0,10);}
+async function dailyTasksPayload(row,cfg,now=Date.now()){
+ const day=dailyTaskDate(now),start=new Date(day+'T00:00:00.000Z').toISOString();
+ const {data:logs,error}=await supabase.from('game_audit_logs').select('action').eq('actor_username',row.username).gte('created_at',start).in('action',DAILY_TASK_DEFS.map(t=>t.action));if(error)throw error;
+ const counts={};for(const log of logs||[])counts[log.action]=(counts[log.action]||0)+1;
+ const raw=row.daily_tasks_state&&typeof row.daily_tasks_state==='object'?row.daily_tasks_state:{},state=raw.date===day?raw:{date:day,claimed:[],bonusClaimed:false};
+ const tasks=DAILY_TASK_DEFS.map(t=>({key:t.key,name:t.name,description:t.description,icon:t.icon,progress:Math.min(t.target,counts[t.action]||0),target:t.target,completed:(counts[t.action]||0)>=t.target,claimed:(state.claimed||[]).includes(t.key),reward:Number(cfg.reward_per_task||0)}));
+ const allClaimed=tasks.every(t=>t.claimed),bonusClaimed=state.bonusClaimed===true,nextReset=Date.UTC(new Date(now).getUTCFullYear(),new Date(now).getUTCMonth(),new Date(now).getUTCDate()+1);
+ return {enabled:cfg.enabled!==false,date:day,tasks,claimedCount:tasks.filter(t=>t.claimed).length,bonusClaimed,bonusReady:allClaimed&&!bonusClaimed,bonusReward:Number(cfg.completion_bonus||0),bank:Number(row.bank||0),nextReset};
+}
+app.get('/api/daily-tasks',auth,async(req,res)=>{try{const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});res.json(await dailyTasksPayload(row,settings.daily_tasks||DEFAULT_GAME_SETTINGS.daily_tasks));}catch(e){console.error('Denné úlohy:',e.message);res.status(500).json({error:'Denné úlohy sa nepodarilo načítať.'});}});
+app.post('/api/daily-tasks/claim',auth,async(req,res)=>{try{
+ const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});
+ const cfg=settings.daily_tasks||DEFAULT_GAME_SETTINGS.daily_tasks,now=Date.now(),payload=await dailyTasksPayload(row,cfg,now),key=String(req.body.task_key||'');
+ if(cfg.enabled===false)return res.status(403).json({error:'Denné úlohy sú momentálne vypnuté.'});
+ const task=payload.tasks.find(t=>t.key===key);if(!task)return res.status(400).json({error:'Neznáma denná úloha.'});
+ if(task.claimed)return res.status(409).json({error:'Odmenu za túto úlohu si už dnes prevzal.'});if(!task.completed)return res.status(400).json({error:'Táto úloha ešte nie je dokončená.'});
+ const raw=row.daily_tasks_state&&typeof row.daily_tasks_state==='object'?row.daily_tasks_state:{},state=raw.date===payload.date?raw:{date:payload.date,claimed:[],bonusClaimed:false},claimed=[...(state.claimed||[]),key];
+ const bonusReady=DAILY_TASK_DEFS.every(t=>claimed.includes(t.key))&&!state.bonusClaimed,reward=Number(cfg.reward_per_task||0),bonus=bonusReady?Number(cfg.completion_bonus||0):0,next={date:payload.date,claimed,bonusClaimed:state.bonusClaimed===true||bonusReady};
+ const {data,error}=await supabase.from('players').update({bank:Number(row.bank||0)+reward+bonus,daily_tasks_state:next}).eq('username',req.username).select('*').single();if(error)throw error;
+ await writeAudit(req.username,'daily_task_claimed',req.username,{task:key,reward,bonus,date:payload.date});
+ res.json({result:'Odmena pripísaná do banky: '+(reward+bonus).toLocaleString('sk-SK')+' €.',reward,bonus,player:publicPlayer(data),...(await dailyTasksPayload(data,cfg,now))});
+ }catch(e){console.error('Prevzatie dennej úlohy:',e.message);res.status(400).json({error:e.message||'Odmenu sa nepodarilo prevziať.'});}});
 app.get('/api/personal-goals',auth,async(req,res)=>{
  try{
   const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);
