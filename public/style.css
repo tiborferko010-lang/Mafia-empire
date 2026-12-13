@@ -288,3 +288,8 @@ button:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.5)}
 .status-pip{width:7px;height:7px;border-radius:50%;background:#d6a64f;box-shadow:0 0 9px #d6a64f}
 @media(max-width:900px){.game-sidebar .crime-nav{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.game-sidebar .crime-nav .sidebar-title{grid-column:1/-1}}
 @media(max-width:520px){.game-sidebar .crime-nav{grid-template-columns:1fr 1fr}.feature-coming{padding:17px}.feature-hero{align-items:flex-start;gap:12px}.feature-icon{flex-basis:54px;height:54px;font-size:28px}.feature-hero h3{font-size:21px}}
+
+/* Vražda hráča – prehľad súperov */
+.murder-toolbar{display:flex;align-items:center;gap:14px;margin:16px 0}.murder-toolbar input{margin:0;max-width:360px}.murder-toolbar span{font-size:10px;color:var(--muted)}
+.murder-player-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.murder-player{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px}.murder-player>div{display:grid;gap:5px}.murder-player small{font-size:9px}.murder-player button{font-size:9px;padding:9px 12px}.murder-player[hidden]{display:none!important}
+@media(max-width:650px){.murder-toolbar{align-items:stretch;flex-direction:column}.murder-toolbar input{max-width:none}.murder-player-list{grid-template-columns:1fr}}
