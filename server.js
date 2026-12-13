@@ -123,6 +123,7 @@ const DEFAULT_GAME_SETTINGS = {
   protection_pricing: { rank_multipliers: [1, 1.2, 1.4, 1.7, 2] },
   shooting: { session_seconds: 30, xp_per_level: 100, points_min: 1, points_max: 3, civilian_penalty: 3 },
   combat: { attack_ammo_cost: 10, attack_damage: 20, double_attack_damage: 40, attack_min_chance: 8, attack_max_chance: 92, failed_health_loss: 5, attack_xp: 20, attack_respect: 5, max_attacks_per_target_day: 5 },
+  criminality_features: {"crimes":true,"group_robbery":true,"shooting":true,"player_murder":true,"car_theft":true,"racing":true,"drugs":true,"human_trade":true,"truck_robbery":true,"personal_goals":true,"missions":true,"red_light":true,"mafia_work":true,"daily_tasks":true,"advent_calendar":true,"mystery_package":true,"pharaoh":true,"pope":true},
   group_robbery: { enabled: true, daily_limit: 5, min_players: 3, reward_min: 3000, reward_max: 12000, fail_jail_seconds: 300, success_base_chance: 35, rank_bonus: 3 },
   rewards: { mission_cash_min: 70, mission_cash_max: 180, mission_xp_min: 12, mission_xp_max: 25 },
   difficulty: 'medium',
@@ -176,6 +177,7 @@ async function getGameSettings() {
     
     shooting: { ...DEFAULT_GAME_SETTINGS.shooting, ...(stored.shooting || {}) },
     combat: { ...DEFAULT_GAME_SETTINGS.combat, ...(stored.combat || {}) },
+    criminality_features: { ...DEFAULT_GAME_SETTINGS.criminality_features, ...(stored.criminality_features || {}) },
     group_robbery: { ...DEFAULT_GAME_SETTINGS.group_robbery, ...(stored.group_robbery || {}) },
     timers: { ...DEFAULT_GAME_SETTINGS.timers, ...(stored.timers || {}) },
     vip: { ...DEFAULT_GAME_SETTINGS.vip, ...(stored.vip || {}) },
@@ -421,6 +423,45 @@ app.post('/api/login', async (req, res) => {
 app.post('/api/logout', (req, res) => {
   clearSessionCookie(res, req);
   res.json({ success: true });
+});
+
+// Majiteľský centrálny prepínač pre všetky položky sekcie KRIMINALITA.
+app.use('/api', async (req, res, next) => {
+  try {
+    const token = readCookies(req)[COOKIE_NAME];
+    if (!token) return next();
+    let payload;
+    try { payload = jwt.verify(token, JWT_SECRET); } catch { return next(); }
+    const p = req.path;
+    let key = null;
+    if (p === '/crimes' || p === '/crimes/commit') key = 'crimes';
+    else if (p.startsWith('/group-robbery')) key = 'group_robbery';
+    else if (p.startsWith('/shooting')) key = 'shooting';
+    else if (p === '/player/action' && String(req.body?.action || '') === 'attack') key = 'player_murder';
+    else if (p.startsWith('/car-thefts') || p.startsWith('/player-car-theft')) key = 'car_theft';
+    else if (p.startsWith('/racing')) key = 'racing';
+    else if (p.startsWith('/drugs')) key = 'drugs';
+    else if (p.startsWith('/human-trade')) key = 'human_trade';
+    else if (p.startsWith('/truck-robbery')) key = 'truck_robbery';
+    else if (p.startsWith('/personal-goals')) key = 'personal_goals';
+    else if (p.startsWith('/missions') || p === '/action/mission') key = 'missions';
+    else if (p.startsWith('/red-light')) key = 'red_light';
+    else if (p.startsWith('/mafia-work')) key = 'mafia_work';
+    else if (p.startsWith('/daily-tasks')) key = 'daily_tasks';
+    else if (p.startsWith('/advent-calendar')) key = 'advent_calendar';
+    else if (p.startsWith('/mystery-package')) key = 'mystery_package';
+    else if (p.startsWith('/pharaoh')) key = 'pharaoh';
+    else if (p.startsWith('/pope')) key = 'pope';
+    if (!key) return next();
+    const settings = await getGameSettings();
+    if (settings.criminality_features?.[key] === false) {
+      return res.status(403).json({ error: 'Túto funkciu momentálne vypol majiteľ hry.' });
+    }
+    return next();
+  } catch (error) {
+    console.error('Kontrola povolenia funkcie:', error.message);
+    return res.status(503).json({ error: 'Nastavenia hry sa dočasne nepodarilo overiť.' });
+  }
 });
 
 app.get('/api/me', auth, async (req, res) => {
@@ -2067,6 +2108,14 @@ app.patch('/api/owner/settings', auth, ownerOnly, async (req, res) => {
       if (!Number.isFinite(n) || n < min || n > max || (integer && !Number.isSafeInteger(n))) throw new Error('Neplatná hodnota: ' + key);
       return n;
     };
+    if (input.criminality_features !== undefined) {
+      const keys = Object.keys(DEFAULT_GAME_SETTINGS.criminality_features);
+      next.criminality_features = { ...current.criminality_features };
+      for (const key of keys) if (input.criminality_features[key] !== undefined) {
+        if (typeof input.criminality_features[key] !== 'boolean') throw new Error('Prepínač funkcie musí mať hodnotu zapnuté alebo vypnuté.');
+        next.criminality_features[key] = input.criminality_features[key];
+      }
+    }
     if (input.site_content !== undefined) {
       const content = input.site_content || {};
       if (!Array.isArray(content.team) || content.team.length > 30) throw new Error('Tím môže obsahovať najviac 30 členov.');
