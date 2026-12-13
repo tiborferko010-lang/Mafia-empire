@@ -115,6 +115,7 @@ async function auth(req, res, next) {
   }
 }
 
+const DEFAULT_ADVENT_GIFTS=Array.from({length:27},(_,i)=>({day:i+1,cash:1500+(i+1)*500,credits:[5,10,15,20,24,27].includes(i+1)?1:0,ammo:[3,8,13,18,23].includes(i+1)?25:0}));
 const DEFAULT_GAME_SETTINGS = {
   site_content: { team: [], rules: 'Dodržiavaj pravidlá hry, správaj sa férovo k ostatným hráčom a nezneužívaj chyby systému.', info: 'Vitaj v Mafia Empire. Vybuduj si meno, získaj rešpekt a ovládni mesto.' },
   registration_rewards: { cash: 1000000, bank: 3000000, credits: 0, ammo: 100, vip_days: 3 },
@@ -156,6 +157,7 @@ const DEFAULT_GAME_SETTINGS = {
   red_light: { enabled:true, open_cost:50000, max_staff:12, hire_cost:5000, income_per_staff_hour:1200, upkeep_per_staff_hour:250, base_income_per_level_hour:2500, upgrade_cost_base:30000, pope_sale_base:40000, pope_sale_per_level:25000, pope_sale_per_staff:3500, pope_cooldown_hours:168 },
   mafia_work: { enabled:true, cooldown_minutes:30, weekly_hours:24, reward_per_hour_base:1500, reward_per_rank_step:250 },
   daily_tasks: { enabled:true, reward_per_task:2500, completion_bonus:10000 },
+  advent_calendar: { enabled:true, gifts:DEFAULT_ADVENT_GIFTS },
   personal_goals: { enabled:true, goals:[{"key":"level","name":"Rastúca legenda","description":"Dosiahni vyššiu hráčsku úroveň.","metric":"level","tiers":{"bronze":{"threshold":5,"cash":5000,"credits":0},"silver":{"threshold":15,"cash":20000,"credits":1},"gold":{"threshold":30,"cash":75000,"credits":3}}},{"key":"xp","name":"Skúsený veterán","description":"Nazbieraj skúsenosti a vybuduj si meno.","metric":"xp","tiers":{"bronze":{"threshold":1000,"cash":0,"credits":1},"silver":{"threshold":10000,"cash":0,"credits":3},"gold":{"threshold":50000,"cash":0,"credits":10}}},{"key":"respect","name":"Rešpekt ulíc","description":"Získaj rešpekt ostatných mafiánov.","metric":"respect","tiers":{"bronze":{"threshold":100,"cash":2500,"credits":0},"silver":{"threshold":500,"cash":10000,"credits":0},"gold":{"threshold":2000,"cash":30000,"credits":1}}},{"key":"race_wins","name":"Kráľ asfaltu","description":"Vyhraj mestské automobilové preteky.","metric":"race_wins","tiers":{"bronze":{"threshold":1,"cash":3000,"credits":0},"silver":{"threshold":10,"cash":12000,"credits":1},"gold":{"threshold":30,"cash":40000,"credits":3}}},{"key":"shooting_skill","name":"Ostré oko","description":"Zlepši svoju streleckú zručnosť.","metric":"shooting_skill","tiers":{"bronze":{"threshold":5,"cash":3000,"credits":0},"silver":{"threshold":20,"cash":12000,"credits":0},"gold":{"threshold":50,"cash":40000,"credits":2}}}] },
   balance: { minimum_success_chance:15, maximum_success_chance:90, pity_after_failures:3 }
 };
@@ -187,6 +189,7 @@ async function getGameSettings() {
     red_light: { ...DEFAULT_GAME_SETTINGS.red_light, ...(stored.red_light || {}) },
     mafia_work: { ...DEFAULT_GAME_SETTINGS.mafia_work, ...(stored.mafia_work || {}) },
     daily_tasks: { ...DEFAULT_GAME_SETTINGS.daily_tasks, ...(stored.daily_tasks || {}) },
+    advent_calendar: { ...DEFAULT_GAME_SETTINGS.advent_calendar, ...(stored.advent_calendar || {}), gifts:Array.isArray(stored.advent_calendar?.gifts)?stored.advent_calendar.gifts:DEFAULT_ADVENT_GIFTS },
     balance: { ...DEFAULT_GAME_SETTINGS.balance, ...(stored.balance || {}) },
     countries: Array.isArray(stored.countries) ? stored.countries : DEFAULT_COUNTRIES,
     player_robbery: { ...DEFAULT_GAME_SETTINGS.player_robbery, ...(stored.player_robbery || {}) },
@@ -495,6 +498,7 @@ app.get('/api/timers', auth, async (req, res) => {
       { key:'boxing', icon:'🥊', name:'Boxerský klub', readyAt:Number(row.next_boxing_at || 0) },
       { key:'mission', icon:'📋', name:'Misie', readyAt:Number(row.next_mission_at || 0) },
       { key:'daily-tasks', icon:'📅', name:'Denné úlohy – reset', readyAt:Date.UTC(new Date(now).getUTCFullYear(),new Date(now).getUTCMonth(),new Date(now).getUTCDate()+1) },
+      ...(adventWindow(now).active?[{key:'advent-calendar',icon:'🎄',name:'Adventný kalendár – ďalšie okienko',readyAt:Date.UTC(new Date(now).getUTCFullYear(),11,new Date(now).getUTCDate()+1)}]:[]),
       { key:'pharaoh', icon:'𓂀', name:'Faraón', readyAt:pharaohReadyAt },
       { key:'truck-robbery', icon:'🚛', name:'Lúpež kamiónu', readyAt:lastAt(truckLast)+Number(settings.timers.truck_robbery_seconds||900)*1000 },
       { key:'human-trade', icon:'🚢', name:'Námorná udalosť', readyAt:lastAt(humanTradeLast)+Number(settings.human_trade.cooldown_hours||24)*3600000 },
@@ -561,6 +565,23 @@ function personalGoalView(goal,row,badges) {
  const progress=personalGoalMetric(row,goal.metric),tiers=['bronze','silver','gold'];
  return {...goal,progress,tiers:tiers.map(tier=>({key:tier,...goal.tiers[tier],completed:Boolean(badges?.[goal.key]?.[tier]),completed_at:badges?.[goal.key]?.[tier]?.completed_at||null}))};
 }
+function adventWindow(now=Date.now()){const d=new Date(now),year=d.getUTCFullYear(),month=d.getUTCMonth()+1,day=d.getUTCDate();return {year,month,day,active:month===12&&day>=1&&day<=27,expired:month===12&&day>27};}
+function adventPayload(row,cfg,now=Date.now()){const w=adventWindow(now),raw=row.advent_calendar_state&&typeof row.advent_calendar_state==='object'?row.advent_calendar_state:{},state=Number(raw.year)===w.year?raw:{year:w.year,claimed:[]},claimed=new Set(state.claimed||[]),gifts=(cfg.gifts||DEFAULT_ADVENT_GIFTS).map(g=>({day:Number(g.day),cash:Number(g.cash||0),credits:Number(g.credits||0),ammo:Number(g.ammo||0),claimed:claimed.has(Number(g.day)),available:w.active&&Number(g.day)<=w.day})),nextReset=w.active?Date.UTC(w.year,11,Math.min(w.day+1,28)):0;return {enabled:cfg.enabled!==false,active:w.active&&cfg.enabled!==false,expired:w.expired,year:w.year,day:w.day,gifts,claimedCount:gifts.filter(g=>g.claimed).length,availableCount:gifts.filter(g=>g.available).length,nextReset,claimedDays:[...claimed]};}
+app.get('/api/advent-calendar',auth,async(req,res)=>{try{const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});res.json(adventPayload(row,settings.advent_calendar||DEFAULT_GAME_SETTINGS.advent_calendar));}catch(e){console.error('Adventný kalendár:',e.message);res.status(500).json({error:'Adventný kalendár sa nepodarilo načítať.'});}});
+app.post('/api/advent-calendar/claim',auth,async(req,res)=>{try{
+ const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});
+ const cfg=settings.advent_calendar||DEFAULT_GAME_SETTINGS.advent_calendar,now=Date.now(),payload=adventPayload(row,cfg,now),day=Number(req.body.day);
+ if(cfg.enabled===false)return res.status(403).json({error:'Adventný kalendár je vypnutý.'});
+ if(!payload.active)return res.status(403).json({error:payload.expired?'Adventný kalendár sa skončil 27. decembra.':'Adventný kalendár je dostupný od 1. do 27. decembra.'});
+ if(!Number.isInteger(day)||day<1||day>27)return res.status(400).json({error:'Neplatné adventné okienko.'});
+ const gift=payload.gifts.find(g=>g.day===day);if(!gift)return res.status(400).json({error:'Darček pre tento deň nie je nastavený.'});
+ if(day>payload.day)return res.status(400).json({error:'Toto okienko sa ešte neodomklo.'});if(gift.claimed)return res.status(409).json({error:'Tento darček si už vyzdvihol.'});
+ const raw=row.advent_calendar_state&&typeof row.advent_calendar_state==='object'?row.advent_calendar_state:{},state=Number(raw.year)===payload.year?raw:{year:payload.year,claimed:[]},next={year:payload.year,claimed:[...(state.claimed||[]),day].sort((a,b)=>a-b)};
+ const patch={cash:Number(row.cash||0)+gift.cash,credits:Number(row.credits||0)+gift.credits,ammo:Number(row.ammo||0)+gift.ammo,advent_calendar_state:next,last_active:new Date().toISOString()};
+ const {data,error}=await supabase.from('players').update(patch).eq('username',req.username).eq('advent_calendar_state',raw).select('*').single();if(error)throw error;
+ await writeAudit(req.username,'advent_gift_claimed',req.username,{year:payload.year,day,cash:gift.cash,credits:gift.credits,ammo:gift.ammo});
+ res.json({result:'Darček za '+day+'. december bol vyzdvihnutý.',gift,player:publicPlayer(data),...adventPayload(data,cfg,now)});
+ }catch(e){console.error('Vyzdvihnutie adventného darčeka:',e.message);res.status(400).json({error:e.message||'Darček sa nepodarilo vyzdvihnúť.'});}});
 const DAILY_TASK_DEFS=[{key:'crimes',name:'Pouličný rozruch',description:'Vykonaj 3 zločiny.',action:'crime_committed',target:3,icon:'🕵️'},{key:'missions',name:'Spoľahlivý kuriér',description:'Dokonči 1 misiu.',action:'mission_completed',target:1,icon:'📋'},{key:'races',name:'Kráľ asfaltu',description:'Dokonči 1 automobilové preteky.',action:'race_completed',target:1,icon:'🏁'}];
 function dailyTaskDate(now=Date.now()){return new Date(now).toISOString().slice(0,10);}
 async function dailyTasksPayload(row,cfg,now=Date.now()){
@@ -2099,6 +2120,7 @@ app.patch('/api/owner/settings', auth, ownerOnly, async (req, res) => {
       next.daily_tasks.completion_bonus=numberField(input.daily_tasks,'completion_bonus',0,100000000);
       if(input.daily_tasks.enabled!==undefined)next.daily_tasks.enabled=input.daily_tasks.enabled===true;
     }
+    if(input.advent_calendar){next.advent_calendar={...current.advent_calendar};if(input.advent_calendar.enabled!==undefined)next.advent_calendar.enabled=input.advent_calendar.enabled===true;if(input.advent_calendar.gifts!==undefined){if(!Array.isArray(input.advent_calendar.gifts)||input.advent_calendar.gifts.length!==27)throw new Error('Adventný kalendár musí mať presne 27 darčekov.');const days=new Set();next.advent_calendar.gifts=input.advent_calendar.gifts.map(g=>{const day=numberField(g,'day',1,27);if(days.has(day))throw new Error('Každý adventný deň musí byť jedinečný.');days.add(day);return {day,cash:numberField(g,'cash',0,100000000),credits:numberField(g,'credits',0,1000000),ammo:numberField(g,'ammo',0,1000000)};}).sort((a,b)=>a.day-b.day);if(days.size!==27)throw new Error('V kalendári chýba niektorý deň.');}}
     if(input.personal_goals){
       const goals=input.personal_goals.goals;
       if(!Array.isArray(goals)||goals.length<1||goals.length>30)throw new Error('Osobné ciele musia obsahovať 1 až 30 položiek.');
