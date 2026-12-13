@@ -725,7 +725,6 @@ async function loadCrimes() {
   if (!box || !player) return;
   try {
     const data = await api("/api/crimes");
-    crimeCooldownRemaining=Number(data.remaining||0);updateActionCooldownNotices();
     playerRobberyReadyAt = Number(data.playerRobberyReadyAt || 0);
     updatePlayerRobberyButton();updatePlayerCarTheftButton();
     loadGroupRobbery();
@@ -1049,6 +1048,34 @@ if ($("ownerSaveCrimeRewards")) $("ownerSaveCrimeRewards").onclick = async () =>
   }
 };
 
+
+const OWNER_TIMER_FIELDS=[["timers.attack_seconds","Útok na hráča","sekundy",1,86400],["timers.mission_seconds","Misie – čakacia doba","sekundy",1,86400],["timers.surrender_jail_seconds","Väzenie po vzdaní","sekundy",0,86400],["timers.car_theft_seconds","Systémová krádež auta","sekundy",1,86400],["timers.race_seconds","Preteky – čakacia doba","sekundy",1,86400],["timers.shooting_seconds","Strelnica – čakacia doba","sekundy",1,86400],["timers.boxing_seconds","Boxerský klub","sekundy",1,86400],["timers.hi_lo_seconds","Hi-Lo","sekundy",1,86400],["timers.safe_seconds","Trezor","sekundy",1,86400],["timers.case_seconds","Otváranie kufríka","sekundy",1,86400],["timers.truck_robbery_seconds","Lúpež kamiónu","sekundy",1,86400],["timers.flight_seconds","Let","sekundy",1,86400],["timers.gym_seconds","Posilňovňa","sekundy",1,86400],["shooting.session_seconds","Dĺžka streleckej hry","sekundy",10,120],["racing.minimum_seconds","Minimálny čas pretekov","sekundy",1,10000000],["drugs.cooldown_seconds","Drogová aktivita – čakanie","sekundy",1,86400],["human_trade.cooldown_hours","Námorná udalosť – čakanie","hodiny",1,168],["human_trade.demand_refresh_hours","Obnova dopytu námornej udalosti","hodiny",1,24],["mystery_package.cooldown_hours","Záhadný balíček – čakanie","hodiny",1,168],["pharaoh.cooldown_days","Faraón – čakanie","dni",1,365],["pope.cooldown_hours","Pápež – čakanie","hodiny",1,720],["red_light.pope_cooldown_hours","Predaj v červenej zóne – čakanie","hodiny",1,720],["mafia_work.cooldown_minutes","Práca pre mafiu – čakanie","minúty",1,1440]].map(([path,label,unit,min,max])=>({path,label,unit,min,max}));
+function ownerTimerValue(settings,path){return path.split(".").reduce((value,key)=>value?.[key],settings);}
+async function loadOwnerTimers(){
+ const host=$("ownerTimerFields"),notice=$("ownerTimerNotice");if(!host)return;
+ if(notice)notice.textContent="Načítavam časovače…";
+ try{
+  const data=await api("/api/owner/settings"),settings=data.settings||{};
+  host.innerHTML=OWNER_TIMER_FIELDS.map(field=>'<label>'+esc(field.label)+' ('+esc(field.unit)+')<input type="number" step="1" min="'+field.min+'" max="'+field.max+'" data-owner-timer="'+esc(field.path)+'" value="'+Number(ownerTimerValue(settings,field.path)??0)+'"></label>').join("");
+  if(notice)notice.textContent="Upravené hodnoty sa použijú pri ďalšom spustení časovača. Aktuálne bežiace časovače hráčov sa spätne nemenia. Zločiny zostávajú bez zásahu.";
+ }catch(error){if(notice)notice.textContent=error.message;}
+}
+if($("ownerSaveTimers"))$("ownerSaveTimers").onclick=async()=>{
+ const button=$("ownerSaveTimers"),notice=$("ownerTimerNotice");
+ try{
+  const settings={};
+  for(const field of OWNER_TIMER_FIELDS){
+   const input=document.querySelector('[data-owner-timer="'+field.path+'"]'),value=Number(input?.value);
+   if(!Number.isSafeInteger(value)||value<field.min||value>field.max)throw new Error("Skontroluj čas: "+field.label+". Povolený rozsah je "+field.min+" až "+field.max+" "+field.unit+".");
+   const [section,key]=field.path.split(".");if(!settings[section])settings[section]={};settings[section][key]=value;
+  }
+  button.disabled=true;if(notice)notice.textContent="Ukladám časovače…";
+  await api("/api/owner/settings",{settings});
+  if(notice)notice.textContent="Časovače boli úspešne uložené. Zločiny a ostatné nastavenia zostali nezmenené.";
+ }catch(error){if(notice)notice.textContent=error.message;}
+ finally{button.disabled=false;}
+};
+
 const ownerTabButtons = document.querySelectorAll("[data-owner-tab]");
 ownerTabButtons.forEach(button => button.onclick = () => {
   const tab = button.dataset.ownerTab;
@@ -1057,6 +1084,7 @@ ownerTabButtons.forEach(button => button.onclick = () => {
   if (target) target.hidden = false;
   if (tab === "settings") loadOwnerSettings();
   if (tab === "crimes") loadOwnerCrimes();
+  if (tab === "timers") loadOwnerTimers();
   if (tab === "team") loadOwnerTeam();
   if (tab === "audit") loadOwnerAudit();
   if (tab === "multi") loadMultiAccounts();
@@ -1110,7 +1138,7 @@ function formatCountdown(seconds) {
   return h+":"+m+":"+sec;
 }
 let timerData=[];
-let crimeCooldownRemaining=0,carTheftCooldownRemaining=0;
+let carTheftCooldownRemaining=0;
 let playerRobberyReadyAt=0;
 function updatePlayerRobberyButton(){const b=$("randomPlayerRobbery");if(!b)return;const jailed=Number(player?.jail_until||0)>Date.now(),level=Number(player?.level||1);b.disabled=jailed||level<10;b.textContent=jailed?"VO VÄZENÍ":level<10?"OD ÚROVNE 10":"OKRADNÚŤ NÁHODNÉHO HRÁČA";}
 function updatePlayerCarTheftButton(){const b=$("randomPlayerCarTheft");if(!b)return;const jailed=Number(player?.jail_until||0)>Date.now(),level=Number(player?.level||1);b.disabled=jailed||level<15;b.textContent=jailed?"VO VÄZENÍ":level<15?"OD ÚROVNE 15":"POKÚSIŤ SA UKRADNÚŤ AUTO";}
@@ -1122,7 +1150,7 @@ async function loadTimers() {
     renderTimers();
   } catch(e) { $("timerGrid").textContent=e.message; }
 }
-function updateActionCooldownNotices(){const crime=$("crimeCooldownInfo"),car=$("carTheftCooldownInfo");if(crime)crime.textContent=crimeCooldownRemaining>0?"ĎALŠÍ ZLOČIN BUDE DOSTUPNÝ O "+formatCountdown(crimeCooldownRemaining):"ZLOČIN JE PRIPRAVENÝ";if(car)car.textContent=carTheftCooldownRemaining>0?"ĎALŠIA KRÁDEŽ AUTA BUDE DOSTUPNÁ O "+formatCountdown(carTheftCooldownRemaining):"KRÁDEŽ AUTA JE PRIPRAVENÁ";}
+function updateActionCooldownNotices(){const car=$("carTheftCooldownInfo");if(car)car.textContent=carTheftCooldownRemaining>0?"ĎALŠIA KRÁDEŽ AUTA BUDE DOSTUPNÁ O "+formatCountdown(carTheftCooldownRemaining):"KRÁDEŽ AUTA JE PRIPRAVENÁ";}
 function renderTimers() {
   const box=$("timerGrid"); if(!box) return;
   box.innerHTML=timerData.map(t=>'<article class="timer-row card" data-timer-action="'+esc(t.key)+'" title="Otvoriť akciu"><span class="timer-icon">'+esc(t.icon)+'</span><b>'+esc(t.name)+'</b><strong class="'+(t.remaining>0?'waiting':'ready')+'" data-timer-key="'+esc(t.key)+'">'+(t.remaining>0?formatCountdown(t.remaining):'PRIPRAVENÉ')+'</strong></article>').join("");
@@ -1131,7 +1159,7 @@ setInterval(()=>{
   if(!timerData.length) return;
   timerData=timerData.map(t=>({...t,remaining:Math.max(0,t.remaining-1)}));
   renderTimers();
-  crimeCooldownRemaining=Math.max(0,crimeCooldownRemaining-1);carTheftCooldownRemaining=Math.max(0,carTheftCooldownRemaining-1);updateActionCooldownNotices();updatePlayerRobberyButton();
+  carTheftCooldownRemaining=Math.max(0,carTheftCooldownRemaining-1);updateActionCooldownNotices();updatePlayerRobberyButton();
 },1000);
 
 const adventNavButton=document.querySelector('[data-page="advent"]');
