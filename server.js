@@ -578,7 +578,7 @@ app.post('/api/advent-calendar/claim',auth,async(req,res)=>{try{
  if(day>payload.day)return res.status(400).json({error:'Toto okienko sa ešte neodomklo.'});if(gift.claimed)return res.status(409).json({error:'Tento darček si už vyzdvihol.'});
  const raw=row.advent_calendar_state&&typeof row.advent_calendar_state==='object'?row.advent_calendar_state:{},state=Number(raw.year)===payload.year?raw:{year:payload.year,claimed:[]},next={year:payload.year,claimed:[...(state.claimed||[]),day].sort((a,b)=>a-b)};
  const patch={cash:Number(row.cash||0)+gift.cash,credits:Number(row.credits||0)+gift.credits,ammo:Number(row.ammo||0)+gift.ammo,advent_calendar_state:next,last_active:new Date().toISOString()};
- const {data,error}=await supabase.from('players').update(patch).eq('username',req.username).eq('advent_calendar_state',raw).select('*').single();if(error)throw error;
+ const {data,error}=await supabase.from('players').update(patch).eq('username',req.username).eq('advent_calendar_state',JSON.stringify(raw)).select('*').single();if(error)throw error;
  await writeAudit(req.username,'advent_gift_claimed',req.username,{year:payload.year,day,cash:gift.cash,credits:gift.credits,ammo:gift.ammo});
  res.json({result:'Darček za '+day+'. december bol vyzdvihnutý.',gift,player:publicPlayer(data),...adventPayload(data,cfg,now)});
  }catch(e){console.error('Vyzdvihnutie adventného darčeka:',e.message);res.status(400).json({error:e.message||'Darček sa nepodarilo vyzdvihnúť.'});}});
