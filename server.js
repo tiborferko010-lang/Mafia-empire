@@ -48,6 +48,20 @@ function rankForXp(xp) {
   return rank;
 }
 
+function protectionRankMultiplier(xp, settings) {
+  const index = RANKS.reduce((current, rank, i) => Number(xp || 0) >= rank.xp ? i : current, 0);
+  const multipliers = settings?.protection_pricing?.rank_multipliers;
+  const tier = index <= 3 ? 0 : index <= 7 ? 1 : index <= 11 ? 2 : index <= 15 ? 3 : 4;
+  const value = Number(Array.isArray(multipliers) ? multipliers[tier] : NaN);
+  return Number.isFinite(value) && value >= 1 && value <= 10 ? value : [1, 1.2, 1.4, 1.7, 2][tier];
+}
+
+function exchangeItemPrice(item, player, settings) {
+  const base = Number(settings.exchange_prices[item.key] ?? item.price);
+  if (!item.protectionHours) return base;
+  return Math.ceil(base * protectionRankMultiplier(player?.xp, settings));
+}
+
 function readCookies(req) {
   const header = req.headers.cookie || '';
   const result = {};
@@ -104,7 +118,8 @@ async function auth(req, res, next) {
 const DEFAULT_GAME_SETTINGS = {
   site_content: { team: [], rules: 'Dodržiavaj pravidlá hry, správaj sa férovo k ostatným hráčom a nezneužívaj chyby systému.', info: 'Vitaj v Mafia Empire. Vybuduj si meno, získaj rešpekt a ovládni mesto.' },
   registration_rewards: { cash: 1000000, bank: 3000000, credits: 0, ammo: 100, vip_days: 3 },
-  exchange_prices: { health: 20, rename: 500, vip2: 50, vip15: 300, vip30: 500, bank1m: 60, bank5m: 275, bank15m: 700, bankActions5: 10, bankActions30: 30, stone: 100, protection12: 20, protection24: 30, protection48: 50, ammo500: 200, ammo5000: 1500, doubleAttack: 760 },
+  exchange_prices: { health: 20, rename: 500, vip2: 50, vip15: 300, vip30: 500, bank1m: 60, bank5m: 275, bank15m: 700, bankActions5: 10, bankActions30: 30, stone: 100, protection1: 30, protection12: 180, protection24: 300, protection48: 480, ammo500: 200, ammo5000: 1500, doubleAttack: 760 },
+  protection_pricing: { rank_multipliers: [1, 1.2, 1.4, 1.7, 2] },
   shooting: { session_seconds: 30, xp_per_level: 100, points_min: 1, points_max: 3, civilian_penalty: 3 },
   combat: { attack_ammo_cost: 10, attack_damage: 20, double_attack_damage: 40, attack_min_chance: 8, attack_max_chance: 92, failed_health_loss: 5, attack_xp: 20, attack_respect: 5, max_attacks_per_target_day: 5 },
   group_robbery: { daily_limit: 7, min_players: 3, reward_min: 3000, reward_max: 12000, fail_jail_seconds: 300, success_base_chance: 35, rank_bonus: 3 },
@@ -144,6 +159,7 @@ async function getGameSettings() {
   return { ...DEFAULT_GAME_SETTINGS, ...stored,
     registration_rewards: { ...DEFAULT_GAME_SETTINGS.registration_rewards, ...(stored.registration_rewards || {}) },
     exchange_prices: { ...DEFAULT_GAME_SETTINGS.exchange_prices, ...(stored.exchange_prices || {}) },
+    protection_pricing: { ...DEFAULT_GAME_SETTINGS.protection_pricing, ...(stored.protection_pricing || {}) },
     rewards: { ...DEFAULT_GAME_SETTINGS.rewards, ...(stored.rewards || {}) },
     difficulty: ['easy','medium','hard'].includes(stored.difficulty) ? stored.difficulty : DEFAULT_GAME_SETTINGS.difficulty,
     crime_catalog: (Array.isArray(stored.crime_catalog) ? stored.crime_catalog : DEFAULT_GAME_SETTINGS.crime_catalog).map(c => ({ ...c, baseChance: Math.max(0, Number(c.baseChance ?? 15)) })),
@@ -983,16 +999,17 @@ const CREDIT_ITEMS = [
   { key: 'bankActions5', name: '5 bankových akcií navyše', description: 'Pridá päť bankových operácií.', price: 10, bankActions: 5 },
   { key: 'bankActions30', name: '30 bankových akcií navyše', description: 'Pridá tridsať bankových operácií.', price: 30, bankActions: 30 },
   { key: 'stone', name: '1 Zázračný kameň', description: 'Vzácny predmet do špeciálnych udalostí.', price: 100, stones: 1 },
-  { key: 'protection12', name: '12 hodín ochrany', description: 'Počas ochrany na teba nikto nemôže zaútočiť.', price: 20, protectionHours: 12 },
-  { key: 'protection24', name: '24 hodín ochrany', description: 'Počas ochrany na teba nikto nemôže zaútočiť.', price: 30, protectionHours: 24 },
-  { key: 'protection48', name: '48 hodín ochrany', description: 'Počas ochrany na teba nikto nemôže zaútočiť.', price: 50, protectionHours: 48 },
+  { key: 'protection1', name: '1 hodina ochrany', description: 'Počas ochrany na teba nikto nemôže zaútočiť.', price: 30, protectionHours: 1 },
+  { key: 'protection12', name: '12 hodín ochrany', description: 'Počas ochrany na teba nikto nemôže zaútočiť.', price: 180, protectionHours: 12 },
+  { key: 'protection24', name: '24 hodín ochrany', description: 'Počas ochrany na teba nikto nemôže zaútočiť.', price: 300, protectionHours: 24 },
+  { key: 'protection48', name: '48 hodín ochrany', description: 'Počas ochrany na teba nikto nemôže zaútočiť.', price: 480, protectionHours: 48 },
   { key: 'ammo500', name: '500 nábojov', description: 'Pridá 500 nábojov do zásoby.', price: 200, ammo: 500 },
   { key: 'ammo5000', name: '5 000 nábojov', description: 'Pridá 5 000 nábojov do zásoby.', price: 1500, ammo: 5000 },
   { key: 'doubleAttack', name: 'Dvojitý útok', description: 'Najbližší útok spôsobí dvojnásobný zásah. Jednorazové použitie.', price: 760, doubleAttack: 1 }
 ];
 
-app.get('/api/exchange', auth, async (_req, res) => {
-  try { const settings = await getGameSettings(); res.json({ items: CREDIT_ITEMS.map(item => ({ ...item, price: Number(settings.exchange_prices[item.key] ?? item.price) })) }); }
+app.get('/api/exchange', auth, async (req, res) => {
+  try { const [settings, player] = await Promise.all([getGameSettings(), loadPlayer(req.username)]); res.json({ items: CREDIT_ITEMS.map(item => ({ ...item, price: exchangeItemPrice(item, player, settings) })) }); }
   catch (error) { res.status(500).json({ error: 'Zmenáreň sa nepodarilo načítať.' }); }
 });
 
@@ -1001,8 +1018,8 @@ app.post('/api/exchange/buy', auth, async (req, res) => {
     const settings = await getGameSettings();
     const baseItem = CREDIT_ITEMS.find(entry => entry.key === String(req.body.item || ''));
     if (!baseItem) return res.status(400).json({ error: 'Táto ponuka neexistuje.' });
-    const item = { ...baseItem, price: Number(settings.exchange_prices[baseItem.key] ?? baseItem.price) };
     const row = await loadPlayer(req.username);
+    const item = { ...baseItem, price: exchangeItemPrice(baseItem, row, settings) };
     if (!row) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
     if (Number(row.credits || 0) < item.price) return res.status(400).json({ error: 'Nemáš dostatok kreditov.' });
     if (item.rename) {
@@ -1677,6 +1694,12 @@ app.patch('/api/owner/settings', auth, ownerOnly, async (req, res) => {
       next.shooting = { ...current.shooting };
       for (const key of ['session_seconds','xp_per_level','points_min','points_max','civilian_penalty']) if (input.shooting[key] !== undefined) next.shooting[key] = numberField(input.shooting,key,1,10000);
       if(next.shooting.session_seconds<10||next.shooting.session_seconds>120||next.shooting.points_max<next.shooting.points_min) throw new Error('Skontroluj nastavenia strelnice.');
+    }
+    if (input.protection_pricing) {
+      const values = input.protection_pricing.rank_multipliers;
+      if (!Array.isArray(values) || values.length !== 5) throw new Error('Cenník ochrany musí mať päť násobiteľov hodností.');
+      next.protection_pricing = { rank_multipliers: values.map((value, index) => numberField({ value }, 'value', 1, 10, false)) };
+      if (next.protection_pricing.rank_multipliers.some((value, index, list) => index > 0 && value < list[index - 1])) throw new Error('Násobiteľ vyššej hodnosti nesmie byť nižší.');
     }
     if (input.exchange_prices) {
       next.exchange_prices = { ...current.exchange_prices };
