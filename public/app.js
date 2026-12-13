@@ -1,3 +1,4 @@
+let shootingSessionUntil=0,shootingScore=0,shootingTimerHandle=null,shootingMoveHandle=null,shootingFinished=false,shootingBusy=false;
 
 let mode = "login";
 let player = null;
@@ -1146,7 +1147,6 @@ function updateGameClock() {
 updateGameClock();
 setInterval(updateGameClock, 1000);
 
-let shootingSessionUntil=0,shootingScore=0,shootingTimerHandle=null,shootingMoveHandle=null,shootingFinished=false,shootingBusy=false;
 const shootingTargets=()=>Array.from(document.querySelectorAll(".range-target"));
 function setShootingTargetSpeed(skill){const level=Math.max(0,Number(skill||0));shootingTargets().forEach((target,index)=>{target.dataset.speed=String(Math.max(320,1250-level*9+index*35));});}
 function moveShootingTargets(){shootingTargets().forEach((target,index)=>{if(target.disabled)return;const x=5+Math.random()*90,y=8+Math.random()*78;const speed=Math.max(320,Number(target.dataset.speed||1000)*(0.55+Math.random()*0.9));target.style.transitionDuration=speed+"ms";target.style.left=x+"%";target.style.top=y+"%";});}
