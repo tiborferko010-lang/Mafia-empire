@@ -153,6 +153,7 @@ const DEFAULT_GAME_SETTINGS = {
   drugs: { enabled:true, cooldown_seconds:600, buy_cost:2500, reward_min:4000, reward_max:12000, success_chance:60, fail_jail_seconds:300, wanted:5, xp_min:8, xp_max:18 },
   human_trade: { enabled:true, cooldown_hours:24, demand_refresh_hours:6, fail_jail_seconds:600, cash_per_person:5000, credits_per_person:1, ships:[{key:'skiff',name:'Rýchly čln',rent:10000,capacity:2,risk:12},{key:'coaster',name:'Pobrežná loď',rent:22000,capacity:5,risk:23},{key:'freighter',name:'Nákladná loď',rent:40000,capacity:10,risk:38}] },
   truck_robbery: { enabled:true, base_chance:38, reward_min:12000, reward_max:35000, fail_jail_seconds:900 },
+  red_light: { enabled:true, open_cost:50000, max_staff:12, hire_cost:5000, income_per_staff_hour:1200, upkeep_per_staff_hour:250, base_income_per_level_hour:2500, upgrade_cost_base:30000, pope_sale_base:40000, pope_sale_per_level:25000, pope_sale_per_staff:3500, pope_cooldown_hours:168 },
   personal_goals: { enabled:true, goals:[{"key":"level","name":"Rastúca legenda","description":"Dosiahni vyššiu hráčsku úroveň.","metric":"level","tiers":{"bronze":{"threshold":5,"cash":5000,"credits":0},"silver":{"threshold":15,"cash":20000,"credits":1},"gold":{"threshold":30,"cash":75000,"credits":3}}},{"key":"xp","name":"Skúsený veterán","description":"Nazbieraj skúsenosti a vybuduj si meno.","metric":"xp","tiers":{"bronze":{"threshold":1000,"cash":0,"credits":1},"silver":{"threshold":10000,"cash":0,"credits":3},"gold":{"threshold":50000,"cash":0,"credits":10}}},{"key":"respect","name":"Rešpekt ulíc","description":"Získaj rešpekt ostatných mafiánov.","metric":"respect","tiers":{"bronze":{"threshold":100,"cash":2500,"credits":0},"silver":{"threshold":500,"cash":10000,"credits":0},"gold":{"threshold":2000,"cash":30000,"credits":1}}},{"key":"race_wins","name":"Kráľ asfaltu","description":"Vyhraj mestské automobilové preteky.","metric":"race_wins","tiers":{"bronze":{"threshold":1,"cash":3000,"credits":0},"silver":{"threshold":10,"cash":12000,"credits":1},"gold":{"threshold":30,"cash":40000,"credits":3}}},{"key":"shooting_skill","name":"Ostré oko","description":"Zlepši svoju streleckú zručnosť.","metric":"shooting_skill","tiers":{"bronze":{"threshold":5,"cash":3000,"credits":0},"silver":{"threshold":20,"cash":12000,"credits":0},"gold":{"threshold":50,"cash":40000,"credits":2}}}] },
   balance: { minimum_success_chance:15, maximum_success_chance:90, pity_after_failures:3 }
 };
@@ -181,6 +182,7 @@ async function getGameSettings() {
     human_trade: { ...DEFAULT_GAME_SETTINGS.human_trade, ...(stored.human_trade || {}), ships: Array.isArray(stored.human_trade?.ships) ? stored.human_trade.ships : DEFAULT_GAME_SETTINGS.human_trade.ships },
     truck_robbery: { ...DEFAULT_GAME_SETTINGS.truck_robbery, ...(stored.truck_robbery || {}) },
     personal_goals: { ...DEFAULT_GAME_SETTINGS.personal_goals, ...(stored.personal_goals || {}), goals:Array.isArray(stored.personal_goals?.goals)?stored.personal_goals.goals:DEFAULT_GAME_SETTINGS.personal_goals.goals },
+    red_light: { ...DEFAULT_GAME_SETTINGS.red_light, ...(stored.red_light || {}) },
     balance: { ...DEFAULT_GAME_SETTINGS.balance, ...(stored.balance || {}) },
     countries: Array.isArray(stored.countries) ? stored.countries : DEFAULT_COUNTRIES,
     player_robbery: { ...DEFAULT_GAME_SETTINGS.player_robbery, ...(stored.player_robbery || {}) },
@@ -573,6 +575,89 @@ app.patch('/api/personal-goals/visibility',auth,async(req,res)=>{
   await writeAudit(req.username,'personal_goals_visibility',req.username,{visible});
   res.json({showOnProfile:visible,player:publicPlayer(data)});
  }catch(e){console.error('Viditeľnosť cieľov:',e.message);res.status(500).json({error:'Viditeľnosť cieľov sa nepodarilo uložiť.'});}
+});
+
+
+function redLightState(row){
+ const raw=row.red_light_state&&typeof row.red_light_state==='object'?row.red_light_state:{};
+ return {level:Math.max(0,Math.min(5,Number(raw.level||0))),staff:Math.max(0,Number(raw.staff||0)),last_income_at:Math.max(0,Number(raw.last_income_at||0)),sold_at:Math.max(0,Number(raw.sold_at||0))};
+}
+function redLightEconomy(state,cfg){
+ const gross=state.level>0?state.level*Number(cfg.base_income_per_level_hour||0)+state.staff*Number(cfg.income_per_staff_hour||0):0;
+ const upkeep=state.level>0?state.staff*Number(cfg.upkeep_per_staff_hour||0):0;
+ return {grossPerHour:gross,upkeepPerHour:upkeep,netPerHour:Math.max(0,gross-upkeep)};
+}
+function redLightPayload(row,cfg){
+ const state=redLightState(row),rates=redLightEconomy(state,cfg),elapsed=state.level>0?Math.max(0,Date.now()-state.last_income_at):0;
+ const hours=Math.min(24,Math.floor(elapsed/3600000)),claimable=hours*rates.netPerHour;
+ const saleReadyAt=state.sold_at+Number(cfg.pope_cooldown_hours||168)*3600000;
+ const saleValue=Number(cfg.pope_sale_base||0)+state.level*Number(cfg.pope_sale_per_level||0)+state.staff*Number(cfg.pope_sale_per_staff||0);
+ return {enabled:cfg.enabled!==false,state,rates,claimable,hoursUntilCollect:Math.max(0,Math.ceil((3600000-elapsed)/60000)),saleReadyAt,saleValue,openCost:Number(cfg.open_cost||0),maxStaff:Number(cfg.max_staff||0),hireCost:Number(cfg.hire_cost||0),upgradeCost:Number(cfg.upgrade_cost_base||0)*Math.max(1,state.level),cash:Number(row.cash||0)};
+}
+app.get('/api/red-light',auth,async(req,res)=>{
+ try{const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});res.json(redLightPayload(row,settings.red_light||DEFAULT_GAME_SETTINGS.red_light));}
+ catch(e){console.error('Nočný podnik:',e.message);res.status(500).json({error:'Nočný podnik sa nepodarilo načítať.'});}
+});
+app.post('/api/red-light/open',auth,async(req,res)=>{
+ try{
+  const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});
+  const cfg=settings.red_light,now=Date.now(),state=redLightState(row);
+  if(cfg.enabled===false)return res.status(403).json({error:'Nočný podnik je momentálne vypnutý.'});
+  if(state.level>0)return res.status(400).json({error:'Už vlastníš nočný podnik.'});
+  const readyAt=state.sold_at+Number(cfg.pope_cooldown_hours||168)*3600000;if(readyAt>now)return res.status(429).json({error:'Nový podnik môžeš otvoriť až po skončení pápežovej zmluvy.'});
+  const cost=Number(cfg.open_cost||0);if(Number(row.cash||0)<cost)return res.status(400).json({error:'Na otvorenie podniku nemáš dosť hotovosti.'});
+  const next={level:1,staff:0,last_income_at:now,sold_at:state.sold_at};
+  const {data,error}=await supabase.from('players').update({cash:Number(row.cash||0)-cost,red_light_state:next}).eq('username',req.username).select('*').single();if(error)throw error;
+  await writeAudit(req.username,'red_light_open',req.username,{cost});res.json({result:'Nočný podnik je otvorený.',player:publicPlayer(data),...redLightPayload(data,cfg)});
+ }catch(e){console.error('Otvorenie podniku:',e.message);res.status(400).json({error:e.message||'Podnik sa nepodarilo otvoriť.'});}
+});
+app.post('/api/red-light/hire',auth,async(req,res)=>{
+ try{
+  const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});
+  const cfg=settings.red_light,state=redLightState(row),now=Date.now();if(cfg.enabled===false||state.level<1)return res.status(400).json({error:'Najprv otvor nočný podnik.'});
+  if(Number(row.jail_until||0)>now)return res.status(400).json({error:'Počas väzenia nemôžeš spravovať podnik.'});
+  if(state.staff>=Number(cfg.max_staff||0))return res.status(400).json({error:'Dosiahol si maximálny počet zamestnancov.'});
+  const cost=Number(cfg.hire_cost||0);if(Number(row.cash||0)<cost)return res.status(400).json({error:'Na prijatie zamestnanca nemáš dosť hotovosti.'});
+  const next={...state,staff:state.staff+1};
+  const {data,error}=await supabase.from('players').update({cash:Number(row.cash||0)-cost,red_light_state:next}).eq('username',req.username).select('*').single();if(error)throw error;
+  await writeAudit(req.username,'red_light_hire',req.username,{staff:next.staff,cost});res.json({result:'Zamestnanec bol prijatý.',player:publicPlayer(data),...redLightPayload(data,cfg)});
+ }catch(e){console.error('Personál podniku:',e.message);res.status(400).json({error:e.message||'Personál sa nepodarilo upraviť.'});}
+});
+app.post('/api/red-light/upgrade',auth,async(req,res)=>{
+ try{
+  const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});
+  const cfg=settings.red_light,state=redLightState(row),now=Date.now();if(cfg.enabled===false||state.level<1)return res.status(400).json({error:'Najprv otvor nočný podnik.'});
+  if(Number(row.jail_until||0)>now)return res.status(400).json({error:'Počas väzenia nemôžeš vylepšovať podnik.'});
+  if(state.level>=5)return res.status(400).json({error:'Podnik už dosiahol maximálnu úroveň.'});
+  const cost=Number(cfg.upgrade_cost_base||0)*state.level;if(Number(row.cash||0)<cost)return res.status(400).json({error:'Na vylepšenie podniku nemáš dosť hotovosti.'});
+  const next={...state,level:state.level+1};
+  const {data,error}=await supabase.from('players').update({cash:Number(row.cash||0)-cost,red_light_state:next}).eq('username',req.username).select('*').single();if(error)throw error;
+  await writeAudit(req.username,'red_light_upgrade',req.username,{level:next.level,cost});res.json({result:'Podnik bol vylepšený.',player:publicPlayer(data),...redLightPayload(data,cfg)});
+ }catch(e){console.error('Vylepšenie podniku:',e.message);res.status(400).json({error:e.message||'Podnik sa nepodarilo vylepšiť.'});}
+});
+app.post('/api/red-light/collect',auth,async(req,res)=>{
+ try{
+  const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});
+  const cfg=settings.red_light,state=redLightState(row),now=Date.now();if(cfg.enabled===false||state.level<1)return res.status(400).json({error:'Nemáš otvorený nočný podnik.'});
+  if(Number(row.jail_until||0)>now)return res.status(400).json({error:'Počas väzenia nemôžeš vyberať príjem.'});
+  const elapsed=Math.max(0,now-state.last_income_at),hours=Math.min(24,Math.floor(elapsed/3600000));if(hours<1)return res.status(429).json({error:'Príjem bude dostupný po celej hodine prevádzky.'});
+  const rates=redLightEconomy(state,cfg),amount=hours*rates.netPerHour;if(amount<1)return res.status(400).json({error:'Podnik zatiaľ nevytvoril kladný príjem.'});
+  const next={...state,last_income_at:elapsed>=24*3600000?now:state.last_income_at+hours*3600000};
+  const {data,error}=await supabase.from('players').update({cash:Number(row.cash||0)+amount,red_light_state:next}).eq('username',req.username).select('*').single();if(error)throw error;
+  await writeAudit(req.username,'red_light_collect',req.username,{hours,amount,staff:state.staff,level:state.level});res.json({result:'Vybral si '+amount.toLocaleString('sk-SK')+' € za '+hours+' hodín.',amount,player:publicPlayer(data),...redLightPayload(data,cfg)});
+ }catch(e){console.error('Príjem podniku:',e.message);res.status(400).json({error:e.message||'Príjem sa nepodarilo vybrať.'});}
+});
+app.post('/api/red-light/pope-sale',auth,async(req,res)=>{
+ try{
+  const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});
+  const cfg=settings.red_light,state=redLightState(row),now=Date.now();if(cfg.enabled===false||state.level<1)return res.status(400).json({error:'Nemáš podnik, ktorý by si mohol ponúknuť pápežovi.'});
+  if(Number(row.jail_until||0)>now)return res.status(400).json({error:'Počas väzenia nemôžeš uzavrieť obchodnú dohodu.'});
+  const readyAt=state.sold_at+Number(cfg.pope_cooldown_hours||168)*3600000;if(readyAt>now)return res.status(429).json({error:'Dohoda s pápežom ešte nie je dostupná.'});
+  const value=Number(cfg.pope_sale_base||0)+state.level*Number(cfg.pope_sale_per_level||0)+state.staff*Number(cfg.pope_sale_per_staff||0);
+  const next={level:0,staff:0,last_income_at:0,sold_at:now};
+  const {data,error}=await supabase.from('players').update({cash:Number(row.cash||0)+value,red_light_state:next}).eq('username',req.username).select('*').single();if(error)throw error;
+  await writeAudit(req.username,'red_light_pope_sale',req.username,{value,level:state.level,staff:state.staff});res.json({result:'Podnik si odovzdal v rámci fiktívnej dohody s pápežom za '+value.toLocaleString('sk-SK')+' €.',value,player:publicPlayer(data),...redLightPayload(data,cfg)});
+ }catch(e){console.error('Dohoda s pápežom:',e.message);res.status(400).json({error:e.message||'Dohodu sa nepodarilo uzavrieť.'});}
 });
 
 const TRUCK_ROBBERY_LOADOUTS = {
@@ -1912,6 +1997,13 @@ app.patch('/api/owner/settings', auth, ownerOnly, async (req, res) => {
 
 
 
+
+    if(input.red_light){
+      next.red_light={...current.red_light};
+      const bounds={open_cost:[0,100000000],max_staff:[1,100],hire_cost:[0,10000000],income_per_staff_hour:[0,10000000],upkeep_per_staff_hour:[0,10000000],base_income_per_level_hour:[0,10000000],upgrade_cost_base:[0,100000000],pope_sale_base:[0,100000000],pope_sale_per_level:[0,100000000],pope_sale_per_staff:[0,10000000],pope_cooldown_hours:[1,720]};
+      for(const [key,[min,max]] of Object.entries(bounds))if(input.red_light[key]!==undefined)next.red_light[key]=numberField(input.red_light,key,min,max);
+      if(input.red_light.enabled!==undefined)next.red_light.enabled=input.red_light.enabled===true;
+    }
     if(input.personal_goals){
       const goals=input.personal_goals.goals;
       if(!Array.isArray(goals)||goals.length<1||goals.length>30)throw new Error('Osobné ciele musia obsahovať 1 až 30 položiek.');
