@@ -406,6 +406,7 @@ async function loadCars() {
  const box=$("carGrid");if(!box||!player)return;
  try {
   const data=await api("/api/car-thefts"),cooldown=Number(data.remaining||0);
+  updatePlayerCarTheftButton();
   box.innerHTML=(data.thefts||[]).map(item=>'<article class="crime-card '+(item.unlocked?'':'locked')+'"><div class="crime-top"><span class="crime-symbol">🚗</span><span class="crime-risk">ÚSPECH '+esc(item.success_chance)+'%</span></div><span class="eyebrow">OD ÚROVNE '+esc(item.level)+'</span><h4>'+esc(item.name)+'</h4><p>'+esc(item.description)+'</p><div class="crime-reward"><span>MOŽNÁ ODMENA</span><b>'+money(item.rewardMin)+' – '+money(item.rewardMax)+'</b></div><div class="crime-reward"><span>ODOMKNUTIE</span><b>Úroveň '+esc(item.level)+'</b></div><button class="primary small" data-car-theft="'+esc(item.key)+'" '+(item.unlocked&&!item.in_jail&&cooldown<=0?'':'disabled')+'>'+(item.in_jail?'VO VÄZENÍ':!item.unlocked?'ZAMKNUTÉ':cooldown>0?'ČAKAJ '+formatCountdown(cooldown):'UKRADNÚŤ AUTO →')+'</button></article>').join("");
  } catch(error){box.textContent=error.message;}
 }
@@ -724,7 +725,7 @@ async function loadCrimes() {
   try {
     const data = await api("/api/crimes");
     playerRobberyReadyAt = Number(data.playerRobberyReadyAt || 0);
-    updatePlayerRobberyButton();
+    updatePlayerRobberyButton();updatePlayerCarTheftButton();
     loadGroupRobbery();
     loadPharaoh();
     box.innerHTML = (data.crimes || []).map(crime => `
@@ -767,7 +768,7 @@ if ($("crimeGrid")) $("crimeGrid").addEventListener("click", async event => {
 });
 
 if($("randomPlayerRobbery"))$("randomPlayerRobbery").onclick=async()=>{const b=$("randomPlayerRobbery");b.disabled=true;try{const d=await api("/api/player-robbery/commit",{});render(d.player);$("randomRobberyResult").textContent=(d.success?"✅ ÚSPECH — ":"❌ NEÚSPECH — ")+d.result;toast(d.result);loadTimers();}catch(e){$("randomRobberyResult").textContent="❌ LÚPEŽ SA NEVYKONALA — "+e.message;toast(e.message);}finally{updatePlayerRobberyButton();}};
-if($("randomPlayerCarTheft"))$("randomPlayerCarTheft").onclick=async()=>{const b=$("randomPlayerCarTheft");b.disabled=true;try{const d=await api("/api/player-car-theft/commit",{});render(d.player);$("randomCarTheftResult").textContent=(d.success?"✅ ÚSPECH — ":"❌ NEÚSPECH — ")+d.result;toast(d.result);loadTimers();loadCars();}catch(e){$("randomCarTheftResult").textContent="❌ KRÁDEŽ SA NEVYKONALA — "+e.message;toast(e.message);}finally{b.disabled=false;}};
+if($("randomPlayerCarTheft"))$("randomPlayerCarTheft").onclick=async()=>{const b=$("randomPlayerCarTheft");b.disabled=true;try{const d=await api("/api/player-car-theft/commit",{});render(d.player);$("randomCarTheftResult").textContent=(d.success?"✅ ÚSPECH — ":"❌ NEÚSPECH — ")+d.result;toast(d.result);loadTimers();loadCars();}catch(e){$("randomCarTheftResult").textContent="❌ KRÁDEŽ SA NEVYKONALA — "+e.message;toast(e.message);}finally{updatePlayerCarTheftButton();}};
 if($("jailBail"))$("jailBail").onclick=async()=>{try{const d=await api("/api/jail/bail",{});render(d.player);setText("jailStatus",d.result);toast(d.result);}catch(e){setText("jailStatus",e.message);toast(e.message);}};
 
 async function loadShop() {
@@ -1057,7 +1058,8 @@ function formatCountdown(seconds) {
 }
 let timerData=[];
 let playerRobberyReadyAt=0;
-function updatePlayerRobberyButton(){const b=$("randomPlayerRobbery");if(!b)return;const left=Math.max(0,Math.ceil((playerRobberyReadyAt-Date.now())/1000));const jailed=Number(player?.jail_until||0)>Date.now();b.disabled=left>0||jailed;b.textContent=jailed?"VO VÄZENÍ":left>0?"ĎALŠIA LÚPEŽ O "+formatCountdown(left):"OKRADNÚŤ NÁHODNÉHO HRÁČA";}
+function updatePlayerRobberyButton(){const b=$("randomPlayerRobbery");if(!b)return;const jailed=Number(player?.jail_until||0)>Date.now(),level=Number(player?.level||1);b.disabled=jailed||level<10;b.textContent=jailed?"VO VÄZENÍ":level<10?"OD ÚROVNE 10":"OKRADNÚŤ NÁHODNÉHO HRÁČA";}
+function updatePlayerCarTheftButton(){const b=$("randomPlayerCarTheft");if(!b)return;const jailed=Number(player?.jail_until||0)>Date.now(),level=Number(player?.level||1);b.disabled=jailed||level<15;b.textContent=jailed?"VO VÄZENÍ":level<15?"OD ÚROVNE 15":"POKÚSIŤ SA UKRADNÚŤ AUTO";}
 async function loadTimers() {
   if(!player || !$("timerGrid")) return;
   try {
