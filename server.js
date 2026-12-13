@@ -473,12 +473,11 @@ app.get('/api/timers', auth, async (req, res) => {
     const [humanTradeLast,truckLast,drugsLast,mysteryLast,mafiaWorkLast,redLightStateRow]=await Promise.all([
       supabase.from('game_audit_logs').select('created_at').eq('actor_username',req.username).eq('action','human_trade_run').order('created_at',{ascending:false}).limit(1).maybeSingle(),
       supabase.from('game_audit_logs').select('created_at').eq('actor_username',req.username).eq('action','truck_robbery_run').order('created_at',{ascending:false}).limit(1).maybeSingle(),
-      supabase.from('game_audit_logs').select('created_at').eq('actor_username',req.username).eq('action','drugs_run').order('created_at',{ascending:false}).limit(1).maybeSingle(),
+      supabase.from('game_audit_logs').select('created_at').eq('actor_username',req.username).eq('action','drug_deal').order('created_at',{ascending:false}).limit(1).maybeSingle(),
       supabase.from('game_audit_logs').select('created_at').eq('actor_username',req.username).eq('action','mystery_package_open').order('created_at',{ascending:false}).limit(1).maybeSingle(),
-      supabase.from('game_audit_logs').select('created_at').eq('actor_username',req.username).eq('action','mafia_work_started').order('created_at',{ascending:false}).limit(1).maybeSingle(),
       Promise.resolve(row.red_light_state||{})
     ]);
-    for(const result of [humanTradeLast,truckLast,drugsLast,mysteryLast,mafiaWorkLast])if(result.error)throw result.error;
+    for(const result of [humanTradeLast,truckLast,drugsLast,mysteryLast])if(result.error)throw result.error;
     const lastAt=result=>result.data?.created_at?new Date(result.data.created_at).getTime():0;
     const mafiaCfg=settings.mafia_work||DEFAULT_GAME_SETTINGS.mafia_work,redCfg=settings.red_light||DEFAULT_GAME_SETTINGS.red_light,redState=redLightState(row);
     const redSaleReadyAt=redState.sold_at+Number(redCfg.pope_cooldown_hours||168)*3600000;
