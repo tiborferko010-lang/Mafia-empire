@@ -1310,17 +1310,17 @@ app.post('/api/shooting/start', auth, async (req,res)=>{
     const settings=await getGameSettings();
     if(!countryFeatureEnabled(settings,row.country||'Slovensko','shooting'))return res.status(403).json({error:'Strelnica je v tejto krajine vypnutá.'});
     if(Number(row.jail_until||0)>now)return res.status(400).json({error:'Vo väzení nemôžeš strieľať.'});
-    if(Number(row.shooting_session_until||0)>now)return res.status(409).json({error:'Strelecká skúška už prebieha.'});
+    if(Number(row.shooting_session_until||0)>now)return res.status(409).json({error:'Streľba už prebieha.'});
     if(Number(row.next_shooting_at||0)>now)return res.status(429).json({error:'Na ďalšiu streľbu ešte čakáš.'});
     if(Number(row.ammo||0)<1)return res.status(400).json({error:'Nemáš žiadne náboje.'});
-    const duration=40000;
+    const duration=180000;
     const baseCooldown=Math.max(0,Number(settings.timers.shooting_seconds||390))*1000;
     const cooldown=Number(row.vip_until||0)>now?Math.round(baseCooldown*270/390):baseCooldown;
     const until=now+duration;
     const {data,error}=await supabase.from('players').update({shooting_session_until:until,next_shooting_at:until+cooldown}).eq('username',req.username).select('*').single();
     if(error)throw error;
     await writeAudit(req.username,'shooting_started',req.username,{durationSeconds:duration/1000});
-    res.json({player:publicPlayer(data),sessionUntil:until,result:'Strelecká skúška sa začala. Máš '+duration/1000+' sekúnd.'});
+    res.json({player:publicPlayer(data),sessionUntil:until,result:'Priama streľba sa začala. Máš '+Math.ceil(duration/60000)+' minúty.'});
   }catch(error){res.status(400).json({error:error.message||'Streľbu sa nepodarilo spustiť.'});}
 });
 app.post('/api/shooting/fire', auth, async (req,res)=>{
@@ -1328,7 +1328,7 @@ app.post('/api/shooting/fire', auth, async (req,res)=>{
     const row=await loadPlayer(req.username);if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});
     const now=Date.now();
     if(Number(row.jail_until||0)>now)return res.status(400).json({error:'Vo väzení nemôžeš strieľať.'});
-    if(Number(row.shooting_session_until||0)<=now)return res.status(400).json({error:'Strelecká skúška nie je aktívna.'});
+    if(Number(row.shooting_session_until||0)<=now)return res.status(400).json({error:'Streľba nie je aktívna.'});
     if(Number(row.ammo||0)<1)return res.status(400).json({error:'Došli ti náboje.'});
     const settings=await getGameSettings();
     if(!countryFeatureEnabled(settings,row.country||'Slovensko','shooting'))return res.status(403).json({error:'Strelnica je v tejto krajine vypnutá.'});
