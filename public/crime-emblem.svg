@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 76" role="img" aria-labelledby="title desc">
+  <title id="title">Mafiánska pištoľ a náboje</title>
+  <desc id="desc">Dekoratívna zlatá silueta pištole a troch nábojov na tmavom podklade.</desc>
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1d49a"/><stop offset=".55" stop-color="#c59a55"/><stop offset="1" stop-color="#80552e"/></linearGradient>
+    <linearGradient id="red" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d65b4c"/><stop offset="1" stop-color="#751e1b"/></linearGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <path d="M7 59H173" stroke="#6d4930" stroke-width="1" opacity=".8"/>
+  <g filter="url(#glow)" stroke="url(#gold)" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M17 23h89l11 6-7 12H57l-7 8H34l3-12H17z" fill="#17110e" stroke-width="2.2"/>
+    <path d="M29 23v-6h65l10 6" fill="none" stroke-width="2"/>
+    <path d="M66 41h21l-5 10-13 1z" fill="url(#red)" stroke-width="1.8"/>
+    <path d="M40 48l-4 17h17l8-17" fill="#261714" stroke-width="2"/>
+    <path d="M95 23l7-7h14l-2 7" fill="none" stroke-width="2"/>
+    <path d="M24 28h83" stroke="#f4d8a4" stroke-width="1" opacity=".7"/>
+  </g>
+  <g transform="translate(126 15)" stroke="url(#gold)" stroke-width="1.7">
+    <path d="M0 10q8-12 16 0v30H0z" fill="url(#red)"/>
+    <path d="M0 10q8-12 16 0" fill="none"/>
+    <path d="M21 10q8-12 16 0v30H21z" fill="#211610"/>
+    <path d="M21 10q8-12 16 0" fill="none"/>
+    <path d="M42 10q8-12 16 0v30H42z" fill="url(#red)"/>
+    <path d="M42 10q8-12 16 0" fill="none"/>
+    <path d="M3 19h10M24 19h10M45 19h10" stroke="#f0d39a" opacity=".65"/>
+  </g>
+</svg>
