@@ -150,6 +150,7 @@ const DEFAULT_GAME_SETTINGS = {
   racing: { reward_min:500, reward_max:2500, xp_min:8, xp_max:22, track_length:1000, minimum_seconds:12 },
   pharaoh: { enabled:true, stone_cost:100, success_chance:65, credits_min:50, credits_max:150, cash_min:5000, cash_max:25000, cooldown_days:7 },
   mystery_package: { enabled:true, cooldown_hours:6, cash_min:10000, cash_max:3000000, credits_min:1, credits_max:20, ammo_min:20, ammo_max:60 },
+  drugs: { enabled:true, cooldown_seconds:600, buy_cost:2500, reward_min:4000, reward_max:12000, success_chance:60, fail_jail_seconds:300, wanted:5, xp_min:8, xp_max:18 },
   balance: { minimum_success_chance:15, maximum_success_chance:90, pity_after_failures:3 }
 };
 async function getGameSettings() {
@@ -173,6 +174,7 @@ async function getGameSettings() {
     racing: { ...DEFAULT_GAME_SETTINGS.racing, ...(stored.racing || {}) },
     pharaoh: { ...DEFAULT_GAME_SETTINGS.pharaoh, ...(stored.pharaoh || {}) },
     mystery_package: { ...DEFAULT_GAME_SETTINGS.mystery_package, ...(stored.mystery_package || {}) },
+    drugs: { ...DEFAULT_GAME_SETTINGS.drugs, ...(stored.drugs || {}) },
     balance: { ...DEFAULT_GAME_SETTINGS.balance, ...(stored.balance || {}) },
     countries: Array.isArray(stored.countries) ? stored.countries : DEFAULT_COUNTRIES,
     player_robbery: { ...DEFAULT_GAME_SETTINGS.player_robbery, ...(stored.player_robbery || {}) },
@@ -510,6 +512,45 @@ app.post('/api/pharaoh/attack', auth, async(req,res)=>{
   const result=success?'Faraóna si porazil! Získal si '+credits+' kreditov a '+cash.toLocaleString('sk-SK')+' €.': 'Faraón ťa premohol! Stratil si zázračný kameň a ideš do väzenia na '+Number(cfg.fail_jail_seconds||600)+' sekúnd.';
   res.json({player:publicPlayer(updated),success,credits,cash,result});
  }catch(e){console.error('Útok na Faraóna:',e.message);res.status(400).json({error:e.message||'Útok na Faraóna sa nepodaril.'});}
+});
+
+
+app.get('/api/drugs', auth, async (req, res) => {
+  try {
+    const [row, settings] = await Promise.all([loadPlayer(req.username), getGameSettings()]);
+    if (!row) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
+    const cfg = settings.drugs;
+    const last = await supabase.from('game_audit_logs').select('created_at').eq('actor_username', req.username).eq('action', 'drug_deal').order('created_at', { ascending: false }).limit(1).maybeSingle();
+    if (last.error) throw last.error;
+    const lastAt = last.data?.created_at ? new Date(last.data.created_at).getTime() : 0;
+    res.json({ enabled: cfg.enabled !== false, readyAt: lastAt + Number(cfg.cooldown_seconds || 600) * 1000, cash: Number(row.cash || 0), cost: Number(cfg.buy_cost || 0), rewardMin: Number(cfg.reward_min || 0), rewardMax: Number(cfg.reward_max || 0), successChance: Number(cfg.success_chance || 0) });
+  } catch (error) { console.error('Drogy:', error.message); res.status(500).json({ error: 'Hernú aktivitu sa nepodarilo načítať.' }); }
+});
+app.post('/api/drugs/deal', auth, async (req, res) => {
+  try {
+    const [row, settings] = await Promise.all([loadPlayer(req.username), getGameSettings()]);
+    if (!row) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
+    const cfg = settings.drugs, now = Date.now();
+    if (cfg.enabled === false) return res.status(403).json({ error: 'Táto aktivita je momentálne vypnutá.' });
+    if (Number(row.jail_until || 0) > now) return res.status(400).json({ error: 'Počas pobytu vo väzení túto aktivitu nemôžeš vykonať.' });
+    const last = await supabase.from('game_audit_logs').select('created_at').eq('actor_username', req.username).eq('action', 'drug_deal').order('created_at', { ascending: false }).limit(1).maybeSingle();
+    if (last.error) throw last.error;
+    const lastAt = last.data?.created_at ? new Date(last.data.created_at).getTime() : 0, readyAt = lastAt + Number(cfg.cooldown_seconds || 600) * 1000;
+    if (readyAt > now) return res.status(429).json({ error: 'Ďalšiu akciu môžeš vykonať o ' + Math.ceil((readyAt-now)/1000) + ' sekúnd.' });
+    const cost = Number(cfg.buy_cost || 0);
+    if (Number(row.cash || 0) < cost) return res.status(400).json({ error: 'Nemáš dostatok hotovosti na vstupnú investíciu (' + cost.toLocaleString('sk-SK') + ' €).' });
+    const chance = Math.max(1, Math.min(95, Number(cfg.success_chance || 60) + Math.min(20, Math.max(0, Math.floor((Number(row.level || 1)-1)/2)))));
+    const success = Math.random() * 100 < chance;
+    const reward = success ? Math.floor(Number(cfg.reward_min || 0) + Math.random() * (Number(cfg.reward_max || 0) - Number(cfg.reward_min || 0) + 1)) : 0;
+    const xp = success ? Math.floor(Number(cfg.xp_min || 0) + Math.random() * (Number(cfg.xp_max || 0) - Number(cfg.xp_min || 0) + 1)) : 0;
+    const jailSeconds = success ? 0 : Number(cfg.fail_jail_seconds || 0), newXp = Number(row.xp || 0) + xp;
+    const patch = { cash: Number(row.cash || 0) - cost + reward, xp: newXp, level: Math.max(Number(row.level || 1), Math.floor(newXp/1000)+1), wanted: Math.min(100, Number(row.wanted || 0) + Number(cfg.wanted || 0)), jail_until: success ? Number(row.jail_until || 0) : now + jailSeconds*1000, last_active: new Date().toISOString() };
+    const { data: updated, error } = await supabase.from('players').update(patch).eq('username', req.username).select('*').single();
+    if (error) throw error;
+    await writeAudit(req.username, 'drug_deal', req.username, { success, cost, reward, xp, chance, jailSeconds });
+    const result = success ? 'Obchod vyšiel! Po investícii ' + cost.toLocaleString('sk-SK') + ' € získavaš ' + reward.toLocaleString('sk-SK') + ' € a ' + xp + ' XP.' : 'Akcia nevyšla. Prišiel si o investíciu ' + cost.toLocaleString('sk-SK') + ' € a skončil si vo väzení na ' + jailSeconds + ' sekúnd.';
+    res.json({ player: publicPlayer(updated), success, result });
+  } catch (error) { console.error('Obchodná akcia:', error.message); res.status(400).json({ error: error.message || 'Akciu sa nepodarilo vykonať.' }); }
 });
 
 app.get('/api/crimes', auth, async (req, res) => {
