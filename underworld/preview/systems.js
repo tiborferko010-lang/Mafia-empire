@@ -12,25 +12,45 @@ if(!$("#uwStyle")){const st=document.createElement("style");st.id="uwStyle";st.t
 const nav=$(".nav");if(!nav)return;
 const pages=[["Štvrte mesta","⌖"],["Časovače","◷"],["Väzenie","▣"],["Volania","☎"],["Informácie","ⓘ"],["Pravidlá","§"],["Tím","♛"],["Správa hráčov","⚑"]];
 pages.forEach(([name,ico])=>{if($('[data-uw="'+name+'"]',nav))return;const b=document.createElement("button");b.type="button";b.dataset.uw=name;b.innerHTML="<span>"+ico+"</span>"+name;nav.append(b);b.addEventListener("click",()=>render(name))});
-// Krátky cooldown pre herné akčné tlačidlá; navigácia a chat ostávajú okamžité.
-const activeCooldowns=new WeakMap();
+// Jeden spoločný cooldown pre herné akcie. Navigácia a chat zostávajú okamžité.
+let actionCooldownUntil=0,actionCooldownTimer=null;
 document.addEventListener("click",event=>{
  const button=event.target.closest("button.action");
  if(!button||!document.querySelector(".main")?.contains(button))return;
+ const now=Date.now(),remaining=actionCooldownUntil-now;
+ if(remaining>0){
+   event.preventDefault();event.stopImmediatePropagation();
+   if(typeof toast==="function")toast("Počkaj ešte "+Math.ceil(remaining/1000)+" s pred ďalšou akciou.");
+   return;
+ }
  const seconds=Math.max(0,Math.min(60,Number(state.clickCooldownSeconds)||0));
  if(seconds===0)return;
- const until=activeCooldowns.get(button)||0;
- if(until>Date.now()){event.preventDefault();event.stopImmediatePropagation();return;}
- activeCooldowns.set(button,Date.now()+seconds*1000);
- if(!button.dataset.cooldownLabel)button.dataset.cooldownLabel=button.textContent;
- button.disabled=true;
- let left=seconds;
- button.textContent=button.dataset.cooldownLabel+" · "+left+" s";
- const timer=setInterval(()=>{
-   left=Math.max(0,Math.ceil((activeCooldowns.get(button)-Date.now())/1000));
-   if(left<=0){clearInterval(timer);button.disabled=false;button.textContent=button.dataset.cooldownLabel;activeCooldowns.delete(button);}
-   else button.textContent=button.dataset.cooldownLabel+" · "+left+" s";
- },250);
+ actionCooldownUntil=now+seconds*1000;
+ if(actionCooldownTimer)clearInterval(actionCooldownTimer);
+ // Deaktivácia sa vykoná až po dokončení aktuálneho kliknutia, aby sa akcia nestratila.
+ setTimeout(()=>{
+   document.querySelectorAll(".main button.action").forEach(b=>{
+     if(b.disabled)return;
+     b.dataset.uwCooldownActive="1";
+     b.dataset.uwCooldownOriginal=b.textContent;
+     b.disabled=true;
+   });
+   actionCooldownTimer=setInterval(()=>{
+     const left=Math.max(0,Math.ceil((actionCooldownUntil-Date.now())/1000));
+     if(left<=0){
+       clearInterval(actionCooldownTimer);actionCooldownTimer=null;
+       document.querySelectorAll('.main button.action[data-uw-cooldown-active="1"]').forEach(b=>{
+         b.disabled=false;
+         b.textContent=b.dataset.uwCooldownOriginal||b.textContent;
+         delete b.dataset.uwCooldownActive;
+         delete b.dataset.uwCooldownOriginal;
+       });
+       return;
+     }
+     const active=document.querySelector('.main button.action[data-uw-cooldown-active="1"]');
+     if(active)active.textContent=(active.dataset.uwCooldownOriginal||active.textContent)+" · "+left+" s";
+   },250);
+ },0);
 },true);
 
 let tickHandle=null;
