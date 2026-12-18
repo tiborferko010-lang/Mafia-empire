@@ -23,7 +23,7 @@ document.addEventListener("click",event=>{
    if(typeof toast==="function")toast("Počkaj ešte "+Math.ceil(remaining/1000)+" s pred ďalšou akciou.");
    return;
  }
- const seconds=Math.max(0,Math.min(60,Number(state.clickCooldownSeconds)||0));
+ const seconds=Math.max(0,Math.min(60,Number(window.underworldWorldSettings?.action_cooldown_seconds ?? state.clickCooldownSeconds)||0));
  if(seconds===0)return;
  actionCooldownUntil=now+seconds*1000;
  if(actionCooldownTimer)clearInterval(actionCooldownTimer);
