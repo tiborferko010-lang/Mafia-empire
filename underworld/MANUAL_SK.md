@@ -95,7 +95,7 @@ Majiteľské práva nikdy nevkladaj do používateľských metadát, lokálneho 
 ## 15. Nové moduly
 
 ### A. Denné a týždenné kontrakty
-<badge>Serverový modul je implementovaný v testovacej verzii</badge>
+**Stav: implementovaný serverový modul v testovacej verzii.**
 
 - V hre je samostatná položka **Kontrakty** s dennými a týždennými cieľmi.
 - Aktuálne ciele sledujú počet skutočne dokončených mestských prác: 1, 3 alebo 5 denne; 10 alebo 25 týždenne.
