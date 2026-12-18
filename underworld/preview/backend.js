@@ -1521,6 +1521,18 @@ async function renderOwnerPanel() {
   manualLink.target="_blank";manualLink.rel="noopener noreferrer";manualLink.textContent="Otvoriť kompletný manuál v slovenčine ↗";
   manualLink.style.cssText="display:inline-block;margin:4px 0 12px;color:#e0b35e;font-weight:700";
   moduleCard.append(manualLink);
+  const individualManuals=[
+    ["Kontrakty","01-kontrakty.md"],["Živé udalosti","02-zive-udalosti.md"],
+    ["Zberateľský trezor","03-zberatelsky-trezor.md"],["Vplyv štvrtí","04-vplyv-stvrtí.md"],
+    ["Podzemné preteky","05-podzemne-preteky.md"],["Mestská burza a aukcie","06-mestska-burza.md"]
+  ];
+  const manualsNav=document.createElement("div");manualsNav.style.cssText="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px";
+  for(const [label,file] of individualManuals){
+    const link=document.createElement("a");link.href="https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/"+encodeURIComponent(file);
+    link.target="_blank";link.rel="noopener noreferrer";link.textContent=label;link.style.cssText="color:#e0b35e;font-size:11px;text-decoration:underline";
+    manualsNav.append(link);
+  }
+  moduleCard.append(manualsNav);
   const moduleGroups=[
     {title:"Aktívne serverové základy",items:[
       ["Účet, profil a postup","Registrácia, profil, úroveň, XP, rešpekt, energia a peňaženka.","Serverové dáta"],
