@@ -44,6 +44,7 @@
   <div class="owner-subnav">
     <button class="ghost" type="button" data-owner-tab="players">HRÁČI</button>
     <button class="ghost" type="button" data-owner-tab="settings">NASTAVENIA HRY</button>
+    <button class="ghost" type="button" data-owner-tab="group-robbery">SKUPINOVÁ LÚPEŽ</button>
     <button class="ghost" type="button" data-owner-tab="timers">ČASOVAČE</button>
     <button class="ghost" type="button" data-owner-tab="crimes">ZLOČINY – VŠETKY NASTAVENIA</button>
     <button class="ghost" type="button" data-owner-tab="gifts">DARY A DOPLNENIE</button>
@@ -79,6 +80,31 @@
   </div>
   <div class="owner-toolbar"><button class="primary" id="ownerSave" type="button">ULOŽIŤ VŠETKY ZMENY ↗</button><button class="danger-btn" id="ownerResetPlayer" type="button">RESETOVAŤ ÚČET HRÁČA</button></div>
   <p id="ownerNotice" class="notice"></p>
+  </div>
+  <div id="ownerGroupRobberyTab" class="owner-tab" hidden>
+    <h4>SKUPINOVÁ LÚPEŽ – SAMOSTATNÉ NASTAVENIA</h4>
+    <p class="owner-help">Nastavenia platia iba pre skupinovú lúpež. Skupina má vždy presne troch hráčov; systém každému automaticky pridelí inú úlohu. Percentá musia spolu tvoriť 100 %.</p>
+    <div class="staff-permissions"><label><input id="ownerGroupEnabled" type="checkbox" checked> Povoliť skupinovú lúpež</label></div>
+    <div class="owner-fields">
+      <label>DENNÝ LIMIT POKUSOV<input id="ownerGroupDaily" type="number" min="0" max="100"></label>
+      <label>POČET DOKÚPENÝCH POKUSOV<input id="ownerGroupExtra" type="number" min="0" max="100"></label>
+      <label>CENA BALÍČKA V KREDITOCH<input id="ownerGroupPrice" type="number" min="0" max="1000000"></label>
+      <label>MINIMÁLNA KORISŤ (€)<input id="ownerGroupMin" type="number" min="0"></label>
+      <label>MAXIMÁLNA KORISŤ (€)<input id="ownerGroupMax" type="number" min="0"></label>
+      <label>ŠANCA ÚSPECHU (%)<input id="ownerGroupChance" type="number" min="0" max="95"></label>
+      <label>BONUS ZA HODNOSŤ (%)<input id="ownerGroupRankBonus" type="number" min="0" max="100"></label>
+      <label>VÄZENIE PRI NEÚSPECHU (sekundy)<input id="ownerGroupJail" type="number" min="0" max="86400"></label>
+      <label>XP ZA ÚSPEŠNÚ LÚPEŽ<input id="ownerGroupXp" type="number" min="0" max="100000"></label>
+      <label>POČET HRÁČOV<input type="number" value="3" disabled></label>
+    </div>
+    <h4>AUTOMATICKÉ ÚLOHY A PODIELY KORISTI</h4>
+    <div class="owner-fields">
+      <label>ÚLOHA 1 – NÁZOV<input id="ownerGroupRole1Name" maxlength="40" value="Veliteľ"></label><label>ÚLOHA 1 – PODIEL %<input id="ownerGroupRole1Percent" type="number" min="0" max="100"></label>
+      <label>ÚLOHA 2 – NÁZOV<input id="ownerGroupRole2Name" maxlength="40" value="Šofér"></label><label>ÚLOHA 2 – PODIEL %<input id="ownerGroupRole2Percent" type="number" min="0" max="100"></label>
+      <label>ÚLOHA 3 – NÁZOV<input id="ownerGroupRole3Name" maxlength="40" value="Technik"></label><label>ÚLOHA 3 – PODIEL %<input id="ownerGroupRole3Percent" type="number" min="0" max="100"></label>
+    </div>
+    <div class="owner-toolbar"><button class="gold-btn" id="ownerGroupReload" type="button">NAČÍTAŤ NASTAVENIA</button><button class="primary" id="ownerGroupSave" type="button">ULOŽIŤ SKUPINOVÚ LÚPEŽ</button></div>
+    <p class="notice" id="ownerGroupNotice" aria-live="polite"></p>
   </div>
   <div id="ownerSettingsTab" class="owner-tab" hidden>
 
@@ -317,7 +343,7 @@
 </section>
 <section class="page-panel active" data-page-panel="timers">
   <section class="game-section"><div class="section-head"><div><p class="eyebrow">MESTO</p><h3>ČAKACIE DOBY</h3></div><span class="tag">ODPOČÍTAVANIE DO ĎALŠEJ AKCIE</span></div><p class="owner-help">Tu vidíš, kedy môžeš znovu vykonať jednotlivé činnosti. Časovače sa obnovujú automaticky.</p><p class="notice action-result" id="crimeTimerResult" aria-live="assertive"></p><div id="timerGrid" class="timer-grid"></div>
-    
+    <div class="group-heist-timer-link"><div><p class="eyebrow">AKTÍVNA SKUPINOVÁ AKCIA</p><h4>VEĽKÁ SKUPINOVÁ LÚPEŽ</h4><p>Vytvor alebo doplň trojčlennú posádku. Po pripojení tretieho hráča sa lúpež spustí automaticky.</p></div><button class="gold-btn" type="button" data-page="group-robbery">OTVORIŤ SKUPINOVÚ LÚPEŽ</button></div>
   </section>
 </section>
 <section class="page-panel" data-page-panel="missions"><section class="game-section"><div class="section-head"><div><p class="eyebrow">ZÁROBKY A RIZIKO</p><h3>MAFIÁNSKE MISIE</h3></div><span class="tag">VYBER SI ÚLOHU</span></div><p class="owner-help">Každá misia má vlastnú šancu na úspech, odmenu a trest pri neúspechu. Výsledok sa vždy zobrazí po dokončení.</p><div id="missionGrid" class="crime-grid"></div><p class="notice action-result" id="missionActionResult" aria-live="polite"></p></section></section>
@@ -393,4 +419,4 @@
 </section>
 <div class="mini-chat-slot"><div id="miniChat" class="mini-chat card" hidden><div class="section-head"><div><p class="eyebrow">ŽIVÉ SPOJENIE</p><h3>MINI MESTSKÝ CHAT</h3></div><span class="live-dot"></span></div><div id="miniMessages" class="messages"></div><form id="miniChatForm"><input id="miniChatInput" maxlength="240" placeholder="Napíš správu do mesta..."><button class="send" aria-label="Odoslať správu">➤</button></form></div></div>
 <footer><span>MAFIA EMPIRE © 2026</span><span>VLASTNÉ PODSVETIE. VLASTNÉ PRAVIDLÁ.</span></footer>
-</main><div id="toast" class="toast"></div><script src="/app.js?v=20261218-status-cash-v1"></script></body></html>
+</main><div id="toast" class="toast"></div><script src="/app.js?v=20261218-group-heist-v1"></script></body></html>
