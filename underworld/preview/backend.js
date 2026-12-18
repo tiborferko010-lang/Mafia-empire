@@ -1006,7 +1006,7 @@ async function renderOwnerPanel() {
   }
   if(!(eventsR.data||[]).length)eventsCard.append(document.createTextNode("Zatiaľ bez udalostí."));
 
-  const moduleCard=card("Moduly a kompletné manuály","Centrálny katalóg herných systémov, stavov a majiteľských možností. Nové moduly sú zatiaľ návrhy, nie zapnuté herné funkcie.");
+  const moduleCard=card("Moduly a kompletné manuály","Centrálny katalóg herných systémov, stavov a majiteľských možností. Pri každom module je uvedený skutočný stav implementácie.");
   moduleCard.id="underworldModuleCatalog";
   const manualLink=document.createElement("a");
   manualLink.href="https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/MANUAL_SK.md";
@@ -1024,7 +1024,7 @@ async function renderOwnerPanel() {
       ["Svetové udalosti a oznámenia","Koncepty, publikovanie, ukončenie a oznamy.","Majiteľ spravuje v tomto paneli"]
     ]},
     {title:"Nové moduly – návrh na rozšírenie",items:[
-      ["Denné a týždenné kontrakty","Rotujúce ciele, série úloh a odmeny za pravidelné hranie.","Návrh – vyžaduje serverový progres"],
+      ["Denné a týždenné kontrakty","Serverové denné a týždenné ciele, progres z dokončených prác a jednorazové odmeny.","Aktívny serverový modul · majiteľské nastavenia a audit"],
       ["Podzemné preteky","Časovky, trate, kontrolné body a sezónny rebríček.","Návrh – vyžaduje jazdný engine a anti-cheat"],
       ["Zberateľský trezor","Tematické albumy, vzácne predmety a odmeny za kompletné série.","Návrh – vyžaduje katalóg a transakcie"],
       ["Mestská burza a aukcie","Hráčsky trh s kozmetickými a zberateľskými predmetmi.","Návrh – vyžaduje atómové obchodovanie"],
@@ -1043,7 +1043,7 @@ async function renderOwnerPanel() {
     }
   }
   const ownerNote=document.createElement("p");ownerNote.className="feature-meta";
-  ownerNote.textContent="Majiteľské ovládanie: tím a oprávnenia, moderovanie, ekonomika, cooldown/energia, oznámenia, publikovanie udalostí a audit. Nové návrhové moduly sa tu evidujú, ale nie sú predstierané ako aktívne alebo serverovo zapnuté.";
+  ownerNote.textContent="Majiteľské ovládanie: tím a oprávnenia, moderovanie, ekonomika, cooldown/energia, kontrakty, oznámenia, publikovanie udalostí a audit. Ďalších päť nových modulov je stále v návrhu a nebude označených za aktívne, kým nebudú mať serverové pravidlá a testy.";
   moduleCard.append(ownerNote);
 
   const auditCard=card("Posledné záznamy auditu","Citlivé operácie sa ukladajú s aktérom, cieľom a časom.");
