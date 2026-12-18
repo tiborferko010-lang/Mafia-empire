@@ -106,6 +106,10 @@ body{background:radial-gradient(ellipse at 75% 0%,#28110f 0,transparent 35%),rad
 @media(max-width:1050px){.chat-dock{max-height:380px}}
 @media(max-width:720px){.chat-dock{max-height:420px;min-height:300px}.chat-dock-feed{max-height:220px}}
 
+/* Chat opens in the central game canvas, replacing the city content like a native game section */
+.chat-dock{display:none!important}
+.main.chat-mode>.welcome,.main.chat-mode>.stats,.main.chat-mode>.sectionhead,.main.chat-mode>#districts,.main.chat-mode>.lower,.main.chat-mode>#featurePage,.main.chat-mode>#ownerPreview{display:none!important}
+.main.chat-mode>#chatPage{display:block!important;margin-top:14px}
 /* Chat lives as a full game page inside the central play area, matching the original game layout */
 .game-chat{margin-top:14px;padding:0;overflow:hidden;border:1px solid #59422a;background:linear-gradient(145deg,#171514,#101010)}
 .game-chat-head{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:20px;border-bottom:1px solid var(--line);background:linear-gradient(110deg,#27100f,#111 75%)}
@@ -180,7 +184,7 @@ body{background:radial-gradient(ellipse at 75% 0%,#28110f 0,transparent 35%),rad
 
 <script>
 const pages={Mesto:["Mesto nikdy nespí.","Každá ulica má svoje pravidlá. Každé meno svoju cenu."],Misie:["Tvoj príbeh sa práve začína.","Vyber si úlohu a buduj svoju reputáciu."],Podniky:["Peniaze musia pracovať.","Buduj legálne aj nelegálne impérium."],Garáž:["Štyri kolesá, nekonečné možnosti.","Spravuj svoju zbierku a priprav sa na cestu."],Trh:["Všetko má svoju cenu.","Ponuky, dopyt a vzácny tovar."],Rodina:["Lojalita je všetko.","Tvoja rodina je tvoja sila."],Rebríček:["Mesto si pamätá mená.","Zisti, kto ovláda podsvetie."],Profil:["Tvoja legenda.","Štatistiky, schopnosti a osobný postup."],"Panel majiteľa":["Veliteľské centrum.","Správa rolí, práv a chodu sveta — ukážkový náhľad."],Chat:["Spoj sa s mestom.","Rodina, obchodníci a hráči Lost Heaven sú na dosah."]};
-document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-page]").forEach(x=>x.classList.remove("active"));b.classList.add("active");let p=pages[b.dataset.page];if(b.dataset.page==="Chat"){showChatPage();}else{const chatPage=document.getElementById("chatPage");/* chat stays visible on the main game surface */}document.getElementById("pageTitle").textContent=p[0];document.getElementById("pageDesc").textContent=p[1];document.getElementById("sectionTitle").textContent=b.dataset.page==="Mesto"?"Štvrte mesta":b.dataset.page}));
+document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-page]").forEach(x=>x.classList.remove("active"));b.classList.add("active");const isChat=b.dataset.page==="Chat";document.querySelector(".main").classList.toggle("chat-mode",isChat);let p=pages[b.dataset.page];if(isChat){showChatPage();}else{const chatPage=document.getElementById("chatPage");if(chatPage)chatPage.style.display="none";}document.getElementById("pageTitle").textContent=p[0];document.getElementById("pageDesc").textContent=p[1];document.getElementById("sectionTitle").textContent=b.dataset.page==="Mesto"?"Štvrte mesta":b.dataset.page}));
 function toast(t){let el=document.getElementById("toast");el.textContent=t;el.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display="none",2400)}
 document.querySelectorAll("[data-action]").forEach(b=>b.addEventListener("click",()=>toast("Demo: "+b.dataset.action+" — herná lokácia sa pripravuje.")));
 document.getElementById("messageBtn").addEventListener("click",()=>{const chatNav=document.querySelector('[data-page="Chat"]');if(chatNav)chatNav.click();});
