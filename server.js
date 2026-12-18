@@ -1523,27 +1523,46 @@ app.post('/api/bank', auth, async (req, res) => {
   try {
     const amount = safeAmount(req.body.amount);
     const direction = req.body.direction;
-    if (!amount || !['deposit', 'withdraw'].includes(direction)) return res.status(400).json({ error: 'Zadaj platnú sumu a operáciu.' });
+    if (!amount || !['deposit', 'withdraw'].includes(direction)) {
+      return res.status(400).json({ error: 'Zadaj platnú sumu a operáciu.' });
+    }
+
     const row = await loadPlayer(req.username);
     if (!row) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
-    const today = new Date().toISOString().slice(0, 10);
-    const vip = Number(row.vip_until || 0) > Date.now();
-    const settings = await getGameSettings();
-    const baseActions = vip ? Number(settings.vip.bank_actions || 25) : 20;
-    const availableBankActions = String(row.bank_actions_day || today) === today
-      ? Number(row.bank_actions ?? baseActions)
-      : baseActions + Number(row.bank_actions_bonus || 0);
-    if (availableBankActions <= 0) return res.status(400).json({ error: 'Vyčerpal si dnešné bankové operácie. Dokúpiť ich môžeš v zmenárni.' });
-    if (direction === 'deposit' && Number(row.cash) < amount) return res.status(400).json({ error: 'Nemáš toľko hotovosti.' });
-    if (direction === 'withdraw' && Number(row.bank) < amount) return res.status(400).json({ error: 'Na účte nemáš toľko peňazí.' });
 
-    const patch = direction === 'deposit'
-      ? { cash: Number(row.cash) - amount, bank: Number(row.bank) + amount, bank_actions: availableBankActions - 1, bank_actions_day: today }
-      : { cash: Number(row.cash) + amount, bank: Number(row.bank) - amount, bank_actions: availableBankActions - 1, bank_actions_day: today };
-    const { data: updated, error } = await supabase.from('players').update(patch).eq('username', req.username).select('*').single();
+    const settings = await getGameSettings();
+    const vip = Number(row.vip_until || 0) > Date.now();
+    const configuredActions = vip ? Number(settings.vip.bank_actions || 25) : 20;
+    const baseActions = Number.isFinite(configuredActions)
+      ? Math.max(0, Math.min(1000, Math.floor(configuredActions)))
+      : (vip ? 25 : 20);
+    const today = new Date().toISOString().slice(0, 10);
+
+    // Balance checks, balance updates and daily action consumption happen
+    // under one PostgreSQL row lock in this RPC.
+    const { data: result, error } = await supabase.rpc('perform_bank_operation', {
+      p_username: req.username,
+      p_amount: amount,
+      p_direction: direction,
+      p_today: today,
+      p_base_actions: baseActions
+    });
     if (error) throw error;
+
+    if (!result?.ok) {
+      const failures = {
+        player_not_found: { status: 404, error: 'Hráč sa nenašiel.' },
+        bank_actions_exhausted: { status: 400, error: 'Vyčerpal si dnešné bankové operácie. Dokúpiť ich môžeš v zmenárni.' },
+        insufficient_cash: { status: 400, error: 'Nemáš toľko hotovosti.' },
+        insufficient_bank: { status: 400, error: 'Na účte nemáš toľko peňazí.' },
+        invalid_operation: { status: 400, error: 'Zadaj platnú sumu a operáciu.' }
+      };
+      const failure = failures[result?.code] || { status: 500, error: 'Bankovú operáciu sa nepodarilo vykonať.' };
+      return res.status(failure.status).json({ error: failure.error });
+    }
+
     await writeAudit(req.username, 'bank_transfer', req.username, { direction, amount });
-    res.json({ player: publicPlayer(updated) });
+    res.json({ player: publicPlayer(result.player) });
   } catch (error) {
     console.error('Banka:', error.message);
     res.status(500).json({ error: 'Bankovú operáciu sa nepodarilo vykonať.' });
