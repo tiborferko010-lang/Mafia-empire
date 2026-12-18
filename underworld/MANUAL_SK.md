@@ -71,7 +71,7 @@ Mapa je zatiaľ ilustrovaný prototyp s klikateľnými bodmi, nie plne simulovan
 ## 10. Chat
 - Miestnosti: globálna, rodinná, obchodná a pomoc.
 - Správy sa odosielajú pod identitou prihláseného profilu; meno odosielateľa určuje server.
-- Rešpektuj pravidlá komunity. Chat je serverový; jeho správanie a rozloženie sa nemení bez samostatného zadania.
+- Rešpektuj pravidlá komunity. Server určuje identitu odosielateľa, čas správy, limit dĺžky a prípadný slow mode. Majiteľ môže vypnúť odosielanie bez skrytia histórie.
 
 ## 11. Rebríček, profil a vzťahy
 - Rebríček porovnáva rešpekt, úroveň a XP.
@@ -94,6 +94,7 @@ Panel je dostupný iba účtu s rolou owner. Každý privilegovaný príkaz sa o
 - **Individuálne oprávnenia:** povoľ alebo zakáž konkrétne delegovateľné práva. Zákaz má prednosť.
 - **Ekonomika:** pripíš hráčovi hotovosť alebo kredity s dôvodom; transakcia sa zapíše do účtovnej knihy a auditu.
 - **Správa hráčov a profilov:** vyhľadaj hráča, oprav zobrazované meno, životopis, mesto, povolanie, motto alebo súkromie profilu. Používateľské meno a prihlasovacie údaje sa nemenia.\n- **Chat:** zapni/vypni odosielanie, nastav slow mode 0–60 sekúnd a maximálnu dĺžku správy. Server viaže meno, účet a čas správy na prihláseného hráča; klient ich nemôže podvrhnúť.\n- **Moderovanie:** mute alebo ban s dôvodom a časovým limitom; zrušenie obmedzení.
+- **Chat – pravidlá:** zapni/vypni odosielanie, nastav slow mode 0–60 sekúnd a maximálnu dĺžku správy 1–300 znakov. Server kontroluje limity aj pri súbežných požiadavkách.
 - **Nastavenia sveta:** nastav klikací cooldown 0–60 sekúnd, regeneráciu a maximum energie, XP potrebné na úroveň a maximálnu úroveň hráča. Zmena XP krivky sa používa pri odmenách z misií, kontraktov, udalostí a pretekov. Energia zostáva zachovaná.
 - **Oznámenia:** publikuj správu, pripni ju alebo nastav expiraciu.
 - **Udalosti:** vytvor koncept, publikuj ho alebo ukonči.
