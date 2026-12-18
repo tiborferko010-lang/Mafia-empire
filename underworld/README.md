@@ -11,7 +11,7 @@ Implemented:
 - PostgreSQL tables for profiles, player state, wallets, chat, organizations, missions, businesses, team membership, moderation, announcements, events and audit records.
 - Row Level Security enabled on every exposed public table, with least-privilege browser grants.
 - Server-backed chat history with Supabase Realtime updates and visible high-contrast message/input text.
-- Family creation, one-use invites, joining/leaving and leadership transfer are server-authoritative; family chat is restricted to organization membership.
+- Family creation, one-use invites, joining/leaving, leadership transfer and a member-only family directory are server-authoritative; family chat is restricted to organization membership.
 - Public leaderboard is server-backed through a least-privilege projection table; private profiles stay out of public rankings.
 - Server-authoritative game actions for safe mission start/completion, business purchases/income and vehicle purchases/selection.
 - New accounts receive a €1,000 starter wallet and a ledger entry.
@@ -23,7 +23,7 @@ Still prototype-only:
 - Additional mission categories, branching story missions, property ownership and deeper progression remain; the separate safe work page and garage use server-authoritative actions.
 - Energy timer display and some progression, inventory, vehicles, properties, player search/history, bulk operations and advanced social systems.
 - Placeholder online counts and sample player cards are not real users.
-- Family member directory and richer organization management.
+- Richer organization management and additional family roles.
 - Owner identity bootstrap is intentionally last.
 
 ## Architecture and release gates
