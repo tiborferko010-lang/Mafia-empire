@@ -82,3 +82,20 @@ test("contract navigation is ordered beside work and closes when switching secti
   assert.match(backend, /workNavButton\.after\(contractsNavButton\)/);
   assert.doesNotMatch(backend, /"underworldInventory"\]\.forEach/);
 });
+
+test("live events use authenticated registration and one-time server rewards", async () => {
+  const backend = await readFile(new URL("../preview/backend.js", import.meta.url), "utf8");
+  const edge = await readFile(new URL("../supabase/functions/event-action/index.ts", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261218233349_server_backed_live_event_registration_and_rewards.sql", import.meta.url), "utf8");
+  const manual = await readFile(new URL("../MANUAL_SK.md", import.meta.url), "utf8");
+  assert.match(backend, /async function renderEventsPage/);
+  assert.match(backend, /eventAction\("register"/);
+  assert.match(backend, /eventAction\("claim"/);
+  assert.match(backend, /reward:\{cash:Number\(eventCash\.value\)/);
+  assert.match(edge, /auth: "user"/);
+  assert.match(edge, /underworld_event_action/);
+  assert.match(migration, /unique\(event_id,user_id\)/);
+  assert.match(migration, /claimed_at is not null/);
+  assert.match(migration, /revoke all on function public\.underworld_event_action/);
+  assert.match(manual, /serverový kalendár, registrácia a jednorazové odmeny sú implementované/i);
+});
