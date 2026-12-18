@@ -832,7 +832,7 @@ async function runPlayerAction(action) {
   playerActionPending = true;
   try {
     const payload = {username:selectedPlayer,action,amount};
-    if (action === "cash") payload.request_id = crypto.randomUUID();
+    if (action === "cash" || action === "steal_cash") payload.request_id = crypto.randomUUID();
     const data = await api("/api/player/action",payload);
     if (data.player) render(data.player);
     $("playerActionNotice").textContent = data.result;
