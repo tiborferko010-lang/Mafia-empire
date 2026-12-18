@@ -1267,8 +1267,10 @@ async function renderOwnerPanel() {
   const cooldown=input(settingsCard,"Cooldown v sekundách","number",String(settings.action_cooldown_seconds),2);cooldown.min="0";cooldown.max="60";
   const regen=input(settingsCard,"Regenerácia energie v sekundách","number",String(settings.energy_regen_seconds),8);regen.min="30";regen.max="86400";
   const maxEnergy=input(settingsCard,"Maximálna energia","number",String(settings.max_energy),4);maxEnergy.min="1";maxEnergy.max="500";
+  const xpPerLevel=input(settingsCard,"XP potrebné na ďalšiu úroveň","number",String(settings.xp_per_level),7);xpPerLevel.min="100";xpPerLevel.max="100000";
+  const maxLevel=input(settingsCard,"Maximálna úroveň hráča","number",String(settings.max_player_level),4);maxLevel.min="1";maxLevel.max="1000";
   button(settingsCard,"Uložiť nastavenia sveta",async()=>{
-    const result=await ownerAction("set_world_settings",{action_cooldown_seconds:Number(cooldown.value),energy_regen_seconds:Number(regen.value),max_energy:Number(maxEnergy.value),reason:"Nastavenie sveta majiteľom"});
+    const result=await ownerAction("set_world_settings",{action_cooldown_seconds:Number(cooldown.value),energy_regen_seconds:Number(regen.value),max_energy:Number(maxEnergy.value),xp_per_level:Number(xpPerLevel.value),max_player_level:Number(maxLevel.value),reason:"Nastavenie sveta majiteľom"});
     window.underworldWorldSettings=result.settings;showToast("Nastavenia sveta boli uložené.");await renderOwnerPanel();
   });
 
