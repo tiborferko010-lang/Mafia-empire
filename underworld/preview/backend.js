@@ -89,7 +89,7 @@ async function renderPublicWorldFeed() {
     supabase.from("announcements").select("id,title,body,pinned,published_at,expires_at")
       .order("pinned",{ascending:false}).order("published_at",{ascending:false}).limit(5),
     supabase.from("world_events").select("id,title,description,starts_at,ends_at,status")
-      .order("starts_at",{ascending:true}).limit(5)
+      .eq("status","published").order("starts_at",{ascending:true}).limit(5)
   ]);
   if (announcements.error || events.error) {
     const error=document.createElement("p");error.className="feature-meta";
