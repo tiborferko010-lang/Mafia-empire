@@ -39,7 +39,6 @@ begin
  if not found then return jsonb_build_object('ok',false,'code','player_not_found'); end if;
  select * into v_seller from public.players where username=v_car.owner_username;
  if not found then return jsonb_build_object('ok',false,'code','seller_not_found'); end if;
- if v_seller.role='owner' then return jsonb_build_object('ok',false,'code','seller_unavailable'); end if;
  select * into v_existing from public.garage_market_purchases where request_id=p_request_id;
  if found then
   if v_existing.car_id<>p_car_id or v_existing.buyer_username<>p_buyer_username then
