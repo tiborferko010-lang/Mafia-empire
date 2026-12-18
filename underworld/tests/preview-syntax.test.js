@@ -276,3 +276,16 @@ test("owner can manage core mission, business, vehicle, property and item catalo
   assert.match(migration, /Túto operáciu môže vykonať iba majiteľ|Katalógy môže meniť iba majiteľ/);
   assert.match(migration, /audit_log/);
 });
+
+test("owner-configurable XP progression is used by every reward path", async () => {
+  const backend = await readFile(new URL("../preview/backend.js", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261218235357_owner_configurable_xp_progression.sql", import.meta.url), "utf8");
+  assert.match(backend, /XP potrebné na ďalšiu úroveň/);
+  assert.match(backend, /Maximálna úroveň hráča/);
+  assert.match(migration, /underworld_level_for_xp/);
+  assert.match(migration, /xp_per_level/);
+  assert.match(migration, /max_player_level/);
+  for (const fn of ["underworld_game_action","underworld_contract_action","underworld_event_action","underworld_race_action"]) {
+    assert.ok(migration.includes(fn), fn + " must use the shared progression rule");
+  }
+});
