@@ -41,6 +41,13 @@ jobs:
           if (!checked) throw new Error('No inline scripts were checked');
           console.log('Parsed', checked, 'inline scripts');
           NODE
+      - name: Check Edge Function TypeScript
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check server game actions
+        working-directory: underworld
+        run: deno check supabase/functions/game-action/index.ts
       - name: Run Underworld RBAC tests
         working-directory: underworld
         run: npm test
