@@ -62,7 +62,7 @@ The game is not ready to recruit public players until the remaining server-backe
 - Supabase database migrations applied successfully.
 - All public tables have RLS enabled.
 - Supabase security/performance/health issue checks currently report no findings.
-- The game action SQL function is executable by `service_role` only; anonymous and authenticated browser roles cannot call it directly.
+- The game action SQL function is executable by `service_role` only; anonymous and authenticated browser roles cannot call it directly. The signup trigger function is not directly executable by browser roles.
 - A real browser signup/chat/business-action E2E test has not yet been completed.
 
 Run `npm test` from this directory (Node.js 22+). Passing unit and syntax checks do not constitute full browser, multiplayer, load or production acceptance tests.
