@@ -966,7 +966,7 @@ async function renderOwnerPanel() {
   if(!(auditR.data||[]).length)auditCard.append(document.createTextNode("Zatiaľ bez záznamov."));
 }
 
-document.addEventListener("click", event => {
+document.addEventListener("click", async event => {
   const pageButton = event.target.closest("[data-page]");
   if (!pageButton) return;
   if (pageButton.dataset.page === "Inventár") {
