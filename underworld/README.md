@@ -7,7 +7,7 @@ An isolated foundation for the new Mafia Empire game. This directory is separate
 The Render preview is a hybrid alpha connected to its own Supabase project `rqmdheuxfycbwdfrtqxz` in `eu-west-1`.
 
 Implemented:
-- Email/password registration and login UI, per-user profile bootstrap, persistent account sessions, editable profile fields and public/private profile visibility.
+- Email/password registration and login UI, per-user profile bootstrap, persistent account sessions, editable profile fields, public/private visibility, friend requests and private enemy markers.
 - PostgreSQL tables for profiles, player state, wallets, chat, organizations, missions, businesses, team membership, moderation, announcements, events and audit records.
 - Row Level Security enabled on every exposed public table, with least-privilege browser grants.
 - Server-backed chat history with Supabase Realtime updates and visible high-contrast message/input text.
