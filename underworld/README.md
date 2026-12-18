@@ -7,7 +7,7 @@ An isolated foundation for the new Mafia Empire game. This directory is separate
 The Render preview is a hybrid alpha connected to its own Supabase project `rqmdheuxfycbwdfrtqxz` in `eu-west-1`.
 
 Implemented:
-- Email/password registration and login UI, per-user profile bootstrap, and persistent account sessions.
+- Email/password registration and login UI, per-user profile bootstrap, persistent account sessions, editable profile fields and public/private profile visibility.
 - PostgreSQL tables for profiles, player state, wallets, chat, organizations, missions, businesses, team membership, moderation, announcements, events and audit records.
 - Row Level Security enabled on every exposed public table, with least-privilege browser grants.
 - Server-backed chat history with Supabase Realtime updates and visible high-contrast message/input text.
@@ -58,12 +58,14 @@ The game is not ready to recruit public players until the remaining server-backe
 
 ## Verification
 
-- GitHub Actions passed the current full check job: standalone JavaScript modules, all inline page scripts, all Edge Function TypeScript, and RBAC unit tests.
+- GitHub Actions passed the full check job: standalone JavaScript modules, all inline page scripts, all Edge Function TypeScript, and RBAC unit tests.
+- Transactional SQL smoke tests passed for mission start/completion, business purchase/income, family creation/invite/leader protection, owner world settings, announcements and event publishing; all test writes were rolled back.
 - Supabase database migrations applied successfully.
 - All public tables have RLS enabled; anonymous access and unnecessary browser write grants are revoked.
 - Supabase security/performance/health issue checks currently report no findings.
 - Game, organization and owner SQL action functions are executable by `service_role` only; browser roles cannot call them directly.
 - Owner Edge Function verifies the account's trusted owner metadata before executing administrative actions.
+- RLS/grant checks confirm browser roles cannot edit wallets, progression, moderation, invitations or owner operations directly.
 - A real browser signup/chat/business-action E2E test has not yet been completed.
 
 Run `npm test` from this directory (Node.js 22+). Passing unit, SQL security and syntax checks do not constitute full browser, multiplayer, load or production acceptance tests.
