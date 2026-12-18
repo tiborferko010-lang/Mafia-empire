@@ -223,7 +223,22 @@ body{background:radial-gradient(ellipse at 75% 0%,#28110f 0,transparent 35%),rad
 const pages={Mesto:["Mesto nikdy nespí.","Každá ulica má svoje pravidlá. Každé meno svoju cenu."],Misie:["Tvoj príbeh sa práve začína.","Vyber si úlohu a buduj svoju reputáciu."],Podniky:["Peniaze musia pracovať.","Buduj legálne aj nelegálne impérium."],Garáž:["Štyri kolesá, nekonečné možnosti.","Spravuj svoju zbierku a priprav sa na cestu."],Trh:["Všetko má svoju cenu.","Ponuky, dopyt a vzácny tovar."],Rodina:["Lojalita je všetko.","Tvoja rodina je tvoja sila."],Rebríček:["Mesto si pamätá mená.","Zisti, kto ovláda podsvetie."],Profil:["Tvoja legenda.","Štatistiky, schopnosti a osobný postup."],"Panel majiteľa":["Veliteľské centrum.","Správa rolí, práv a chodu sveta — ukážkový náhľad."],Chat:["Spoj sa s mestom.","Rodina, obchodníci a hráči Lost Heaven sú na dosah."]};
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-page]").forEach(x=>x.classList.remove("active"));b.classList.add("active");const isChat=b.dataset.page==="Chat";document.querySelector(".main").classList.remove("chat-mode");const chatPage=document.getElementById("chatPage");if(chatPage)chatPage.style.display="block";let p=pages[b.dataset.page];if(isChat){showChatPage();}document.getElementById("pageTitle").textContent=p[0];document.getElementById("pageDesc").textContent=p[1];document.getElementById("sectionTitle").textContent=b.dataset.page==="Mesto"?"Štvrte mesta":b.dataset.page}));
 function toast(t){let el=document.getElementById("toast");el.textContent=t;el.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display="none",2400)}
-document.querySelectorAll("[data-action]").forEach(b=>b.addEventListener("click",()=>toast("Demo: "+b.dataset.action+" — herná lokácia sa pripravuje.")));
+document.querySelectorAll("[data-action]").forEach(b=>b.addEventListener("click",async()=>{
+ const district=b.dataset.action;
+ if(typeof window.underworldDistrictInfluenceAction==="function"){
+  try{
+   const result=await window.underworldDistrictInfluenceAction("travel",{district});
+   window.underworldCurrentDistrict=district;
+   const summary=document.querySelector(".player-summary");
+   if(summary){
+    let marker=summary.querySelector(".player-district-indicator");
+    if(!marker){marker=document.createElement("small");marker.className="player-district-indicator";marker.style.cssText="display:block;margin:6px 0;color:#d7b777;font-size:11px";summary.querySelector(".player-summary-head")?.after(marker);}
+    marker.textContent="Štvrť: "+district;
+   }
+   toast(result?.unchanged?"Už sa nachádzaš v štvrti "+district+".":"Presunul si sa do štvrte "+district+".");
+  }catch(error){toast(error?.message||"Presun do štvrte sa nepodaril.");}
+ }else toast("Pripravujem serverové spojenie so štvrťou "+district+".");
+}));
 document.getElementById("messageBtn").addEventListener("click",()=>{const chatNav=document.querySelector('[data-page="Chat"]');if(chatNav)chatNav.click();});
 
 const chatRooms={
