@@ -448,11 +448,8 @@ app.post('/api/action/mission', auth, async (req, res) => {
   if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});
   const now=Date.now();
   if(!countryFeatureEnabled(settings,row.country||'Slovensko','missions'))return res.status(403).json({error:'Misie sú v tejto krajine vypnuté.'});
-  if(Number(row.jail_until||0)>now)return res.status(400).json({error:'Si vo väzení. Najprv si odpykaj trest.'});
-  if(Number(row.next_mission_at||0)>now)return res.status(429).json({error:'Ďalšiu misiu môžeš vykonať po uplynutí časovača.'});
   const mission=settings.mission_catalog.find(m=>m.key===String(req.body.mission_key||'')&&m.enabled!==false);
   if(!mission)return res.status(400).json({error:'Vyber platnú misiu.'});
-  if(Number(row.level||1)<Number(mission.level||1))return res.status(400).json({error:'Na túto misiu potrebuješ úroveň '+mission.level+'.'});
   const requestId=String(req.body.request_id||'');
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))return res.status(400).json({error:'Misia nemá platný identifikátor požiadavky. Obnov stránku a skús to znova.'});
   const difficultyBonus=settings.difficulty==='easy'?12:settings.difficulty==='hard'?-12:0;
