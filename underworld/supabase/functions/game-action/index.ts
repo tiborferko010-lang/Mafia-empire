@@ -66,6 +66,24 @@ Deno.serve(withSupabase(
       return Response.json({ error: message }, { status });
     }
 
-    return Response.json({ ok: true, result: data });
+    let resultData: unknown = data;
+    if (body.action === "complete_mission" && typeof body.payload?.player_mission_id === "string") {
+      const { data: dropRow, error: dropError } = await ctx.supabaseAdmin
+        .from("mission_collectible_drops")
+        .select("collectible_id")
+        .eq("player_mission_id", body.payload.player_mission_id)
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (!dropError && dropRow?.collectible_id) {
+        const [{ data: item }, { data: owned }] = await Promise.all([
+          ctx.supabaseAdmin.from("collectible_catalog").select("title,rarity").eq("id", dropRow.collectible_id).maybeSingle(),
+          ctx.supabaseAdmin.from("player_collectibles").select("quantity").eq("user_id", userId).eq("collectible_id", dropRow.collectible_id).maybeSingle(),
+        ]);
+        if (item && data && typeof data === "object") {
+          resultData = { ...(data as Record<string, unknown>), collectible_drop: { ...item, quantity: owned?.quantity ?? 1 } };
+        }
+      }
+    }
+    return Response.json({ ok: true, result: resultData });
   },
 ));
