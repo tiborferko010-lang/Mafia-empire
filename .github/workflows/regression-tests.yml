@@ -70,7 +70,7 @@ jobs:
             last_active timestamptz
           );
           create table public.garage_cars (
-            id uuid primary key,
+            id uuid primary key default gen_random_uuid(),
             owner_username text not null,
             model text not null,
             car_name text not null,
