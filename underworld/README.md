@@ -1,24 +1,36 @@
 # Mafia Empire: Underworld
 
-A clean, isolated foundation for the new Mafia Empire game. This directory is intentionally separate from the existing production application.
+An isolated foundation for the new Mafia Empire game. This directory is separate from the existing production application.
 
 ## Current state
 
-The Render preview is a hybrid alpha. Authentication, player profiles, wallet seed records, and room chat now connect to the isolated Underworld Supabase project. Several gameplay and owner operations are still local demonstrations and are not yet production-authoritative. It currently demonstrates:
-- dashboard and navigation across the planned game areas;
-- local demo missions, wallet and progression;
-- authenticated email/password accounts with per-user profiles and server-backed chat rooms (global, family, trade, help);\n  - Family chat is now restricted by organization membership; players without a family cannot read or send family-room messages.\n- chat message history and live updates through Supabase Realtime;\n- local emoji picker, reactions and pinned city notice;
-- owner-panel prototypes for individual team permissions, individual and bulk gifts, broadcast messages, editable world-setting drafts, event drafts and grant history.
+The Render preview is a hybrid alpha connected to its own Supabase project `rqmdheuxfycbwdfrtqxz` in `eu-west-1`.
 
-Remaining demo state is stored in the visitor's browser (localStorage). Mission rewards, economy changes, timers, moderation tools, and owner drafts are not yet server-authoritative. Placeholder online/player counts and demo characters are not real users. The account/chat foundation uses Supabase project `rqmdheuxfycbwdfrtqxz` in `eu-west-1`; its publishable key is intended for browser use and all exposed data tables have RLS enabled.
+Implemented:
+- Email/password registration and login UI, per-user profile bootstrap, and persistent account sessions.
+- PostgreSQL tables for profiles, player state, wallets, chat, organizations, missions, businesses, team membership and audit records.
+- Row Level Security enabled on every exposed public table.
+- Server-backed chat history with Supabase Realtime updates.
+- Family chat restricted to organization membership; players without a family cannot read or send family-room messages.
+- Server-authoritative game action endpoint for starting/completing safe missions, buying businesses and collecting business income.
+- New accounts receive a €1,000 starter wallet and a ledger entry.
+- Server-side action cooldown and energy regeneration are checked transactionally.
+- Owner navigation is hidden unless the authenticated user's trusted app metadata identifies the owner.
+
+Still prototype-only:
+- Mission page presentation and mission buttons are still local demo UI; the server mission action primitives are not yet wired to that page.
+- Energy timers, much of progression, inventory, vehicles, property, moderation and most owner-panel controls.
+- Placeholder online counts and sample player cards are not real users.
+- Family creation/joining UI and organization management.
+- Owner identity bootstrap is intentionally last.
 
 ## Architecture and release gates
 
 1. **Foundation:** isolated application, game domain, permission rules and UI prototype.
-2. **Server foundation:** separate Supabase project, authentication, PostgreSQL schema, row-level security, private Realtime channels and server-authoritative game actions. This requires explicit owner approval for project creation and any costs.
-3. **Core gameplay:** persistent characters, progression, missions, inventory, economy, properties and businesses.
-4. **Multiplayer:** server-backed chat, organizations, player presence, notifications, events and leaderboards.
-5. **Owner operations:** persistent owner settings, player management, broadcasts, gifts, event/content management, audit log and tested backups.
+2. **Server foundation:** separate Supabase project, email/password Auth, core PostgreSQL schema, RLS, persisted chat and server action endpoint are in place. Remaining: email delivery/redirect configuration review and full browser registration/chat/business-action E2E.
+3. **Core gameplay:** server-backed business purchases/income and mission transaction primitives are present; mission UI wiring, additional progression, inventory, properties and other game actions remain.
+4. **Multiplayer:** chat foundation is connected; family creation, organization management, presence, notifications, events and leaderboards remain.
+5. **Owner operations:** server-side role assignment, persistent settings, moderation, broadcasts, gifts, event/content management, audit writes and tested backups remain. Owner identity is configured last.
 6. **Quality and launch:** automated tests, browser/device checks, abuse/security review, load checks, recovery drill and closed beta.
 
 The game is not ready to recruit public players until the remaining server-backed systems and release gates are complete.
@@ -35,14 +47,22 @@ The game is not ready to recruit public players until the remaining server-backe
 
 ## Security invariants
 
-1. Owner identity is bootstrapped from trusted server configuration, never from browser input or user-editable metadata.
+1. Owner identity is read from trusted server-controlled app metadata, never from browser input or user-editable metadata.
 2. A role supplied by the browser is never trusted.
-3. Every privileged action is authorized server-side, even if the UI hides the control.
+3. Every privileged action must be authorized server-side.
 4. Only the owner can change global settings, assign/revoke team roles, transfer owner identity, or perform destructive reset/restore operations.
 5. Per-member permission denies take precedence over role defaults and grants.
 6. Every privileged action must be audited with actor, target, action, before/after values, timestamp and reason.
 7. Reset/restore require verified backups, typed confirmation, re-authentication and an audit record.
 
-## Local checks
+## Verification
 
-Run `npm test` from this directory (Node.js 22+). The GitHub Actions RBAC test job passed. Static JavaScript syntax checks also passed. These checks do not constitute browser, live signup, chat E2E, load or production acceptance tests.
+- GitHub Actions RBAC tests passed.
+- Static syntax checks for the current page scripts and backend module passed in the CI workflow before the latest UI changes; the workflow is being expanded to recheck all current modules.
+- Supabase database migrations applied successfully.
+- All public tables have RLS enabled.
+- Supabase security/performance/health issue checks currently report no findings.
+- The game action SQL function is executable by `service_role` only; anonymous and authenticated browser roles cannot call it directly.
+- A real browser signup/chat/business-action E2E test has not yet been completed.
+
+Run `npm test` from this directory (Node.js 22+). Passing unit and syntax checks do not constitute full browser, multiplayer, load or production acceptance tests.
