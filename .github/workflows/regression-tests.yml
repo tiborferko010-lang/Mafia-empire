@@ -59,7 +59,17 @@ jobs:
             bank_actions_day date,
             bank_actions_bonus integer
           );
+          create table public.garage_cars (
+            id uuid primary key,
+            owner_username text not null,
+            model text not null,
+            car_name text not null,
+            condition integer not null default 100,
+            listed_price bigint,
+            created_at timestamptz not null default now()
+          );
           grant select, update on public.players to service_role;
+          grant select, insert, update on public.garage_cars to service_role;
           SQL
       - name: Apply database migrations to disposable PostgreSQL
         run: |
@@ -67,6 +77,8 @@ jobs:
           docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d mafia_test -v ON_ERROR_STOP=1 < supabase/migrations/20261218000001_atomic_player_cash_transfer.sql
       - name: Verify transfer validation and idempotency
         run: docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d mafia_test -v ON_ERROR_STOP=1 < test/sql/atomic-player-cash-transfer.sql
+      - name: Verify atomic car market purchase
+        run: docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d mafia_test -v ON_ERROR_STOP=1 < test/sql/atomic-garage-market-purchase.sql
       - name: Verify concurrent transfers
         run: |
           for i in $(seq 1 10); do
