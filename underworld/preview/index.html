@@ -514,7 +514,7 @@ document.addEventListener("click",event=>{
 <style id="persistent-game-layout-v2">
 /* Keep navigation and live player status in view without covering the play area. */
 .layout{align-items:start}
-.side{position:sticky!important;top:10px!important;align-self:start;max-height:calc(100vh - 20px);overflow-y:auto;overscroll-behavior:contain}
+.side{position:static!important;top:auto!important;align-self:start;max-height:none!important;height:max-content;overflow:visible!important;overscroll-behavior:auto}
 .main>.central-player-overview{position:sticky;top:8px;z-index:16;margin:0 0 12px}
 .main>.central-player-overview+.welcome{margin-top:0}
 #chatPage{display:flex!important;position:sticky;bottom:8px;z-index:12;flex-direction:column;max-height:390px;margin-top:16px}
@@ -529,9 +529,9 @@ document.addEventListener("click",event=>{
 #chatPage .game-chat-compose-wrap .game-chat-compose{padding:8px 12px}
 #chatPage .game-chat-compose input{padding:9px}
 #chatPage .game-chat-note{padding:0 12px 8px;font-size:9px}
-@media(max-width:1050px){.side{top:8px!important;max-height:calc(100vh - 16px)}}
+@media(max-width:1050px){.side{position:static!important;top:auto!important;max-height:none!important;overflow:visible!important}}
 @media(max-width:720px){
- .side{position:sticky!important;top:0!important;z-index:30;max-height:42vh;overflow-y:auto;background:#100d0c}
+ .side{position:static!important;top:auto!important;z-index:auto;max-height:none!important;overflow:visible!important;background:transparent}
  .side .nav{max-height:none;overflow:visible}
  .main>.central-player-overview{top:0}
  #chatPage{position:relative;bottom:auto;max-height:430px}
