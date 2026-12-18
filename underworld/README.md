@@ -4,13 +4,13 @@ A clean, isolated foundation for the new Mafia Empire game. This directory is in
 
 ## Current state
 
-The Render preview is a **front-end prototype**, not a live multiplayer game. It currently demonstrates:
+The Render preview is a hybrid alpha. Authentication, player profiles, wallet seed records, and room chat now connect to the isolated Underworld Supabase project. Several gameplay and owner operations are still local demonstrations and are not yet production-authoritative. It currently demonstrates:
 - dashboard and navigation across the planned game areas;
 - local demo missions, wallet and progression;
-- local chat rooms, emoji picker, message reactions and pinned city notice;
+- authenticated email/password accounts with per-user profiles and server-backed chat rooms (global, family, trade, help);\n- chat message history and live updates through Supabase Realtime;\n- local emoji picker, reactions and pinned city notice;
 - owner-panel prototypes for individual team permissions, individual and bulk gifts, broadcast messages, editable world-setting drafts, event drafts and grant history.
 
-Prototype state is stored in the visitor's browser (localStorage). It is not shared between users, does not update real player accounts, and is not authoritative. Placeholder online/player counts and demo characters are not real users.
+Remaining demo state is stored in the visitor's browser (localStorage). Mission rewards, economy changes, timers, moderation tools, and owner drafts are not yet server-authoritative. Placeholder online/player counts and demo characters are not real users. The account/chat foundation uses Supabase project `rqmdheuxfycbwdfrtqxz` in `eu-west-1`; its publishable key is intended for browser use and all exposed data tables have RLS enabled.
 
 ## Architecture and release gates
 
@@ -21,7 +21,7 @@ Prototype state is stored in the visitor's browser (localStorage). It is not sha
 5. **Owner operations:** persistent owner settings, player management, broadcasts, gifts, event/content management, audit log and tested backups.
 6. **Quality and launch:** automated tests, browser/device checks, abuse/security review, load checks, recovery drill and closed beta.
 
-The game is not ready to recruit public players until the server-backed systems and release gates are complete.
+The game is not ready to recruit public players until the remaining server-backed systems and release gates are complete.
 
 ## Roles
 
