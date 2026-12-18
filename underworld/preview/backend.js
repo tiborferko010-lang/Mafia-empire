@@ -1159,7 +1159,7 @@ async function renderOwnerPanel() {
     {title:"Nové moduly – návrh na rozšírenie",items:[
       ["Denné a týždenné kontrakty","Serverové denné a týždenné ciele, progres z dokončených prác a jednorazové odmeny.","Aktívny serverový modul · majiteľské nastavenia a audit"],
       ["Podzemné preteky","Časovky, trate, kontrolné body a sezónny rebríček.","Návrh – vyžaduje jazdný engine a anti-cheat"],
-      ["Zberateľský trezor","Tematické albumy, vzácne predmety a odmeny za kompletné série.","Návrh – vyžaduje katalóg a transakcie"],
+      ["Zberateľský trezor","Serverový album, náhodné nálezy pri mestských prácach a evidencia duplikátov.","Aktívny serverový modul · majiteľ nastavuje šancu a katalóg"],
       ["Mestská burza a aukcie","Hráčsky trh s kozmetickými a zberateľskými predmetmi.","Návrh – vyžaduje atómové obchodovanie"],
       ["Vplyv nad štvrťami","Rodinné sezónne výzvy o symbolický vplyv v šiestich štvrtiach.","Návrh – vyžaduje bodovanie a sezóny"],
       ["Klubové večery a živé udalosti","Serverový kalendár, registrácia počas udalosti a jednorazové odmeny po skončení.","Aktívny serverový modul · majiteľ nastavuje termín a odmeny"]
