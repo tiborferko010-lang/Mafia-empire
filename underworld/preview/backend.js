@@ -23,6 +23,14 @@ async function organizationAction(action, payload = {}) {
 }
 window.underworldOrganizationAction = organizationAction;
 
+async function ownerAction(action, payload = {}) {
+  const { data, error } = await supabase.functions.invoke("owner-action", { body: { action, payload } });
+  if (error) throw error;
+  if (data?.error) throw new Error(data.error);
+  return data?.result;
+}
+window.underworldOwnerAction = ownerAction;
+
 function showToast(message) {
   const toast = $("#toast");
   if (!toast) return;
@@ -263,9 +271,181 @@ async function renderFamilyPage() {
   }
 }
 
+async function renderOwnerPanel() {
+  const main = $(".main");
+  if (!main || currentUser?.app_metadata?.role !== "owner") return;
+  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner"].forEach(id => document.getElementById(id)?.remove());
+  const districts = $("#districts"), lower = $(".lower");
+  if (districts) districts.style.display = "none";
+  if (lower) lower.style.display = "none";
+
+  const box = document.createElement("section");
+  box.id = "underworldOwner";
+  box.className = "feature-page";
+  const head = document.createElement("div"); head.className = "sectionhead";
+  const heading = document.createElement("h2"); heading.textContent = "Panel majiteľa";
+  const note = document.createElement("small"); note.textContent = "Každý príkaz sa overuje na serveri a zapisuje do auditu.";
+  head.append(heading,note);
+  const grid = document.createElement("div"); grid.className = "feature-grid";
+  const status = document.createElement("p"); status.className = "feature-meta"; status.textContent = "Načítavam správu sveta…";
+  box.append(head,status,grid);
+  const stats = $(".stats"); if (stats) stats.after(box); else main.append(box);
+
+  const [playersR,teamR,settingsR,eventsR,auditR] = await Promise.all([
+    supabase.from("profiles").select("id,username,display_name").order("created_at",{ascending:false}).limit(100),
+    supabase.from("team_members").select("user_id,role,permission_grants,permission_denies,updated_at"),
+    supabase.from("world_settings").select("max_energy,energy_regen_seconds,action_cooldown_seconds").eq("id",1).single(),
+    supabase.from("world_events").select("id,title,status,starts_at,ends_at").order("created_at",{ascending:false}).limit(10),
+    supabase.from("audit_log").select("id,action,reason,created_at,target_id").order("created_at",{ascending:false}).limit(12)
+  ]);
+  const failed = [playersR,teamR,settingsR,eventsR,auditR].find(x=>x.error);
+  if (failed) { status.textContent = "Panel sa nepodarilo načítať: " + failed.error.message; return; }
+  const players = playersR.data || [], team = teamR.data || [];
+  const settings = settingsR.data;
+  window.underworldWorldSettings = settings;
+  status.textContent = "Hráči: " + players.length + " · Členovia tímu: " + team.length + " · Serverové nastavenia aktívne.";
+
+  const card = (title,description) => {
+    const el=document.createElement("article");el.className="panel feature-card";
+    const h=document.createElement("h3");h.textContent=title;
+    const p=document.createElement("p");p.textContent=description;
+    el.append(h,p);grid.append(el);return el;
+  };
+  const input = (parent,placeholder,type="text",value="",max=2000) => {
+    const el=document.createElement("input");el.type=type;el.placeholder=placeholder;el.value=value;
+    el.maxLength=max;el.style.cssText="width:100%;margin:7px 0;padding:10px;background:#090909;color:#fff;border:1px solid #59422a;border-radius:4px";
+    parent.append(el);return el;
+  };
+  const select = (parent,options) => {
+    const el=document.createElement("select");el.style.cssText="width:100%;margin:7px 0;padding:10px;background:#090909;color:#fff;border:1px solid #59422a;border-radius:4px";
+    for(const [value,label] of options){const o=document.createElement("option");o.value=value;o.textContent=label;el.append(o);}
+    parent.append(el);return el;
+  };
+  const button = (parent,label,fn) => {
+    const el=document.createElement("button");el.type="button";el.className="action";el.textContent=label;
+    el.addEventListener("click",async()=>{el.disabled=true;try{await fn();}catch(e){showToast(e?.message||"Operácia sa nepodarila.");el.disabled=false;}});parent.append(el);return el;
+  };
+  const playerOptions = players.filter(p=>p.id!==currentUser.id).map(p=>[p.id,p.username]);
+  const teamOptions = team.map(m=>[m.user_id,players.find(p=>p.id===m.user_id)?.username || m.user_id]);
+  const permissionDefs = [
+    ["owner_panel:view","Zobraziť panel majiteľa"],["team:view","Zobraziť tím"],
+    ["players:manage","Spravovať hráčov"],["chat:moderate","Moderovať chat"],
+    ["reports:manage","Spravovať hlásenia"],["events:manage","Spravovať udalosti"],
+    ["economy:manage","Spravovať ekonomiku"],["content:manage","Spravovať obsah"],
+    ["announcements:manage","Spravovať oznámenia"]
+  ];
+
+  const roleCard=card("Tím a roly","Priraď zástupcu, administrátora alebo moderátora. Rola majiteľa sa nedá prideliť.");
+  if(playerOptions.length){
+    const target=select(roleCard,playerOptions);
+    const role=select(roleCard,[["deputy_owner","Zástupca majiteľa"],["administrator","Administrátor"],["moderator","Moderátor"]]);
+    button(roleCard,"Uložiť tímovú rolu",async()=>{await ownerAction("assign_team_role",{target_id:target.value,role:role.value,reason:"Zmena tímovej roly"});showToast("Tímová rola bola uložená.");await renderOwnerPanel();});
+  } else roleCard.append(document.createTextNode("Zatiaľ nie sú ďalší hráči."));
+
+  const permissionCard=card("Individuálne oprávnenia","Povolenia a zákazy nastavuje iba majiteľ. Zákazy majú prednosť pred predvolenou rolou.");
+  if(teamOptions.length){
+    const member=select(permissionCard,teamOptions);
+    const controls=document.createElement("div");permissionCard.append(controls);
+    const permissionSelects=new Map();
+    const drawPermissions=()=>{
+      controls.replaceChildren();
+      const selected=team.find(m=>m.user_id===member.value);
+      for(const [key,label] of permissionDefs){
+        const row=document.createElement("label");row.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;color:#ddd;border-bottom:1px solid #30251e;font-size:12px";
+        const text=document.createElement("span");text.textContent=label;
+        const s=document.createElement("select");s.style.cssText="background:#090909;color:#fff;border:1px solid #59422a;padding:5px";
+        for(const [v,t] of [["default","Predvolené"],["grant","Povoliť"],["deny","Zakázať"]]){const o=document.createElement("option");o.value=v;o.textContent=t;s.append(o);}
+        s.value=(selected?.permission_denies||[]).includes(key)?"deny":(selected?.permission_grants||[]).includes(key)?"grant":"default";
+        permissionSelects.set(key,s);row.append(text,s);controls.append(row);
+      }
+    };
+    member.addEventListener("change",drawPermissions);drawPermissions();
+    button(permissionCard,"Uložiť oprávnenia",async()=>{
+      const grants=[],denies=[];for(const [key,s] of permissionSelects){if(s.value==="grant")grants.push(key);if(s.value==="deny")denies.push(key);}
+      await ownerAction("set_member_permissions",{target_id:member.value,grants,denies,reason:"Úprava oprávnení tímu"});
+      showToast("Individuálne oprávnenia boli uložené.");await renderOwnerPanel();
+    });
+  } else permissionCard.append(document.createTextNode("Najprv pridaj člena tímu."));
+
+  const walletCard=card("Darovať hotovosť alebo kredity","Každý dar sa zapíše do účtovnej knihy a auditu.");
+  if(playerOptions.length){
+    const target=select(walletCard,playerOptions),currency=select(walletCard,[["cash","Hotovosť"],["credits","Kredity"]]);
+    const amount=input(walletCard,"Suma","number","100",12);amount.min="1";amount.max="1000000";
+    const reason=input(walletCard,"Dôvod daru","text","Odmena od majiteľa",300);
+    button(walletCard,"Pripísať dar",async()=>{await ownerAction("grant_wallet",{target_id:target.value,currency:currency.value,amount:Number(amount.value),reason:reason.value});showToast("Dar bol pripísaný.");await renderOwnerPanel();});
+  } else walletCard.append(document.createTextNode("Zatiaľ nie sú hráči."));
+
+  const moderationCard=card("Moderovanie hráčov","Mute blokuje chat, ban blokuje serverové herné akcie. Trvanie je v minútach.");
+  if(playerOptions.length){
+    const target=select(moderationCard,playerOptions),mode=select(moderationCard,[["mute","Mute"],["ban","Ban"],["clear","Zrušiť obmedzenia"]]);
+    const duration=input(moderationCard,"Trvanie v minútach","number","60",8);duration.min="1";duration.max="525600";
+    const reason=input(moderationCard,"Dôvod zásahu","text","Porušenie pravidiel",300);
+    button(moderationCard,"Potvrdiť moderovanie",async()=>{
+      const minutes=Number(duration.value)||0;
+      await ownerAction("set_moderation",{target_id:target.value,mode:mode.value,duration_seconds:minutes*60,reason:reason.value});
+      showToast("Moderátorský zásah bol uložený.");await renderOwnerPanel();
+    });
+  }
+
+  const settingsCard=card("Nastavenia sveta","Klikací cooldown a regenerácia energie sú oddelené. Energia zostáva súčasťou hry.");
+  const cooldown=input(settingsCard,"Cooldown v sekundách","number",String(settings.action_cooldown_seconds),2);cooldown.min="0";cooldown.max="60";
+  const regen=input(settingsCard,"Regenerácia energie v sekundách","number",String(settings.energy_regen_seconds),8);regen.min="30";regen.max="86400";
+  const maxEnergy=input(settingsCard,"Maximálna energia","number",String(settings.max_energy),4);maxEnergy.min="1";maxEnergy.max="500";
+  button(settingsCard,"Uložiť nastavenia sveta",async()=>{
+    const result=await ownerAction("set_world_settings",{action_cooldown_seconds:Number(cooldown.value),energy_regen_seconds:Number(regen.value),max_energy:Number(maxEnergy.value),reason:"Nastavenie sveta majiteľom"});
+    window.underworldWorldSettings=result.settings;showToast("Nastavenia sveta boli uložené.");await renderOwnerPanel();
+  });
+
+  const announcementCard=card("Oznámenie pre hráčov","Publikované oznámenie sa zobrazí všetkým prihláseným hráčom.");
+  const annTitle=input(announcementCard,"Nadpis oznámenia","text","",100);
+  const annBody=input(announcementCard,"Text oznámenia","text","",2000);
+  const pinned=select(announcementCard,[["false","Bežné oznámenie"],["true","Pripnúť oznámenie"]]);
+  const expiry=input(announcementCard,"Platnosť v hodinách (prázdne = bez expirácie)","number","",3);
+  button(announcementCard,"Publikovať oznámenie",async()=>{
+    await ownerAction("publish_announcement",{title:annTitle.value,body:annBody.value,pinned:pinned.value==="true",expires_in_hours:expiry.value||null,reason:"Oznámenie majiteľa"});
+    showToast("Oznámenie bolo publikované.");await renderOwnerPanel();
+  });
+
+  const eventCard=card("Vytvoriť udalosť","Udalosti sa ukladajú na server a majiteľ ich môže publikovať.");
+  const eventTitle=input(eventCard,"Názov udalosti","text","",100);
+  const eventDesc=input(eventCard,"Popis udalosti","text","",2000);
+  const start=input(eventCard,"Začiatok","datetime-local",new Date(Date.now()+15*60000).toISOString().slice(0,16));
+  const end=input(eventCard,"Koniec","datetime-local",new Date(Date.now()+75*60000).toISOString().slice(0,16));
+  button(eventCard,"Vytvoriť koncept udalosti",async()=>{
+    await ownerAction("create_event",{title:eventTitle.value,description:eventDesc.value,starts_at:new Date(start.value).toISOString(),ends_at:new Date(end.value).toISOString(),reward:{},reason:"Nová udalosť"});
+    showToast("Koncept udalosti bol vytvorený.");await renderOwnerPanel();
+  });
+
+  const eventsCard=card("Udalosti","Koncepty a publikované udalosti.");
+  for(const item of eventsR.data||[]){
+    const row=document.createElement("div");row.className="feature-meta";row.style.cssText="padding:7px 0;border-bottom:1px solid #30251e";
+    const label=document.createElement("span");label.textContent=item.title+" · "+item.status;
+    const s=select(row,[["draft","Koncept"],["published","Publikovať"],["ended","Ukončiť"]]);s.value=item.status;
+    const save=document.createElement("button");save.type="button";save.className="action";save.textContent="Uložiť";
+    save.addEventListener("click",async()=>{save.disabled=true;try{await ownerAction("update_event_status",{event_id:item.id,status:s.value,reason:"Zmena stavu udalosti"});showToast("Stav udalosti bol zmenený.");await renderOwnerPanel();}catch(e){showToast(e?.message||"Chyba");save.disabled=false;}});
+    row.append(label,s,save);eventsCard.append(row);
+  }
+  if(!(eventsR.data||[]).length)eventsCard.append(document.createTextNode("Zatiaľ bez udalostí."));
+
+  const auditCard=card("Posledné záznamy auditu","Citlivé operácie sa ukladajú s aktérom, cieľom a časom.");
+  for(const item of auditR.data||[]){
+    const row=document.createElement("div");row.className="feature-meta";row.textContent=new Date(item.created_at).toLocaleString("sk-SK")+" · "+item.action+(item.reason?" · "+item.reason:"");
+    auditCard.append(row);
+  }
+  if(!(auditR.data||[]).length)auditCard.append(document.createTextNode("Zatiaľ bez záznamov."));
+}
+
 document.addEventListener("click", event => {
   const pageButton = event.target.closest("[data-page]");
   if (!pageButton) return;
+  if (pageButton.dataset.page === "Panel majiteľa") {
+    event.preventDefault();event.stopImmediatePropagation();
+    document.querySelectorAll("[data-page]").forEach(item=>item.classList.toggle("active",item===pageButton));
+    const title=$("#pageTitle"),description=$("#pageDesc");
+    if(title)title.textContent="Panel majiteľa";
+    if(description)description.textContent="Správa tímu, hráčov, ekonomiky a sveta.";
+    renderOwnerPanel();return;
+  }
   if (pageButton.dataset.page === "Rodina") {
     event.preventDefault();
     event.stopImmediatePropagation();
