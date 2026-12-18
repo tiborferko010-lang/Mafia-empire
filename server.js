@@ -1102,7 +1102,7 @@ app.post('/api/garage/buy',auth,async(req,res)=>{
    return res.status(status).json({error:message});
   }
   if(!outcome.duplicate)await writeAudit(req.username,'garage_car_bought',null,{model:car.model,price:car.price,requestId});
-  res.json({player:publicPlayer(outcome.player),car:garageCarView(outcome.car),result:outcome.duplicate?'Tento nákup už bol spracovaný. Peniaze neboli odpočítané druhýkrát.':'Kúpil si '+car.name+' za '+car.price.toLocaleString('sk-SK')+' €.',duplicate:outcome.duplicate===true});
+  res.json({player:publicPlayer(outcome.player),car:outcome.car?garageCarView(outcome.car):null,result:outcome.duplicate?'Tento nákup už bol spracovaný. Peniaze neboli odpočítané druhýkrát.':'Kúpil si '+car.name+' za '+car.price.toLocaleString('sk-SK')+' €.',duplicate:outcome.duplicate===true});
  }catch(e){console.error('Nákup auta:',e.message);res.status(500).json({error:'Auto sa nepodarilo kúpiť.'});}
 });
 app.post('/api/garage/list',auth,async(req,res)=>{
