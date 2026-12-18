@@ -128,3 +128,10 @@ test("collectors vault is server-backed and mission drops are not client-control
   assert.match(manual, /Zberateľský trezor/);
   assert.match(manual, /serverový album a náhodné nálezy/i);
 });
+
+test("a completed mission can award at most one collectible", async () => {
+  const migration = await readFile(new URL("../supabase/migrations/20261218233817_make_collectible_mission_drops_idempotent.sql", import.meta.url), "utf8");
+  assert.ok(migration.includes("exists(select 1 from public.mission_collectible_drops where player_mission_id=new.id)"));
+  assert.ok(migration.includes("returning collectible_id into v_recorded_id"));
+  assert.ok(migration.includes("if v_recorded_id is null then return new"));
+});
