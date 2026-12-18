@@ -427,6 +427,34 @@ document.addEventListener("click",event=>{
 },true);
 </script>
 <script type="module" src="backend.js"></script>
+
+<style id="navigation-scroll-overlap-fix">
+/* Main navigation stays in normal document flow and never overlays lower content. */
+.layout>.side{
+  position:static!important;
+  top:auto!important;
+  align-self:start;
+  max-height:none!important;
+  height:max-content;
+  overflow:visible!important;
+  z-index:auto!important;
+}
+@media(max-width:720px){
+  .layout>.side{
+    position:static!important;
+    top:auto!important;
+    max-height:none!important;
+    overflow:visible!important;
+    z-index:auto!important;
+    background:transparent!important;
+  }
+  .layout>.side .nav{
+    max-height:none!important;
+    overflow:visible!important;
+  }
+}
+</style>
+
 </body></html>
 <style id="persistent-game-layout-v2">
 /* Keep navigation and live player status in view without covering the play area. */
