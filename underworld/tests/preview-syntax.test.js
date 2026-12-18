@@ -203,3 +203,22 @@ test("market listings and auctions use escrowed items and server-side money", as
   assert.match(hardening, /Peňaženka predávajúceho sa nenašla/);
   assert.match(manual, /serverový trh s pevnou cenou a časovanými aukciami/i);
 });
+
+test("each of the six new modules has a dedicated manual linked from the owner catalogue", async () => {
+  const backend = await readFile(new URL("../preview/backend.js", import.meta.url), "utf8");
+  const mainManual = await readFile(new URL("../MANUAL_SK.md", import.meta.url), "utf8");
+  const paths = [
+    "../manuals/01-kontrakty.md",
+    "../manuals/02-zive-udalosti.md",
+    "../manuals/03-zberatelsky-trezor.md",
+    "../manuals/04-vplyv-stvrtí.md",
+    "../manuals/05-podzemne-preteky.md",
+    "../manuals/06-mestska-burza.md",
+  ];
+  for (const path of paths) {
+    const manual = await readFile(new URL(path, import.meta.url), "utf8");
+    assert.ok(manual.startsWith("# Manuál:"), path + " must be a standalone Slovak manual");
+    assert.ok(mainManual.includes(path.replace("../", "manuals/")), path + " must be linked from the main manual");
+    assert.ok(backend.includes(path.split("/").pop()), path + " must be linked from the owner catalogue");
+  }
+});
