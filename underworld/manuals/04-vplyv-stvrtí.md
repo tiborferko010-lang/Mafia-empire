@@ -4,7 +4,7 @@
 
 1. Otvor **Vplyv**.
 2. Prezri šesť štvrtí: Centrum, Prístav, Malá Itália, Priemyselná zóna, Kasíno a Predmestie.
-3. Presuň sa do štvrte, v ktorej chceš vykonávať mestské práce.
+3. Presuň sa do štvrte, v ktorej chceš vykonávať mestské práce. Presun funguje aj kliknutím na príslušný pin na hlavnej mape mesta.
 4. Dokončená práca člena rodiny pridá body jeho organizácii v aktuálnej štvrti.
 5. Rebríček zobrazuje rodiny zoradené podľa bodov v aktuálnej sezóne.
 
