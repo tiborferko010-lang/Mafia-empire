@@ -14,6 +14,10 @@ button{font:inherit;color:inherit;cursor:pointer}.shell{max-width:1440px;margin:
 .owner-preview{margin-top:14px;padding:18px}.owner-preview h2{margin:4px 0 6px;font-size:20px}.owner-preview p{color:var(--muted);margin:0 0 14px}.owner-toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}.owner-toolbar select{background:#0d141e;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;min-width:190px}.permission-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.permission-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#111a25}.permission-row small{display:block;color:var(--muted);font-size:11px}.switch{appearance:none;width:42px;height:24px;border-radius:20px;background:#394454;position:relative;flex:none;cursor:pointer;transition:.15s}.switch:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s}.switch:checked{background:#26865d}.switch:checked:before{left:21px}.switch:disabled{opacity:.35;cursor:not-allowed}.locked{font-size:10px;color:#ff9b9f;border:1px solid #6d3539;border-radius:6px;padding:4px 7px;white-space:nowrap}.owner-note{margin-top:12px;padding:10px 12px;border-radius:9px;background:#1c281f;border:1px solid #365844;color:#a8d7b6;font-size:12px}.demo-tag{font-size:10px;color:#e8c98e;border:1px solid #66502d;padding:5px 8px;border-radius:20px}.owner-preview .sectionhead{margin-top:16px}
 @media(max-width:720px){.permission-grid{grid-template-columns:1fr}.owner-toolbar select{width:100%}}
 
+
+.feature-page{margin-top:14px}.feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.feature-card{padding:16px;min-height:145px}.feature-card .symbol{font-size:23px;color:var(--gold)}.feature-card h3{margin:8px 0 4px;font-size:16px}.feature-card p{color:var(--muted);font-size:13px;margin:0}.feature-card .action{margin-top:12px}.feature-meta{font-size:11px;color:var(--gold);margin-top:8px}
+@media(max-width:720px){.feature-grid{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body><div class="shell">
@@ -74,5 +78,48 @@ function showOwnerDemo(){
  select.addEventListener("change",draw);draw();
 }
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.page==="Panel majiteľa"){showOwnerDemo();}else{const old=document.getElementById("ownerPreview");if(old)old.remove();const d=document.getElementById("districts"),l=document.querySelector(".lower");if(d)d.style.display="grid";if(l)l.style.display="grid";}}));
+
+
+const pageContent={
+"Misie":{heading:"Príbehové a dennodenné úlohy",cards:[
+["◆","Starý dlh","Dostav sa za Donom Belluccim a vyjednaj splatenie dlhu.","ODMENA · 1 200 €","Prijať úlohu"],
+["◈","Nočná zásielka","V prístave čaká zásielka. Nájdi kontakt a potvrď prevzatie.","ODMENA · 850 € + REŠPEKT","Prijať úlohu"],
+["✦","Nové kontakty","Spoznaj tri vplyvné osobnosti mesta a otvor si nové možnosti.","ODMENA · 300 REŠPEKTU","Sledovať"]]},
+"Podniky":{heading:"Tvoje podnikateľské impérium",cards:[
+["♜","Nočný klub Eclipse","Pravidelný príjem a miesto na nadväzovanie kontaktov.","VÝNOS · 1 850 €/deň","Spravovať"],
+["♧","Autodielňa Ferraro","Opravy, úpravy vozidiel a zákazky pre mesto.","VÝNOS · 920 €/deň","Otvoriť podnik"],
+["▤","Hotel Bellavista","Luxusný hotel s vysokým potenciálom a nákladmi.","ZAMKNUTÉ · úroveň 18","Preskúmať"]]},
+"Garáž":{heading:"Garáž a vozový park",cards:[
+["🚘","Schwarzer V12","Športový sedan · stav 94 % · rýchlosť 8/10","VLASTNÍŠ","Detail vozidla"],
+["🚙","Ranger SUV","Terénne vozidlo · stav 88 % · odolnosť 9/10","VLASTNÍŠ","Detail vozidla"],
+["🔒","Classico GT","Klasický luxusný automobil. Vyžaduje reputáciu.","ZAMKNUTÉ","Pozrieť požiadavky"]]},
+"Trh":{heading:"Čierny trh a obchodovanie",cards:[
+["◉","Vzácne súčiastky","Ponuka sa mení podľa dopytu a udalostí v meste.","OD 240 €","Prezrieť ponuku"],
+["▣","Zberateľské predmety","Limitované predmety a sezónne odmeny.","OD 500 €","Prezrieť ponuku"],
+["⇄","Komodity","Sleduj cenu a obchoduj v správnom čase.","TRH SA MENÍ","Otvoriť trh"]]},
+"Rodina":{heading:"Rodina Ferraro",cards:[
+["♛","Don Marco Ferraro","Vedenie rodiny a strategické rozhodnutia.","REŠPEKT · 8 420","Profil rodiny"],
+["♜","Územie: Malá Itália","Rodinné územie s bezpečným zázemím.","KONTROLA · 72 %","Spravovať územie"],
+["✦","Rodinné kontrakty","Spoločné ciele a odmeny pre členov rodiny.","3 AKTÍVNE","Zobraziť kontrakty"]]},
+"Rebríček":{heading:"Najvplyvnejší hráči Lost Heaven",cards:[
+["🥇","Vito_Corleone","Úroveň 48 · Rešpekt 128 400","1. MIESTO","Zobraziť profil"],
+["🥈","Lucia_Rossi","Úroveň 42 · Rešpekt 104 200","2. MIESTO","Zobraziť profil"],
+["🥉","Marco Ferraro","Úroveň 12 · Rešpekt 8 420","TVOJE MIESTO · #284","Zobraziť profil"]]},
+"Profil":{heading:"Postava a rozvoj schopností",cards:[
+["⚔","Bojové schopnosti","Presnosť, obrana a kondícia postavy.","ÚROVEŇ 7","Rozvíjať"],
+["♧","Vyjednávanie","Kontakty, obchod a zľavy pri rokovaniach.","ÚROVEŇ 9","Rozvíjať"],
+["◈","Vodičské schopnosti","Ovládanie vozidiel a únikové manévre.","ÚROVEŇ 6","Rozvíjať"]]}
+};
+document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>{
+ const page=b.dataset.page;if(page==="Mesto"||page==="Panel majiteľa")return;
+ const old=document.getElementById("featurePage");if(old)old.remove();
+ const d=document.getElementById("districts"),l=document.querySelector(".lower");if(d)d.style.display="none";if(l)l.style.display="none";
+ const data=pageContent[page];if(!data)return;
+ const box=document.createElement("section");box.className="feature-page";box.id="featurePage";
+ const heading=document.createElement("div");heading.className="sectionhead";heading.innerHTML="<h2>"+data.heading+"</h2><small>DEMO OBSAH · UKÁŽKA HERNÝCH SYSTÉMOV</small>";box.append(heading);
+ const grid=document.createElement("div");grid.className="feature-grid";
+ data.cards.forEach(([symbol,title,desc,meta,action])=>{const card=document.createElement("article");card.className="panel feature-card";card.innerHTML='<div class="symbol">'+symbol+'</div><h3>'+title+'</h3><p>'+desc+'</p><div class="feature-meta">'+meta+'</div><button class="action">'+action+'</button>';card.querySelector("button").addEventListener("click",()=>toast("Demo akcia: "+action+" — herný systém sa ešte vyvíja."));grid.append(card);});
+ box.append(grid);document.querySelector(".stats").after(box);
+}));
 
 </script></body></html>
