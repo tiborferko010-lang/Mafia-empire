@@ -637,3 +637,25 @@ a{transition:color .18s}
   #crimeGrid .crime-list-heading{align-items:flex-start;flex-direction:column}
   #crimeGrid .crime-list-action{grid-column:auto;align-self:flex-start}
 }
+
+
+/* Player game status panel */
+.game-status{margin:0 0 28px;padding:18px 20px;background:linear-gradient(125deg,#191411,#100f0e);border:1px solid rgba(201,164,91,.3);border-radius:9px}
+.game-status-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.game-status-heading .eyebrow{margin:0 0 4px}
+.game-status-heading h3{margin:0;font:20px Georgia;color:var(--gold)}
+.game-status-live{font-size:9px;letter-spacing:1px;color:#8fd39b}
+.game-status-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.game-status-item{display:flex;align-items:center;gap:11px;min-width:0;padding:12px;background:rgba(255,255,255,.025);border:1px solid rgba(201,164,91,.13);border-radius:6px}
+.game-status-icon{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:6px;background:rgba(201,164,91,.09);font-size:20px}
+.game-status-item>div{min-width:0;flex:1}
+.game-status-item small{display:block;margin-bottom:4px;font-size:8px;letter-spacing:1px}
+.game-status-item strong{display:block;overflow-wrap:anywhere;color:#f0dfc7;font:16px Georgia}
+.game-status-health .status-meter{margin-top:7px}
+.status-meter{height:6px;overflow:hidden;background:#30251e;border-radius:99px}
+.status-meter span{display:block;width:0;height:100%;background:linear-gradient(90deg,#9d2828,#d4ad65);border-radius:99px;transition:width .25s ease}
+.game-status-xp{margin-top:12px;padding:12px 13px;background:rgba(0,0,0,.2);border:1px solid rgba(201,164,91,.13);border-radius:6px}
+.game-status-xp>div:first-child{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px;font-size:9px;letter-spacing:.7px;color:var(--muted)}
+.game-status-xp strong{color:var(--gold);font-size:10px;white-space:nowrap}
+.game-status-xp>small{display:block;margin-top:6px;text-align:right;font-size:9px}
+@media(max-width:680px){.game-status{padding:14px}.game-status-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.game-status-item{padding:9px;gap:8px}.game-status-icon{width:29px;height:29px;font-size:17px}.game-status-item strong{font-size:14px}.game-status-heading h3{font-size:18px}}
