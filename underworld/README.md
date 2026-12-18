@@ -13,7 +13,7 @@ Implemented:
 - Server-backed chat history with Supabase Realtime updates.
 - Family creation, one-use invites, joining/leaving and leadership transfer are server-authoritative; family chat is restricted to organization membership.
 - Server-authoritative game action endpoint for starting/completing safe missions, buying businesses and collecting business income.
-- New accounts receive a €1,000 starter wallet and a ledger entry.
+- New accounts receive a €1,000 starter wallet and a ledger entry.\n- Owner panel is connected to server-side team roles, per-member permission grants/denies, world settings, wallet gifts, moderation, announcements, events and audit history. Owner authorization is checked from trusted app metadata on the server.
 - Server-side action cooldown and energy regeneration are checked transactionally.
 - Owner navigation is hidden unless the authenticated user's trusted app metadata identifies the owner.
 
@@ -30,7 +30,7 @@ Still prototype-only:
 2. **Server foundation:** separate Supabase project, email/password Auth, core PostgreSQL schema, RLS, persisted chat and server action endpoint are in place. Remaining: email delivery/redirect configuration review and full browser registration/chat/business-action E2E.
 3. **Core gameplay:** server-backed business purchases/income and mission transaction primitives are present; mission UI wiring, additional progression, inventory, properties and other game actions remain.
 4. **Multiplayer:** chat foundation is connected; family member directory, presence, notifications, events and leaderboards remain.
-5. **Owner operations:** server-side role assignment, persistent settings, moderation, broadcasts, gifts, event/content management, audit writes and tested backups remain. Owner identity is configured last.
+5. **Owner operations:** server-side role assignment, individual permissions, world settings, moderation, wallet gifts, announcements, events and audit records are implemented. Remaining: full player search/history, bulk operations, backup/restore and recovery drills. Owner identity is configured last.
 6. **Quality and launch:** automated tests, browser/device checks, abuse/security review, load checks, recovery drill and closed beta.
 
 The game is not ready to recruit public players until the remaining server-backed systems and release gates are complete.
