@@ -217,27 +217,28 @@ async function sendServerMessage(event) {
   if (!body) return;
   const button = $("#chatForm button[type=submit]");
   if (button) button.disabled = true;
-  const { data, error } = await supabase.from("chat_messages").insert({
-    room: activeRoom, organization_id: activeRoom === "family" ? activeOrganizationId : null,
-    user_id: currentUser.id, username: currentProfile.username, body
-  }).select("id,room,user_id,username,body,created_at").single();
-  if (error) {
-    authError(error.message);
-    const feed = $("#chatFeed");
-    if (feed) {
-      const note = document.createElement("div");
-      note.className = "chat-system";
-      note.textContent = "Správa sa neodoslala: " + error.message;
-      feed.append(note);
-    }
-  } else {
+  try {
+    const { data, error } = await supabase.from("chat_messages").insert({
+      room: activeRoom, organization_id: activeRoom === "family" ? activeOrganizationId : null,
+      user_id: currentUser.id, username: currentProfile.username, body
+    }).select("id,room,user_id,username,body,created_at").single();
+    if (error) throw error;
     drawMessage(data);
     input.value = "";
     input.focus();
     const feed = $("#chatFeed");
     if (feed) requestAnimationFrame(() => { feed.scrollTop = feed.scrollHeight; });
+  } catch (error) {
+    const feed = $("#chatFeed");
+    if (feed) {
+      const note = document.createElement("div");
+      note.className = "chat-system";
+      note.textContent = "Správa sa neodoslala: " + (error?.message || "Skontroluj pripojenie.");
+      feed.append(note);
+    }
+  } finally {
+    if (button) button.disabled = false;
   }
-  if (button) button.disabled = false;
 }
 
 function attachChat() {
