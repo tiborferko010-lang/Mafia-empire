@@ -19,7 +19,7 @@ Implemented:
 - Owner actions are authorized using trusted app metadata on the server. The owner UI is hidden until an account receives the trusted owner role.
 
 Still prototype-only:
-- Mission page presentation and mission buttons are still local demo UI; server mission actions are not yet wired to that page.
+- Additional mission categories, branching story missions and deeper progression remain; the separate safe work page now uses server-authoritative start/completion.
 - Energy timer display and some progression, inventory, vehicles, properties, player search/history, bulk operations and advanced social systems.
 - Placeholder online counts and sample player cards are not real users.
 - Family member directory and richer organization management.
@@ -29,7 +29,7 @@ Still prototype-only:
 
 1. **Foundation:** isolated application, game domain, permission rules and UI prototype.
 2. **Server foundation:** separate Supabase project, email/password Auth, core PostgreSQL schema, RLS, persisted chat, family membership and authenticated Edge Functions are in place. Remaining: email delivery/redirect configuration review and full browser registration/chat/business-action E2E.
-3. **Core gameplay:** server-backed business purchases/income and mission transaction primitives are present; mission UI wiring, additional progression, inventory, properties and other game actions remain.
+3. **Core gameplay:** server-backed business purchases/income and safe mission start/completion are wired to the work page; branching missions, additional progression, inventory, properties and other game actions remain.
 4. **Multiplayer:** chat and family membership are connected; presence, notifications, events delivery and leaderboards remain.
 5. **Owner operations:** team roles, individual permissions, world settings, moderation, wallet gifts, announcements, events and audit records are implemented. Remaining: full player history, bulk operations, backup/restore and recovery drills. Owner identity is configured last.
 6. **Quality and launch:** automated tests, browser/device checks, abuse/security review, load checks, recovery drill and closed beta.
