@@ -1159,7 +1159,11 @@ $("#uwAuthForm").addEventListener("submit", async event => {
       });
       if (error) throw error;
       if (!data.session) {
-        authError("Účet je vytvorený. Skontroluj e-mail a potvrď registráciu, potom sa prihlás.");
+        if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+          authError("Účet s touto e-mailovou adresou už existuje. Prihlás sa alebo použi obnovu hesla.");
+        } else {
+          authError("Registrácia čaká na potvrdenie e-mailu. V nastaveniach Supabase treba vypnúť potvrdenie e-mailu.");
+        }
         return;
       }
     } else {
@@ -1167,7 +1171,14 @@ $("#uwAuthForm").addEventListener("submit", async event => {
       if (error) throw error;
     }
   } catch (error) {
-    authError(error?.message || "Prihlásenie sa nepodarilo. Skús to znova.");
+    const message = String(error?.message || "");
+    if (/profiles_username_ci_unique|duplicate key value/i.test(message)) {
+      authError("Toto herné meno už používa iný hráč. Vyber si inú prezývku.");
+    } else if (/already registered|user already exists|email.*already/i.test(message)) {
+      authError("Účet s touto e-mailovou adresou už existuje. Prihlás sa alebo obnov heslo.");
+    } else {
+      authError(message || "Prihlásenie sa nepodarilo. Skús to znova.");
+    }
   } finally {
     submit.disabled = false;
     submit.textContent = mode === "signup" ? "Vytvoriť účet" : mode === "recovery" ? "Uložiť nové heslo" : "Prihlásiť sa";
