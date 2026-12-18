@@ -57,6 +57,10 @@ The game is not ready to recruit public players until the remaining server-backe
 6. Every privileged action records actor, target, action, before/after values, timestamp and reason.
 7. Reset/restore require verified backups, typed confirmation, re-authentication and an audit record.
 
+## Slovak player and owner manual
+
+See [`MANUAL_SK.md`](./MANUAL_SK.md) for the full player guide, module instructions, owner controls, safety notes, and clearly labelled roadmap modules. The owner panel exposes a module catalogue and a direct manual link; roadmap modules are not represented as active gameplay until their server implementation and tests exist.
+
 ## Verification
 
 - GitHub Actions passed the full check job: standalone JavaScript modules, all inline page scripts, all Edge Function TypeScript, and RBAC unit tests.
