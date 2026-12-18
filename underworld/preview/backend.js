@@ -350,6 +350,55 @@ async function renderFamilyPage() {
   }
 }
 
+async function renderProfilePage() {
+  const main=$(".main");if(!main||!currentUser)return;
+  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile"].forEach(id=>document.getElementById(id)?.remove());
+  const districts=$("#districts"),lower=$(".lower");if(districts)districts.style.display="none";if(lower)lower.style.display="none";
+  const box=document.createElement("section");box.id="underworldProfile";box.className="feature-page";
+  const head=document.createElement("div");head.className="sectionhead";
+  const title=document.createElement("h2");title.textContent="Môj profil";
+  const sub=document.createElement("small");sub.textContent="Profil sa ukladá na server a jeho viditeľnosť si nastavuješ sám.";
+  head.append(title,sub);box.append(head);
+  const stats=$(".stats");if(stats)stats.after(box);else main.append(box);
+  const {data:profile,error}=await supabase.from("profiles")
+    .select("username,display_name,bio,city,occupation,motto,visibility")
+    .eq("id",currentUser.id).single();
+  if(error||!profile){const p=document.createElement("p");p.textContent="Profil sa nepodarilo načítať.";box.append(p);return;}
+  const card=document.createElement("article");card.className="panel feature-card";box.append(card);
+  const field=(labelText,value,type="text",max=120)=>{
+    const label=document.createElement("label");label.textContent=labelText;label.style.cssText="display:block;margin:10px 0 4px;color:#d9c6a9;font-size:12px";
+    const el=document.createElement(type==="textarea"?"textarea":"input");
+    if(type!=="textarea")el.type=type;
+    el.value=value||"";el.maxLength=max;el.style.cssText="display:block;width:100%;padding:10px;background:#090909;color:#fff;border:1px solid #59422a;border-radius:4px;box-sizing:border-box";
+    if(type==="textarea"){el.rows=4;el.style.resize="vertical";}
+    card.append(label,el);return el;
+  };
+  const username=field("Herné meno",profile.username,"text",24);
+  const displayName=field("Zobrazované meno",profile.display_name,"text",60);
+  const city=field("Mesto",profile.city,"text",60);
+  const occupation=field("Povolanie",profile.occupation,"text",60);
+  const motto=field("Motto",profile.motto,"text",120);
+  const bio=field("O mne",profile.bio,"textarea",500);
+  const privacy=document.createElement("select");privacy.style.cssText="display:block;width:100%;padding:10px;background:#090909;color:#fff;border:1px solid #59422a;border-radius:4px;margin:6px 0 14px";
+  for(const [v,t] of [["public","Verejný profil"],["private","Súkromný profil"]]){const o=document.createElement("option");o.value=v;o.textContent=t;privacy.append(o);}
+  privacy.value=profile.visibility||"public";
+  const privacyLabel=document.createElement("label");privacyLabel.textContent="Viditeľnosť profilu";privacyLabel.style.cssText="display:block;margin:10px 0 4px;color:#d9c6a9;font-size:12px";
+  card.append(privacyLabel,privacy);
+  const save=document.createElement("button");save.type="button";save.className="action";save.textContent="Uložiť profil";card.append(save);
+  const note=document.createElement("p");note.className="feature-meta";note.textContent="Súkromný profil vidíš ty a majiteľ hry.";card.append(note);
+  save.addEventListener("click",async()=>{
+    save.disabled=true;
+    try{
+      const payload={username:username.value.trim(),display_name:displayName.value.trim(),city:city.value.trim(),occupation:occupation.value.trim(),motto:motto.value.trim(),bio:bio.value.trim(),visibility:privacy.value};
+      const {data,error}=await supabase.from("profiles").update(payload).eq("id",currentUser.id)
+        .select("username,display_name,bio,city,occupation,motto,visibility").single();
+      if(error)throw error;
+      currentProfile=data;installAccountChip(data);window.underworldProfile=data;
+      showToast("Profil bol uložený.");await renderProfilePage();
+    }catch(error){showToast(error?.message||"Profil sa nepodarilo uložiť.");save.disabled=false;}
+  });
+}
+
 async function renderOwnerPanel() {
   const main = $(".main");
   if (!main || currentUser?.app_metadata?.role !== "owner") return;
@@ -517,6 +566,14 @@ async function renderOwnerPanel() {
 document.addEventListener("click", event => {
   const pageButton = event.target.closest("[data-page]");
   if (!pageButton) return;
+  if (pageButton.dataset.page === "Profil") {
+    event.preventDefault();event.stopImmediatePropagation();
+    document.querySelectorAll("[data-page]").forEach(item=>item.classList.toggle("active",item===pageButton));
+    const title=$("#pageTitle"),description=$("#pageDesc");
+    if(title)title.textContent="Profil";
+    if(description)description.textContent="Tvoja postava a verejné údaje.";
+    renderProfilePage();return;
+  }
   if (pageButton.dataset.page === "Panel majiteľa") {
     event.preventDefault();event.stopImmediatePropagation();
     document.querySelectorAll("[data-page]").forEach(item=>item.classList.toggle("active",item===pageButton));
