@@ -46,7 +46,7 @@ jobs:
         uses: actions/checkout@v4
       - name: Prepare disposable database fixture
         run: |
-          docker exec "${{ job.services.postgres.id }}" psql -U postgres -d mafia_test -v ON_ERROR_STOP=1 <<'SQL'
+          docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d mafia_test -v ON_ERROR_STOP=1 <<'SQL'
           create role anon nologin;
           create role authenticated nologin;
           create role service_role nologin;
