@@ -1167,9 +1167,14 @@ async function renderOwnerPanel() {
     supabase.from("audit_log").select("id,action,reason,created_at,target_id").order("created_at",{ascending:false}).limit(12),
     supabase.from("contract_catalog").select("id,period,title,description,target_count,reward_cash,reward_xp,reward_respect,enabled,sort_order").order("period").order("sort_order"),
     supabase.from("collectible_catalog").select("id,title,description,rarity,drop_weight,enabled,sort_order").order("sort_order"),
-    supabase.from("race_track_catalog").select("id,title,district,description,checkpoint_count,min_checkpoint_seconds,max_run_seconds,reward_cash,reward_xp,reward_respect,enabled,sort_order").order("sort_order")
+    supabase.from("race_track_catalog").select("id,title,district,description,checkpoint_count,min_checkpoint_seconds,max_run_seconds,reward_cash,reward_xp,reward_respect,enabled,sort_order").order("sort_order"),
+    supabase.from("mission_catalog").select("id,title,description,energy_cost,duration_seconds,reward_cash,reward_xp,reward_respect,enabled").order("title"),
+    supabase.from("business_catalog").select("id,title,description,cost_cash,income_cash,income_interval_seconds,enabled").order("title"),
+    supabase.from("vehicle_catalog").select("id,title,description,cost_cash,top_speed,vehicle_class,enabled").order("title"),
+    supabase.from("property_catalog").select("id,title,district,description,cost_cash,rent_cash,rent_interval_seconds,enabled").order("title"),
+    supabase.from("item_catalog").select("id,title,description,cost_cash,energy_restore,enabled").order("title")
   ]);
-  const failed = [playersR,teamR,settingsR,eventsR,auditR,contractsR,collectiblesR,raceTracksR].find(x=>x.error);
+  const failed = [playersR,teamR,settingsR,eventsR,auditR,contractsR,collectiblesR,raceTracksR,missionsR,businessesR,vehiclesR,propertiesR,itemsR].find(x=>x.error);
   if (failed) { status.textContent = "Panel sa nepodarilo načítať: " + failed.error.message; return; }
   const players = playersR.data || [], team = teamR.data || [];
   const settings = settingsR.data;
@@ -1452,6 +1457,62 @@ async function renderOwnerPanel() {
     row.append(label,s,save);eventsCard.append(row);
   }
   if(!(eventsR.data||[]).length)eventsCard.append(document.createTextNode("Zatiaľ bez udalostí."));
+
+  const addCatalogEditor=(title,description,rows,action,fields)=>{
+    const panel=card(title,description);
+    const chooser=select(panel,[["__new__","＋ Nový záznam"],...rows.map(row=>[row.id,row.title+" · "+row.id])]);
+    const id=input(panel,"ID (malé písmená, čísla, podčiarkovník)","text","",48);
+    const name=input(panel,"Názov","text","",90);
+    const details=input(panel,"Popis","text","",300);
+    const enabled=select(panel,[["true","Dostupné hráčom"],["false","Skryté / vypnuté"]]);
+    const controls={};
+    for(const field of fields){
+      let control;
+      if(field.options) control=select(panel,field.options.map(value=>[value,value]));
+      else {control=input(panel,field.label,"number",String(field.defaultValue??0),12);control.min=String(field.min??0);control.max=String(field.max??10000000);if(field.step)control.step=String(field.step);}
+      controls[field.key]=control;
+    }
+    const fill=()=>{
+      const row=rows.find(item=>item.id===chooser.value);
+      id.value=row?.id||"";name.value=row?.title||"";details.value=row?.description||"";enabled.value=String(row?.enabled??true);
+      for(const field of fields) controls[field.key].value=String(row?.[field.key]??field.defaultValue??(field.options?field.options[0]:""));
+    };
+    chooser.addEventListener("change",fill);fill();
+    button(panel,"Uložiť katalóg",async()=>{
+      const payload={id:id.value.trim(),title:name.value.trim(),description:details.value.trim(),enabled:enabled.value==="true",reason:"Úprava herného katalógu majiteľom"};
+      for(const field of fields) payload[field.key]=field.options?controls[field.key].value:Number(controls[field.key].value);
+      await ownerAction(action,payload);
+      showToast("Katalóg bol uložený a zapísaný do auditu.");await renderOwnerPanel();
+    });
+    const hint=document.createElement("small");hint.className="feature-meta";hint.textContent="Záznam sa nevypína vymazaním; vypnutie zachová vlastníctvo a historické väzby.";panel.append(hint);
+  };
+  addCatalogEditor("Editor mestských prác","Majiteľ nastavuje energiu, čas a odmeny. Zmeny platia pre nové úlohy.",missionsR.data||[],"upsert_mission",[
+    {key:"energy_cost",label:"Cena energie",defaultValue:8,min:0,max:100},
+    {key:"duration_seconds",label:"Čas úlohy (sekundy)",defaultValue:15,min:0,max:86400},
+    {key:"reward_cash",label:"Odmena – hotovosť",defaultValue:100,min:0,max:1000000},
+    {key:"reward_xp",label:"Odmena – XP",defaultValue:25,min:0,max:100000},
+    {key:"reward_respect",label:"Odmena – rešpekt",defaultValue:2,min:0,max:100000}
+  ]);
+  addCatalogEditor("Editor podnikov","Majiteľ nastavuje cenu, výnos a interval pasívneho príjmu.",businessesR.data||[],"upsert_business",[
+    {key:"cost_cash",label:"Nákupná cena",defaultValue:800,min:0,max:10000000},
+    {key:"income_cash",label:"Výnos za interval",defaultValue:80,min:0,max:1000000},
+    {key:"income_interval_seconds",label:"Interval výnosu (sekundy)",defaultValue:1800,min:60,max:604800}
+  ]);
+  addCatalogEditor("Editor vozidiel","Majiteľ spravuje dostupnosť, cenu, triedu a maximálnu rýchlosť katalógu garáže.",vehiclesR.data||[],"upsert_vehicle",[
+    {key:"cost_cash",label:"Cena vozidla",defaultValue:1200,min:0,max:10000000},
+    {key:"top_speed",label:"Maximálna rýchlosť",defaultValue:100,min:1,max:500},
+    {key:"vehicle_class",label:"Trieda vozidla",options:["Mestské","Športové","Luxusné","Terénne"]}
+  ]);
+  addCatalogEditor("Editor nehnuteľností","Majiteľ nastavuje štvrť, cenu, výšku nájmu a interval vyplácania.",propertiesR.data||[],"upsert_property",[
+    {key:"district",label:"Štvrť",options:["Centrum","Prístav","Malá Itália","Priemyselná zóna","Kasíno","Predmestie"]},
+    {key:"cost_cash",label:"Kúpna cena",defaultValue:5000,min:0,max:10000000},
+    {key:"rent_cash",label:"Nájom za interval",defaultValue:100,min:0,max:1000000},
+    {key:"rent_interval_seconds",label:"Interval nájmu (sekundy)",defaultValue:3600,min:60,max:604800}
+  ]);
+  addCatalogEditor("Editor predmetov inventára","Majiteľ nastavuje cenu a obnovu energie pri použití predmetu.",itemsR.data||[],"upsert_item",[
+    {key:"cost_cash",label:"Cena predmetu",defaultValue:100,min:0,max:1000000},
+    {key:"energy_restore",label:"Obnovená energia",defaultValue:10,min:0,max:500}
+  ]);
 
   const moduleCard=card("Moduly a kompletné manuály","Centrálny katalóg herných systémov, stavov a majiteľských možností. Pri každom module je uvedený skutočný stav implementácie.");
   moduleCard.id="underworldModuleCatalog";
