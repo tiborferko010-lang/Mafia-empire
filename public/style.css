@@ -600,3 +600,32 @@ a{transition:color .18s}
 .owner-crime-heading b{color:var(--gold)}
 .owner-crime-enabled{display:flex;align-items:center;gap:8px}
 .owner-crime-enabled input{width:auto;margin:0}
+
+/* Crimes are presented as a vertical list, matching the requested layout. */
+#crimeGrid.crime-grid{display:flex;flex-direction:column;gap:9px}
+.crime-list-row{
+  display:grid;grid-template-columns:48px minmax(0,1fr) minmax(180px,220px);
+  align-items:center;gap:16px;padding:15px 17px;
+  background:linear-gradient(100deg,rgba(37,25,23,.98),rgba(18,15,15,.98));
+  border:1px solid rgba(185,139,92,.24);border-left:3px solid #8e302b;border-radius:8px;
+}
+.crime-list-row.locked{opacity:.58}
+.crime-list-symbol{
+  width:42px;height:42px;display:grid;place-items:center;
+  border:1px solid rgba(212,180,119,.3);border-radius:7px;
+  background:rgba(212,180,119,.07);color:var(--gold);font:26px Georgia;
+}
+.crime-list-main{min-width:0}
+.crime-list-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.crime-list-heading h4{margin:0;color:#f0e5d9;font:18px Georgia}
+.crime-list-main p{margin:6px 0 9px;color:var(--muted);font-size:11px;line-height:1.5}
+.crime-list-details{display:flex;flex-wrap:wrap;gap:8px 22px}
+.crime-list-details span{color:var(--muted);font-size:9px;letter-spacing:1px}
+.crime-list-details b{margin-left:5px;color:#e1c18a;font-size:11px;letter-spacing:0}
+.crime-list-action{width:100%;margin:0!important;min-height:42px}
+@media(max-width:680px){
+  .crime-list-row{grid-template-columns:36px minmax(0,1fr);gap:10px;padding:13px}
+  .crime-list-symbol{width:34px;height:34px;font-size:21px}
+  .crime-list-heading{align-items:flex-start;flex-direction:column;gap:5px}
+  .crime-list-action{grid-column:1/-1}
+}
