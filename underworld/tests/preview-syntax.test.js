@@ -303,3 +303,15 @@ test("owner profile corrections are validated and audited on the server", async 
   assert.match(migration, /visibility/);
   assert.match(migration, /audit_log/);
 });
+
+test("chat sender identity, timestamps and owner slow-mode settings are server-enforced", async () => {
+  const backend = await readFile(new URL("../preview/backend.js", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261218235639_owner_chat_controls_and_sender_binding.sql", import.meta.url), "utf8");
+  assert.match(backend, /Chat – nastavenia a ochrana/);
+  assert.match(backend, /chat_slow_mode_seconds/);
+  assert.match(migration, /new\.user_id:=auth\.uid\(\)/);
+  assert.match(migration, /new\.username:=v_username/);
+  assert.match(migration, /new\.created_at:=now\(\)/);
+  assert.match(migration, /Pred ďalšou správou chvíľu počkaj/);
+  assert.match(migration, /p\.username=chat_messages\.username/);
+});
