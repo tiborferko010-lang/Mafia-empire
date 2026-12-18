@@ -44,7 +44,7 @@
     <button class="ghost" type="button" data-owner-tab="players">HRÁČI</button>
     <button class="ghost" type="button" data-owner-tab="settings">NASTAVENIA HRY</button>
     <button class="ghost" type="button" data-owner-tab="timers">ČASOVAČE</button>
-    <button class="ghost" type="button" data-owner-tab="crimes">ZLOČINY – ODMENY</button>
+    <button class="ghost" type="button" data-owner-tab="crimes">ZLOČINY – VŠETKY NASTAVENIA</button>
     <button class="ghost" type="button" data-owner-tab="gifts">DARY A DOPLNENIE</button>
     <button class="ghost" type="button" data-owner-tab="moderation">BAN / MUTE</button>
     <button class="ghost" type="button" data-owner-tab="multi">MULTIÚČTY</button>
@@ -127,9 +127,7 @@
     </div>
     <h4>NASTAVENIE MISIÍ</h4><p class="owner-help">Každú misiu môžeš upraviť, zapnúť alebo vypnúť. Kľúče sú jedinečné, bez medzier.</p><textarea id="missionCatalogJson" rows="12" spellcheck="false" style="width:100%;margin:10px 0;padding:14px;background:#0b0b0b;border:1px solid #59422a;color:var(--text);font:12px monospace"></textarea>
     <h4>OKRÁDANIE HRÁČOV A KRÁDEŽE ÁUT</h4><div class="staff-permissions"><label><input type="checkbox" id="togglePlayerRobbery" checked> Povoliť lúpeže hráčov</label><label><input type="checkbox" id="togglePlayerCarTheft" checked> Povoliť krádeže áut hráčom</label></div><div class="owner-fields"><label>ŠANCA LÚPEŽE HRÁČA %<input id="setPlayerRobberyChance" type="number" min="1" max="95"></label><label>MIN. UKRADNUTÁ HOTOVOSŤ %<input id="setPlayerRobberyMin" type="number" min="0"></label><label>MAX. UKRADNUTÁ HOTOVOSŤ %<input id="setPlayerRobberyMax" type="number" min="0"></label><label>MAX. HOTOVOSŤ Z LÚPEŽE (€)<input id="setPlayerRobberyCap" type="number" min="0"></label><label>TREST ZA LÚPEŽ (s)<input id="setPlayerRobberyJail" type="number" min="0"></label><label>ŠANCA KRÁDEŽE AUTA HRÁČA %<input id="setPlayerCarChance" type="number" min="1" max="95"></label><label>TREST ZA KRÁDEŽ AUTA (s)<input id="setPlayerCarJail" type="number" min="0"></label><label>VYKÚPENIE – ZÁKLAD (€)<input id="setBailBase" type="number" min="0"></label><label>VYKÚPENIE ZA MINÚTU (€)<input id="setBailMinute" type="number" min="0"></label><label>MAX. VYKÚPENIE (€)<input id="setBailMax" type="number" min="0"></label></div>
-    <h4>KATALÓG SYSTÉMOVÝCH KRÁDEŽÍ ÁUT</h4><p class="owner-help">Názov, šanca, úroveň, odmena, XP a trest pre každý druh auta.</p><textarea id="carTheftCatalogJson" rows="12" spellcheck="false" style="width:100%;margin:10px 0;padding:14px;background:#0b0b0b;border:1px solid #59422a;color:var(--text);font:12px monospace"></textarea><h4>NASTAVENIE ZLOČINOV</h4>
-    <p class="owner-help">Majiteľ môže upraviť názov, odomknutie podľa úrovne, šancu, odmenu, trest a vypnutie zločinu. Uprav JSON a ulož nastavenia.</p>
-    <textarea id="crimeCatalogJson" rows="14" spellcheck="false" style="width:100%;margin:10px 0;padding:14px;background:#0b0b0b;border:1px solid #59422a;color:var(--text);font:12px monospace"></textarea>
+    <h4>KATALÓG SYSTÉMOVÝCH KRÁDEŽÍ ÁUT</h4><p class="owner-help">Názov, šanca, úroveň, odmena, XP a trest pre každý druh auta.</p><textarea id="carTheftCatalogJson" rows="12" spellcheck="false" style="width:100%;margin:10px 0;padding:14px;background:#0b0b0b;border:1px solid #59422a;color:var(--text);font:12px monospace"></textarea>
     <h4>ODMĚNY ZA MISIU</h4>
     <div class="owner-fields">
       <label>MIN. HOTOVOSŤ €<input id="setMissionCashMin" type="number" min="0"></label>
@@ -141,7 +139,6 @@
     <div class="owner-fields">
       <label>ČAKANIE NA ÚTOK<input id="setAttackTimer" type="number" min="0"></label>
       <label>ČAKANIE NA MISIU<input id="setMissionTimer" type="number" min="0"></label>
-      <label>ČAKANIE NA ZLOČIN (90 s)<input id="setCrimeTimer" type="number" min="0"></label>
       <label>DOBROVOĽNÉ VÄZENIE (s)<input id="setSurrenderJail" type="number" min="60"></label>
       <label>KRÁDEŽ AUTA (180 s)<input id="setCarTheftTimer" type="number" min="0"></label>
       <label>ZÁVODY (180 s)<input id="setRaceTimer" type="number" min="0"></label>
@@ -194,10 +191,18 @@
     <p id="ownerTimerNotice" class="notice" aria-live="polite"></p>
   </div>
   <div id="ownerCrimesTab" class="owner-tab" hidden>
-    <h4>ODMĚNY ZA ZLOČINY</h4>
-    <p class="owner-help">Uprav iba minimálnu a maximálnu peňažnú odmenu. Úroveň, úspešnosť, trest, hľadanosť, XP a čakacia doba zostávajú nezmenené.</p>
-    <div id="ownerCrimeRewards" class="owner-fields"></div>
-    <div class="owner-toolbar"><button class="primary" id="ownerSaveCrimeRewards" type="button">ULOŽIŤ ODMENY ZLOČINOV</button></div>
+    <h4>KOMPLETNÉ NASTAVENIE ZLOČINOV</h4>
+    <p class="owner-help">Uprav všetky parametre zločinov. Kľúč je interný identifikátor; musí byť jedinečný. Zmeny sa použijú pri ďalších pokusoch, bežiace časovače sa spätne nemenia.</p>
+    <div class="owner-fields">
+      <label><input id="ownerCrimesEnabled" type="checkbox" checked> POVOLIŤ ZLOČINY GLOBÁLNE</label>
+      <label>ČAKACIA DOBA (SEKUNDY)<input id="ownerCrimeCooldown" type="number" min="0" max="86400"></label>
+      <label>MINIMÁLNA ÚČINNÁ ŠANCA (%)<input id="ownerCrimeMinChance" type="number" min="1" max="95"></label>
+      <label>MAXIMÁLNA ÚČINNÁ ŠANCA (%)<input id="ownerCrimeMaxChance" type="number" min="1" max="95"></label>
+      <label>GARANTOVANÝ ÚSPECH PO POČTE NEÚSPECHOV<input id="ownerCrimePityFailures" type="number" min="1" max="10"></label>
+    </div>
+    <h4>JEDNOTLIVÉ ZLOČINY</h4><div id="ownerCrimeRewards" class="owner-fields"></div>
+    <div class="owner-toolbar"><input id="ownerNewCrimeName" type="text" maxlength="80" placeholder="Názov nového zločinu"><button class="gold-btn" id="ownerAddCrime" type="button">+ PRIDAŤ ZLOČIN</button></div>
+    <div class="owner-toolbar"><button class="primary" id="ownerSaveCrimeRewards" type="button">ULOŽIŤ VŠETKY NASTAVENIA ZLOČINOV</button></div>
     <p id="ownerCrimesNotice" class="notice" aria-live="polite"></p>
   </div>
   <div id="ownerGiftsTab" class="owner-tab" hidden>
@@ -387,4 +392,4 @@
 </section>
 <div class="mini-chat-slot"><div id="miniChat" class="mini-chat card" hidden><div class="section-head"><div><p class="eyebrow">ŽIVÉ SPOJENIE</p><h3>MINI MESTSKÝ CHAT</h3></div><span class="live-dot"></span></div><div id="miniMessages" class="messages"></div><form id="miniChatForm"><input id="miniChatInput" maxlength="240" placeholder="Napíš správu do mesta..."><button class="send" aria-label="Odoslať správu">➤</button></form></div></div>
 <footer><span>MAFIA EMPIRE © 2026</span><span>VLASTNÉ PODSVETIE. VLASTNÉ PRAVIDLÁ.</span></footer>
-</main><div id="toast" class="toast"></div><script src="/app.js?v=20261218-crime-cooldown-v5"></script></body></html>
+</main><div id="toast" class="toast"></div><script src="/app.js?v=20261218-owner-crimes-v6"></script></body></html>
