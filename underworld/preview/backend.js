@@ -1162,7 +1162,7 @@ async function renderOwnerPanel() {
   const [playersR,teamR,settingsR,eventsR,auditR,contractsR,collectiblesR,raceTracksR,missionsR,businessesR,vehiclesR,propertiesR,itemsR] = await Promise.all([
     supabase.from("profiles").select("id,username,display_name,bio,city,occupation,motto,visibility,created_at").order("created_at",{ascending:false}).limit(100),
     supabase.from("team_members").select("user_id,role,permission_grants,permission_denies,updated_at"),
-    supabase.from("world_settings").select("max_energy,energy_regen_seconds,action_cooldown_seconds,xp_per_level,max_player_level,contracts_enabled,daily_contracts_enabled,weekly_contracts_enabled,collectibles_enabled,collectible_drop_chance,district_influence_enabled,influence_points_per_mission,influence_season_starts_at,influence_season_ends_at,races_enabled,market_enabled,market_fee_percent,market_max_active_listings,market_min_bid_increment").eq("id",1).single(),
+    supabase.from("world_settings").select("max_energy,energy_regen_seconds,action_cooldown_seconds,xp_per_level,max_player_level,chat_enabled,chat_slow_mode_seconds,chat_max_message_length,contracts_enabled,daily_contracts_enabled,weekly_contracts_enabled,collectibles_enabled,collectible_drop_chance,district_influence_enabled,influence_points_per_mission,influence_season_starts_at,influence_season_ends_at,races_enabled,market_enabled,market_fee_percent,market_max_active_listings,market_min_bid_increment").eq("id",1).single(),
     supabase.from("world_events").select("id,title,status,starts_at,ends_at").order("created_at",{ascending:false}).limit(10),
     supabase.from("audit_log").select("id,action,reason,created_at,target_id").order("created_at",{ascending:false}).limit(12),
     supabase.from("contract_catalog").select("id,period,title,description,target_count,reward_cash,reward_xp,reward_respect,enabled,sort_order").order("period").order("sort_order"),
@@ -1302,6 +1302,17 @@ async function renderOwnerPanel() {
 
 
 
+
+
+  const chatSettingsCard=card("Chat – nastavenia a ochrana","Chat zostáva dostupný a čitateľný. Majiteľ môže vypnúť odosielanie, nastaviť krátky slow mode a maximálnu dĺžku správy.");
+  const chatEnabled=select(chatSettingsCard,[["true","Chat zapnutý"],["false","Odosielanie vypnuté"]]);chatEnabled.value=String(settings.chat_enabled);
+  const chatSlow=input(chatSettingsCard,"Slow mode v sekundách","number",String(settings.chat_slow_mode_seconds),2);chatSlow.min="0";chatSlow.max="60";
+  const chatMax=input(chatSettingsCard,"Maximálna dĺžka správy","number",String(settings.chat_max_message_length),3);chatMax.min="1";chatMax.max="300";
+  button(chatSettingsCard,"Uložiť nastavenia chatu",async()=>{
+    await ownerAction("set_world_settings",{chat_enabled:chatEnabled.value==="true",chat_slow_mode_seconds:Number(chatSlow.value),
+      chat_max_message_length:Number(chatMax.value),reason:"Nastavenie chatu majiteľom"});
+    showToast("Nastavenia chatu boli uložené.");await renderOwnerPanel();
+  });
 
   const marketSettingsCard=card("Mestská burza – nastavenia","Majiteľ nastavuje dostupnosť trhu, poplatok z predaja, počet aktívnych ponúk a minimálny aukčný príhoz.");
   const marketEnabled=select(marketSettingsCard,[["true","Burza zapnutá"],["false","Burza vypnutá"]]);marketEnabled.value=String(settings.market_enabled);
