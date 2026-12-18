@@ -1087,7 +1087,7 @@ async function renderOwnerPanel() {
       ["Zberateľský trezor","Tematické albumy, vzácne predmety a odmeny za kompletné série.","Návrh – vyžaduje katalóg a transakcie"],
       ["Mestská burza a aukcie","Hráčsky trh s kozmetickými a zberateľskými predmetmi.","Návrh – vyžaduje atómové obchodovanie"],
       ["Vplyv nad štvrťami","Rodinné sezónne výzvy o symbolický vplyv v šiestich štvrtiach.","Návrh – vyžaduje bodovanie a sezóny"],
-      ["Klubové večery a živé udalosti","Zrazy, fotografické výzvy, turnaje a kalendár udalostí.","Návrh – využije existujúce svetové udalosti"]
+      ["Klubové večery a živé udalosti","Serverový kalendár, registrácia počas udalosti a jednorazové odmeny po skončení.","Aktívny serverový modul · majiteľ nastavuje termín a odmeny"]
     ]}
   ];
   for(const group of moduleGroups){
