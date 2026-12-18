@@ -62,10 +62,11 @@ The game is not ready to recruit public players until the remaining server-backe
 - Transactional SQL smoke tests passed for mission start/completion, business purchase/income, family creation/invite/leader protection, owner world settings, announcements and event publishing; all test writes were rolled back.
 - Supabase database migrations applied successfully.
 - All public tables have RLS enabled; anonymous access and unnecessary browser write grants are revoked.
-- Supabase security/performance/health issue checks currently report no findings.
+- Supabase security/performance/health checks show one remaining warning: leaked-password protection is disabled. Supabase documents this control as available on Pro and above; no paid upgrade has been made.
 - Game, organization and owner SQL action functions are executable by `service_role` only; browser roles cannot call them directly.
 - Owner Edge Function verifies the account's trusted owner metadata before executing administrative actions.
 - RLS/grant checks confirm browser roles cannot edit wallets, progression, moderation, invitations or owner operations directly.
+- Auth email redirect and custom SMTP delivery still need production configuration/verification; Supabase's default email sender is best-effort and rate-limited.
 - A real browser signup/chat/business-action E2E test has not yet been completed.
 
 Run `npm test` from this directory (Node.js 22+). Passing unit, SQL security and syntax checks do not constitute full browser, multiplayer, load or production acceptance tests.
