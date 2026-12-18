@@ -58,3 +58,9 @@ test("daily and weekly contracts use server actions and owner controls", async (
   assert.match(manual, /Denné a týždenné kontrakty/);
   assert.match(manual, /implementovaný serverový modul/);
 });
+
+test("owner can list disabled contracts without exposing them to players", async () => {
+  const migration = await readFile(new URL("../supabase/migrations/20261218233038_owner_can_read_disabled_contracts.sql", import.meta.url), "utf8");
+  assert.match(migration, /auth\.jwt\(\).*app_metadata/);
+  assert.match(migration, /role.*owner/);
+});
