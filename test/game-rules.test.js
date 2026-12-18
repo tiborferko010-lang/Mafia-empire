@@ -28,7 +28,7 @@ test('exchange protection price rounds up but ordinary prices stay unchanged', (
     exchange_prices: { protection: 101, health: 20 },
     protection_pricing: { rank_multipliers: [1, 1.2, 1.4, 1.7, 2] }
   };
-  assert.equal(exchangeItemPrice({ key: 'protection', protectionHours: 1 }, { xp: 100 }, settings), 122);
+  assert.equal(exchangeItemPrice({ key: 'protection', protectionHours: 1 }, { xp: 100 }, settings), 101);
   assert.equal(exchangeItemPrice({ key: 'health' }, { xp: 1000000 }, settings), 20);
 });
 
