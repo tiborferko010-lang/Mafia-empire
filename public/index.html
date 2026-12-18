@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mafia Empire</title><link rel="stylesheet" href="/style.css?v=20261218-crime-list-compact"><style>.countries-editor{display:grid;gap:12px;margin:12px 0}.country-editor-card{border:1px solid #59422a;border-radius:12px;padding:14px;background:#101010}.country-editor-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}.country-editor-head strong{font-size:16px;color:var(--gold,#d9ae62)}.country-enabled,.country-feature-grid label{display:flex;align-items:center;gap:7px}.country-fee{display:flex;align-items:center;gap:12px;margin:12px 0;max-width:320px}.country-fee input{max-width:150px}.country-feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.country-feature-grid label{font-size:13px}.countries-editor input[type=checkbox]{accent-color:#c99a45}</style></head>
+<html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mafia Empire</title><link rel="stylesheet" href="/style.css?v=20261218-game-status-v1"><style>.countries-editor{display:grid;gap:12px;margin:12px 0}.country-editor-card{border:1px solid #59422a;border-radius:12px;padding:14px;background:#101010}.country-editor-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}.country-editor-head strong{font-size:16px;color:var(--gold,#d9ae62)}.country-enabled,.country-feature-grid label{display:flex;align-items:center;gap:7px}.country-fee{display:flex;align-items:center;gap:12px;margin:12px 0;max-width:320px}.country-fee input{max-width:150px}.country-feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.country-feature-grid label{font-size:13px}.countries-editor input[type=checkbox]{accent-color:#c99a45}</style></head>
 <body>
 <div class="glow"></div><main class="shell">
 <header><div class="brand"><div class="sigil">M</div><div><div class="eyebrow">UNDERWORLD NETWORK</div><h1>MAFIA <span>EMPIRE</span></h1></div></div><div class="header-right"><span class="live-dot"></span> ONLINE MESTO <b id="onlineCount">LIVE</b></div></header>
@@ -14,6 +14,26 @@
   <button type="button" data-page="public-info"><span>◆</span> INFORMÁCIE</button>
   <button type="button" id="logout" class="nav-logout"><span>↪</span> ODHLÁSIŤ</button>
 </nav>
+
+<section id="gameStatus" class="game-status card" aria-label="Stav hry">
+  <div class="game-status-heading">
+    <div><p class="eyebrow">PREHĽAD TVOJHO ÚČTU</p><h3>STAV HRY</h3></div>
+    <span class="game-status-live">● AKTUÁLNE</span>
+  </div>
+  <div class="game-status-grid">
+    <article class="game-status-item"><span class="game-status-icon">💪</span><div><small>SILA HRÁČA</small><strong id="statusStrength">1</strong></div></article>
+    <article class="game-status-item"><span class="game-status-icon">🪙</span><div><small>KREDITY</small><strong id="statusCredits">0</strong></div></article>
+    <article class="game-status-item"><span class="game-status-icon">👑</span><div><small>HODNOSŤ</small><strong id="statusRank">Nováčik</strong></div></article>
+    <article class="game-status-item"><span class="game-status-icon">❤️</span><div class="game-status-health"><small>ZDRAVIE</small><strong id="statusHealth">100 %</strong><div class="status-meter"><span id="statusHealthBar"></span></div></div></article>
+    <article class="game-status-item"><span class="game-status-icon">💳</span><div><small>PENIAZE V BANKE</small><strong id="statusBank">0 €</strong></div></article>
+    <article class="game-status-item"><span class="game-status-icon">🌍</span><div><small>ŠTÁT</small><strong id="statusCountry">Nezaradený</strong></div></article>
+  </div>
+  <div class="game-status-xp">
+    <div><span>POSTUP NA ĎALŠIU HODNOSŤ</span><strong id="statusXpText">0 XP</strong></div>
+    <div class="status-meter"><span id="statusXpBar"></span></div>
+    <small id="statusXpPercent">0 %</small>
+  </div>
+</section>
 
 
 
@@ -367,4 +387,4 @@
 </section>
 <div class="mini-chat-slot"><div id="miniChat" class="mini-chat card" hidden><div class="section-head"><div><p class="eyebrow">ŽIVÉ SPOJENIE</p><h3>MINI MESTSKÝ CHAT</h3></div><span class="live-dot"></span></div><div id="miniMessages" class="messages"></div><form id="miniChatForm"><input id="miniChatInput" maxlength="240" placeholder="Napíš správu do mesta..."><button class="send" aria-label="Odoslať správu">➤</button></form></div></div>
 <footer><span>MAFIA EMPIRE © 2026</span><span>VLASTNÉ PODSVETIE. VLASTNÉ PRAVIDLÁ.</span></footer>
-</main><div id="toast" class="toast"></div><script src="/app.js?v=20261213-owner-timer-panel-1"></script></body></html>
+</main><div id="toast" class="toast"></div><script src="/app.js?v=20261218-game-status-v1"></script></body></html>
