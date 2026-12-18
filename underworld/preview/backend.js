@@ -918,6 +918,46 @@ async function renderOwnerPanel() {
   }
   if(!(eventsR.data||[]).length)eventsCard.append(document.createTextNode("Zatiaľ bez udalostí."));
 
+  const moduleCard=card("Moduly a kompletné manuály","Centrálny katalóg herných systémov, stavov a majiteľských možností. Nové moduly sú zatiaľ návrhy, nie zapnuté herné funkcie.");
+  moduleCard.id="underworldModuleCatalog";
+  const manualLink=document.createElement("a");
+  manualLink.href="https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/MANUAL_SK.md";
+  manualLink.target="_blank";manualLink.rel="noopener noreferrer";manualLink.textContent="Otvoriť kompletný manuál v slovenčine ↗";
+  manualLink.style.cssText="display:inline-block;margin:4px 0 12px;color:#e0b35e;font-weight:700";
+  moduleCard.append(manualLink);
+  const moduleGroups=[
+    {title:"Aktívne serverové základy",items:[
+      ["Účet, profil a postup","Registrácia, profil, úroveň, XP, rešpekt, energia a peňaženka.","Serverové dáta"],
+      ["Misie a mestské práce","Katalóg úloh, prijatie a serverové vyhodnotenie odmien.","Serverové jadro; UI treba E2E overiť"],
+      ["Podniky, majetok a inventár","Ekonomické systémy, vlastníctvo a predmety.","Serverové akcie podľa modulu"],
+      ["Rodiny a organizácie","Členstvo, pozvánky, roly a rodinné priestory.","Serverové jadro"],
+      ["Garáž a vozidlá","Vlastníctvo a výber vozidiel.","Serverové akcie; jazdný engine nie je hotový"],
+      ["Chat a spoločenské funkcie","Miestnosti, identita odosielateľa a vzťahy hráčov.","Serverový chat; nemeníme jeho správanie"],
+      ["Svetové udalosti a oznámenia","Koncepty, publikovanie, ukončenie a oznamy.","Majiteľ spravuje v tomto paneli"]
+    ]},
+    {title:"Nové moduly – návrh na rozšírenie",items:[
+      ["Denné a týždenné kontrakty","Rotujúce ciele, série úloh a odmeny za pravidelné hranie.","Návrh – vyžaduje serverový progres"],
+      ["Podzemné preteky","Časovky, trate, kontrolné body a sezónny rebríček.","Návrh – vyžaduje jazdný engine a anti-cheat"],
+      ["Zberateľský trezor","Tematické albumy, vzácne predmety a odmeny za kompletné série.","Návrh – vyžaduje katalóg a transakcie"],
+      ["Mestská burza a aukcie","Hráčsky trh s kozmetickými a zberateľskými predmetmi.","Návrh – vyžaduje atómové obchodovanie"],
+      ["Vplyv nad štvrťami","Rodinné sezónne výzvy o symbolický vplyv v šiestich štvrtiach.","Návrh – vyžaduje bodovanie a sezóny"],
+      ["Klubové večery a živé udalosti","Zrazy, fotografické výzvy, turnaje a kalendár udalostí.","Návrh – využije existujúce svetové udalosti"]
+    ]}
+  ];
+  for(const group of moduleGroups){
+    const sub=document.createElement("h3");sub.textContent=group.title;sub.style.cssText="color:#d8aa58;margin:14px 0 6px";moduleCard.append(sub);
+    for(const [name,description,state] of group.items){
+      const row=document.createElement("div");row.style.cssText="padding:9px 0;border-bottom:1px solid #30251e";
+      const title=document.createElement("strong");title.textContent=name;title.style.cssText="display:block;color:#eee;font-size:13px";
+      const desc=document.createElement("p");desc.textContent=description;desc.style.cssText="margin:3px 0;color:#aaa;font-size:11px";
+      const meta=document.createElement("small");meta.textContent=state;meta.style.cssText="color:#d0a45b;font-size:10px";
+      row.append(title,desc,meta);moduleCard.append(row);
+    }
+  }
+  const ownerNote=document.createElement("p");ownerNote.className="feature-meta";
+  ownerNote.textContent="Majiteľské ovládanie: tím a oprávnenia, moderovanie, ekonomika, cooldown/energia, oznámenia, publikovanie udalostí a audit. Nové návrhové moduly sa tu evidujú, ale nie sú predstierané ako aktívne alebo serverovo zapnuté.";
+  moduleCard.append(ownerNote);
+
   const auditCard=card("Posledné záznamy auditu","Citlivé operácie sa ukladajú s aktérom, cieľom a časom.");
   for(const item of auditR.data||[]){
     const row=document.createElement("div");row.className="feature-meta";row.textContent=new Date(item.created_at).toLocaleString("sk-SK")+" · "+item.action+(item.reason?" · "+item.reason:"");
@@ -984,6 +1024,17 @@ document.addEventListener("click", event => {
     if(title)title.textContent="Profil";
     if(description)description.textContent="Tvoja postava a verejné údaje.";
     renderProfilePage();return;
+  }
+  if (pageButton.dataset.page === "Moduly a manuály") {
+    event.preventDefault();event.stopImmediatePropagation();
+    if(currentUser?.app_metadata?.role!=="owner"){showToast("Tento modul je dostupný iba majiteľovi.");return;}
+    document.querySelectorAll("[data-page]").forEach(item=>item.classList.toggle("active",item===pageButton));
+    const title=$("#pageTitle"),description=$("#pageDesc");
+    if(title)title.textContent="Moduly a manuály";
+    if(description)description.textContent="Katalóg herných systémov, nových rozšírení a majiteľských nástrojov.";
+    await renderOwnerPanel();
+    document.getElementById("underworldModuleCatalog")?.scrollIntoView({behavior:"smooth",block:"start"});
+    return;
   }
   if (pageButton.dataset.page === "Panel majiteľa") {
     event.preventDefault();event.stopImmediatePropagation();
@@ -1097,6 +1148,12 @@ if(primaryNav&&!primaryNav.querySelector('[data-page="Tímový panel"]')){
   teamButton.innerHTML="<span>♛</span>Tímový panel";
   const familyButton=primaryNav.querySelector('[data-page="Rodina"]');
   if(familyButton)familyButton.after(teamButton);else primaryNav.append(teamButton);
+}
+if(primaryNav&&!primaryNav.querySelector('[data-page="Moduly a manuály"]')){
+  const modulesButton=document.createElement("button");modulesButton.type="button";modulesButton.dataset.page="Moduly a manuály";modulesButton.hidden=true;
+  modulesButton.innerHTML="<span>✧</span>Moduly a manuály";
+  const ownerButton=primaryNav.querySelector('[data-page="Panel majiteľa"]');
+  if(ownerButton)ownerButton.after(modulesButton);else primaryNav.append(modulesButton);
 }
 if(primaryNav&&!primaryNav.querySelector('[data-page="Práce"]')){
   const workButton=document.createElement("button");
@@ -1381,7 +1438,7 @@ async function enterGame(user) {
   installAccountChip(data);
   await loadAccountStats();
   const isOwner = user.app_metadata?.role === "owner";
-  document.querySelectorAll('[data-page="Panel majiteľa"], [data-uw="Správa hráčov"]').forEach(button => {
+  document.querySelectorAll('[data-page="Panel majiteľa"], [data-page="Moduly a manuály"], [data-uw="Správa hráčov"]').forEach(button => {
     button.hidden = !isOwner;
   });
   attachChat();
