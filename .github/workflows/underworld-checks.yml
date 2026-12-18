@@ -31,10 +31,10 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           const html = fs.readFileSync('preview/index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+          const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
           let checked = 0;
           for (const match of scripts) {
-            if (/\\btype=["']module["']/.test(match[1]) || !match[2].trim()) continue;
+            if (/\btype=["']module["']/.test(match[1]) || !match[2].trim()) continue;
             new Function(match[2]);
             checked++;
           }
