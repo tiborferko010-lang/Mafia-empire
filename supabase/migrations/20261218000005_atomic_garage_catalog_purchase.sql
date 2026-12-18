@@ -3,11 +3,12 @@ create table if not exists public.garage_catalog_purchases (
  request_id uuid primary key,
  username text not null,
  model text not null,
+ car_id uuid,
  price bigint not null check(price>0),
  created_at timestamptz not null default now()
 );
 revoke all on table public.garage_catalog_purchases from public,anon,authenticated;
-grant select,insert on table public.garage_catalog_purchases to service_role;
+grant select,insert,update on table public.garage_catalog_purchases to service_role;
 
 create or replace function public.perform_garage_catalog_purchase(
  p_request_id uuid,p_username text,p_model text,p_car_name text,p_price bigint,p_max_cars integer
@@ -30,7 +31,7 @@ begin
   if v_existing.username<>p_username or v_existing.model<>p_model or v_existing.price<>p_price then
    return jsonb_build_object('ok',false,'code','request_id_conflict');
   end if;
-  select * into v_car from public.garage_cars where owner_username=p_username and model=p_model order by created_at desc limit 1;
+  select * into v_car from public.garage_cars where id=v_existing.car_id;
   return jsonb_build_object('ok',true,'duplicate',true,'player',to_jsonb(v_player),'car',to_jsonb(v_car));
  end if;
  if coalesce(v_player.cash,0)<p_price then return jsonb_build_object('ok',false,'code','insufficient_cash'); end if;
@@ -43,6 +44,7 @@ begin
  update public.players set cash=coalesce(cash,0)-p_price where username=p_username returning * into v_player;
  insert into public.garage_cars(owner_username,model,car_name,condition)
  values(p_username,p_model,p_car_name,100) returning * into v_car;
+ update public.garage_catalog_purchases set car_id=v_car.id where request_id=p_request_id;
  return jsonb_build_object('ok',true,'duplicate',false,'player',to_jsonb(v_player),'car',to_jsonb(v_car));
 end;
 $function$;
