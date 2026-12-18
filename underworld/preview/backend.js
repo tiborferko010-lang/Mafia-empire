@@ -699,6 +699,7 @@ gate.innerHTML = `
     <div class="uw-auth-actions">
       <button id="uwAuthSubmit" type="submit">Vytvoriť účet</button>
       <button id="uwAuthMode" class="secondary" type="button">Už mám účet</button>
+      <button id="uwForgotPassword" class="secondary" type="button" hidden>Zabudnuté heslo?</button>
     </div>
     <div id="uwAuthError" class="uw-auth-error" role="status" aria-live="polite"></div>
   </form>
@@ -728,10 +729,23 @@ const showAuthMode = next => {
   $("#uwUsername").required = next === "signup";
   $("#uwAuthSubmit").textContent = next === "signup" ? "Vytvoriť účet" : "Prihlásiť sa";
   $("#uwAuthMode").textContent = next === "signup" ? "Už mám účet" : "Vytvoriť účet";
-  $("#uwPassword").autocomplete = next === "signup" ? "new-password" : "current-password";
+  $("#uwForgotPassword").hidden = next !== "signin";
+  $("#uwAuthMode").hidden = next === "recovery";
+  $("#uwPassword").autocomplete = next === "signup" || next === "recovery" ? "new-password" : "current-password";
   authError();
 };
 $("#uwAuthMode").addEventListener("click", () => showAuthMode(mode === "signup" ? "signin" : "signup"));
+$("#uwForgotPassword").addEventListener("click", async () => {
+  const email=$("#uwEmail").value.trim();
+  if(!email){authError("Najprv zadaj e-mail účtu.");return;}
+  const button=$("#uwForgotPassword");button.disabled=true;authError();
+  try{
+    const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin});
+    if(error)throw error;
+    authError("Ak účet existuje, pošleme ti odkaz na zmenu hesla.");
+  }catch(error){authError(error?.message||"Odkaz na zmenu hesla sa nepodarilo odoslať.");}
+  finally{button.disabled=false;}
+});
 
 $("#uwAuthForm").addEventListener("submit", async event => {
   event.preventDefault();
@@ -747,7 +761,13 @@ $("#uwAuthForm").addEventListener("submit", async event => {
   submit.textContent = "Pripájam…";
   authError();
   try {
-    if (mode === "signup") {
+    if (mode === "recovery") {
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) throw error;
+      authError("Heslo bolo zmenené. Prihlasujem ťa…");
+      const { data } = await supabase.auth.getSession();
+      if (data.session?.user) await enterGame(data.session.user);
+    } else if (mode === "signup") {
       const { data, error } = await supabase.auth.signUp({
         email, password,
         options: { data: { username, display_name: username }, emailRedirectTo: window.location.origin }
@@ -975,8 +995,25 @@ async function enterGame(user) {
   if (status) status.textContent = "● SERVEROVÝ CHAT";
 }
 
+function showPasswordRecovery() {
+  gate.style.display="grid";
+  mode="recovery";
+  $("#uwAuthTitle").textContent="Nastav nové heslo";
+  $("#uwAuthIntro").textContent="Zadaj nové heslo pre svoj účet.";
+  $("#uwUsernameWrap").hidden=true;
+  $("#uwUsername").required=false;
+  $("#uwAuthForm").hidden=false;
+  $("#uwAuthSubmit").textContent="Uložiť nové heslo";
+  $("#uwAuthMode").hidden=true;
+  $("#uwForgotPassword").hidden=true;
+  $("#uwPassword").autocomplete="new-password";
+  authError();
+}
+
 supabase.auth.onAuthStateChange((_event, session) => {
-  if (session?.user) {
+  if (_event === "PASSWORD_RECOVERY") {
+    queueMicrotask(showPasswordRecovery);
+  } else if (session?.user) {
     queueMicrotask(() => enterGame(session.user));
   } else {
     currentUser = null;
