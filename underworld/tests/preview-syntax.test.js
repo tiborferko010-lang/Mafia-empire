@@ -152,3 +152,23 @@ test("district influence is seasonal, organization-based and owner-configurable"
   assert.match(migration, /influence_season_starts_at/);
   assert.match(manual, /sezónny rebríček a bodovanie rodín sú implementované/i);
 });
+
+test("checkpoint racing is server-timed and owner-configurable", async () => {
+  const backend = await readFile(new URL("../preview/backend.js", import.meta.url), "utf8");
+  const edge = await readFile(new URL("../supabase/functions/race-action/index.ts", import.meta.url), "utf8");
+  const ownerAction = await readFile(new URL("../supabase/functions/owner-action/index.ts", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261218234207_server_backed_checkpoint_racing.sql", import.meta.url), "utf8");
+  const protection = await readFile(new URL("../supabase/migrations/20261218234309_protect_active_race_runs_from_owner_edits.sql", import.meta.url), "utf8");
+  const manual = await readFile(new URL("../MANUAL_SK.md", import.meta.url), "utf8");
+  assert.match(backend, /async function renderRacesPage/);
+  assert.match(backend, /raceAction\("checkpoint"/);
+  assert.match(backend, /raceEditor/);
+  assert.match(edge, /underworld_race_action/);
+  assert.match(edge, /checkpoint_index/);
+  assert.match(ownerAction, /underworld_race_admin_action/);
+  assert.match(migration, /min_checkpoint_seconds/);
+  assert.match(migration, /player_race_one_active_run_idx/);
+  assert.match(migration, /elapsed_seconds/);
+  assert.match(protection, /Trať nemožno meniť/);
+  assert.match(manual, /checkpointové časovky sú implementované/i);
+});
