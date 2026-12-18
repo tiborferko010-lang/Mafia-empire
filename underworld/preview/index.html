@@ -160,7 +160,7 @@ function addChatMessage(m){
 function sendChatMessage(){
  const input=document.getElementById("chatInput"),value=input.value.trim();if(!value)return;
  const now=new Date(),time=now.toLocaleTimeString("sk-SK",{hour:"2-digit",minute:"2-digit"});
- const msg={name:"Marco Ferraro",time,text:value};chatRooms[activeChatRoom].push(msg);addChatMessage(msg);input.value="";document.getElementById("chatFeed").scrollTop=999999;
+ const msg={name:"Marco Ferraro",time,text:value};chatRooms[activeChatRoom].push(msg);addChatMessage(msg);input.value="";document.getElementById("chatFeed").scrollTop=999999;const dockRoom=document.querySelector("[data-dock-room].active");if(dockRoom&&dockRoom.dataset.dockRoom===activeChatRoom)renderDockRoom(activeChatRoom);
 }
 document.querySelectorAll("[data-room]").forEach(b=>b.addEventListener("click",()=>setChatRoom(b.dataset.room)));
 document.getElementById("chatClose").addEventListener("click",closeChat);
@@ -282,8 +282,7 @@ document.querySelectorAll("[data-dock-room]").forEach(btn=>btn.addEventListener(
 document.getElementById("chatDockForm").addEventListener("submit",e=>{
  e.preventDefault();const input=document.getElementById("chatDockInput"),value=input.value.trim();if(!value)return;
  const now=new Date(),time=now.toLocaleTimeString("sk-SK",{hour:"2-digit",minute:"2-digit"});
- const msg={name:"Marco Ferraro",time,text:value};chatRooms.global.push(msg);input.value="";
- const active=document.querySelector("[data-dock-room].active");renderDockRoom(active?active.dataset.dockRoom:"global");
+ const active=document.querySelector("[data-dock-room].active"),room=active?active.dataset.dockRoom:"global";const msg={name:"Marco Ferraro",time,text:value};chatRooms[room].push(msg);input.value="";renderDockRoom(room);
 });
 document.getElementById("chatDockToggle").addEventListener("click",()=>{
  const collapsed=dock.classList.toggle("collapsed");document.getElementById("chatDockToggle").textContent=collapsed?"+":"—";document.getElementById("chatDockToggle").setAttribute("aria-expanded",String(!collapsed));
