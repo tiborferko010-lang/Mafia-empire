@@ -99,3 +99,10 @@ test("live events use authenticated registration and one-time server rewards", a
   assert.match(migration, /revoke all on function public\.underworld_event_action/);
   assert.match(manual, /serverový kalendár, registrácia a jednorazové odmeny sú implementované/i);
 });
+
+test("owner event rewards are validated before publication", async () => {
+  const migration = await readFile(new URL("../supabase/migrations/20261218233508_validate_owner_event_reward_limits.sql", import.meta.url), "utf8");
+  assert.match(migration, /Odmeny udalosti musia byť číselné hodnoty/);
+  assert.match(migration, /Odmeny udalosti prekračujú povolené limity/);
+  assert.match(migration, /v_event_cash numeric/);
+});
