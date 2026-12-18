@@ -1094,13 +1094,38 @@ app.post('/api/garage/unlist',auth,async(req,res)=>{
 });
 app.post('/api/garage/buy-listing',auth,async(req,res)=>{
  try{
-  const id=String(req.body.car_id||''),{data:car,error}=await supabase.from('garage_cars').select('*').eq('id',id).not('listed_price','is',null).maybeSingle();if(error)throw error;if(!car||car.owner_username===req.username)return res.status(404).json({error:'Ponuka už nie je dostupná.'});
-  const [buyer,settings,count]=await Promise.all([loadPlayer(req.username),getGameSettings(),supabase.from('garage_cars').select('id',{count:'exact',head:true}).eq('owner_username',req.username)]);if(!buyer)return res.status(404).json({error:'Hráč sa nenašiel.'});if(Number(count.count||0)>=settings.garage.max_cars)return res.status(400).json({error:'Garáž je plná.'});const price=Number(car.listed_price);if(Number(buyer.cash||0)<price)return res.status(400).json({error:'Nemáš dosť hotovosti.'});
-  const {data:moved,error:moveError}=await supabase.from('garage_cars').update({owner_username:req.username,listed_price:null}).eq('id',id).eq('owner_username',car.owner_username).select('*').maybeSingle();if(moveError)throw moveError;if(!moved)return res.status(409).json({error:'Niekto auto kúpil pred tebou.'});
-  const {data:updated,error:buyErr}=await supabase.from('players').update({cash:Number(buyer.cash)-price}).eq('username',req.username).select('*').single();if(buyErr)throw buyErr;
-  const seller=await loadPlayer(car.owner_username);if(seller){const {error:e}=await supabase.from('players').update({cash:Number(seller.cash||0)+price}).eq('username',car.owner_username);if(e)throw e;}
-  await writeAudit(req.username,'garage_car_market_bought',car.owner_username,{carId:id,price});res.json({player:publicPlayer(updated),result:'Kúpil si '+car.car_name+' od hráča '+car.owner_username+'.'});
- }catch(e){console.error('Trh áut:',e.message);res.status(400).json({error:e.message||'Auto sa nepodarilo kúpiť.'});}
+  const id=String(req.body.car_id||''),requestId=String(req.body.request_id||'');
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))return res.status(400).json({error:'Neplatný identifikátor nákupu. Obnov stránku a skús to znova.'});
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))return res.status(400).json({error:'Neplatné auto.'});
+  const settings=await getGameSettings();
+  const result=await supabase.rpc('perform_garage_market_purchase',{
+   p_request_id:requestId,p_car_id:id,p_buyer_username:req.username,p_max_cars:Number(settings.garage.max_cars||5)
+  });
+  if(result.error)throw result.error;
+  const outcome=result.data||{};
+  if(!outcome.ok){
+   const errors={
+    invalid_operation:[400,'Neplatná požiadavka na nákup.'],
+    listing_unavailable:[409,'Ponuka už nie je dostupná.'],
+    own_listing:[400,'Vlastné auto si nemôžeš kúpiť.'],
+    player_not_found:[404,'Hráč sa nenašiel.'],
+    seller_not_found:[409,'Predajca už neexistuje.'],
+    seller_unavailable:[403,'Tento predajca nemôže predávať autá.'],
+    insufficient_cash:[400,'Nemáš dosť hotovosti.'],
+    garage_full:[400,'Garáž je plná.'],
+    request_id_conflict:[409,'Požiadavka na nákup už bola použitá. Obnov trh a skús to znova.']
+   };
+   const [status,message]=errors[outcome.code]||[400,'Auto sa nepodarilo kúpiť.'];
+   return res.status(status).json({error:message});
+  }
+  const car=outcome.car||null;
+  if(!outcome.duplicate)await writeAudit(req.username,'garage_car_market_bought',outcome.seller_username,{carId:id,price:Number(outcome.price)});
+  res.json({
+   player:publicPlayer(outcome.buyer),
+   result:outcome.duplicate?'Tento nákup už bol spracovaný. Peniaze neboli odpočítané druhýkrát.':'Kúpil si '+(car?.car_name||'auto')+' od hráča '+outcome.seller_username+'.',
+   duplicate:outcome.duplicate===true
+  });
+ }catch(e){console.error('Trh áut:',e.message);res.status(500).json({error:'Auto sa nepodarilo kúpiť. Skús to znova.'});}
 });
 app.post('/api/garage/repair',auth,async(req,res)=>{
  try{const id=String(req.body.car_id||''),carResult=await supabase.from('garage_cars').select('*').eq('id',id).eq('owner_username',req.username).maybeSingle();if(carResult.error)throw carResult.error;if(!carResult.data)return res.status(404).json({error:'Auto sa nenašlo.'});const car=carResult.data,settings=await getGameSettings(),row=await loadPlayer(req.username);if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});const missing=100-Number(car.condition),cost=missing*Number(settings.garage.repair_per_percent);if(!missing)return res.status(400).json({error:'Auto je v perfektnom stave.'});if(Number(row.cash)<cost)return res.status(400).json({error:'Na opravu nemáš dosť hotovosti.'});const [{data:updated,error:e1},{error:e2}]=await Promise.all([supabase.from('players').update({cash:Number(row.cash)-cost}).eq('username',req.username).select('*').single(),supabase.from('garage_cars').update({condition:100}).eq('id',id).eq('owner_username',req.username)]);if(e1||e2)throw e1||e2;await writeAudit(req.username,'garage_car_repaired',null,{carId:id,cost});res.json({player:publicPlayer(updated),result:'Auto je opravené. Zaplatil si '+cost.toLocaleString('sk-SK')+' €.'});}catch(e){res.status(400).json({error:e.message||'Oprava sa nepodarila.'});}
