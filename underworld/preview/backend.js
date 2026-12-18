@@ -327,7 +327,9 @@ async function renderFamilyPage() {
   });
 
   const directory=card("Členovia rodiny","Zoznam členov je viditeľný iba prihláseným členom tejto rodiny.");
-  const {data:members,error:directoryError}=await supabase.rpc("get_organization_members",{p_organization_id:organization.id});
+  const {data:members,error:directoryError}=await supabase.from("organization_member_directory")
+    .select("user_id,username,role,joined_at").eq("organization_id",organization.id)
+    .order("role",{ascending:true}).order("username",{ascending:true});
   if(directoryError){
     const err=document.createElement("p");err.textContent="Zoznam členov sa nepodarilo načítať.";directory.append(err);
   }else{
