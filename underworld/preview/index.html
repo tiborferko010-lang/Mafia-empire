@@ -222,7 +222,7 @@ let demoProgress=loadDemoProgress();
 function saveDemoProgress(){try{localStorage.setItem(demoSaveKey,JSON.stringify(demoProgress));}catch(e){toast("Prehliadač nedovolil uložiť ukážkový postup.");}}
 function renderDemoStats(){
  const stats=document.querySelectorAll(".stats .stat strong");
- if(stats.length===4){stats[0].textContent="€ "+demoProgress.cash.toLocaleString("sk-SK");stats[1].textContent=demoProgress.respect.toLocaleString("sk-SK");stats[2].textContent=demoProgress.energy+" / 100";stats[3].textContent="Úroveň "+(1+Math.floor(demoProgress.xp/500));}const cashEl=document.getElementById("playerCash"),creditsEl=document.getElementById("playerCredits");if(cashEl)cashEl.textContent="€ "+demoProgress.cash.toLocaleString("sk-SK");if(creditsEl)creditsEl.textContent=demoProgress.credits.toLocaleString("sk-SK")+" CR;
+ if(stats.length===4){stats[0].textContent="€ "+demoProgress.cash.toLocaleString("sk-SK");stats[1].textContent=demoProgress.respect.toLocaleString("sk-SK");stats[2].textContent=demoProgress.energy+" / 100";stats[3].textContent="Úroveň "+(1+Math.floor(demoProgress.xp/500));}const cashEl=document.getElementById("playerCash"),creditsEl=document.getElementById("playerCredits");if(cashEl)cashEl.textContent="€ "+demoProgress.cash.toLocaleString("sk-SK");if(creditsEl)creditsEl.textContent=demoProgress.credits.toLocaleString("sk-SK")+" CR";
 }
 renderDemoStats();
 
