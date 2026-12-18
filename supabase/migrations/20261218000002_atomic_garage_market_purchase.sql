@@ -14,13 +14,14 @@ as $function$
 declare
  v_car public.garage_cars%rowtype; v_buyer public.players%rowtype;
  v_seller public.players%rowtype; v_existing public.garage_market_purchases%rowtype;
- v_price bigint; v_inserted uuid;
+ v_price bigint; v_inserted uuid; v_original_seller text;
 begin
  if p_request_id is null or p_car_id is null or p_buyer_username is null
  or length(trim(p_buyer_username))=0 or p_max_cars is null or p_max_cars<1 or p_max_cars>100 then
   return jsonb_build_object('ok',false,'code','invalid_operation');
  end if;
- select * into v_car from public.garage_cars where id=p_car_id and listed_price is not null for update;
+ select * into v_car from public.garage_cars where id=p_car_id and listed_price is not null;
+ v_original_seller:=v_car.owner_username;
  if not found then
   select * into v_existing from public.garage_market_purchases where request_id=p_request_id;
   if found then
@@ -34,7 +35,12 @@ begin
  end if;
  if v_car.owner_username=p_buyer_username then return jsonb_build_object('ok',false,'code','own_listing'); end if;
  perform p.username from public.players p
-  where p.username in (p_buyer_username,v_car.owner_username) order by p.username for update;
+  where p.username in (p_buyer_username,v_original_seller) order by p.username for update;
+ -- Player rows are always locked before car rows, matching repair and other garage operations.
+ select * into v_car from public.garage_cars where id=p_car_id and listed_price is not null for update;
+ if not found or v_car.owner_username<>v_original_seller then
+  return jsonb_build_object('ok',false,'code','listing_unavailable');
+ end if;
  select * into v_buyer from public.players where username=p_buyer_username;
  if not found then return jsonb_build_object('ok',false,'code','player_not_found'); end if;
  select * into v_seller from public.players where username=v_car.owner_username;
