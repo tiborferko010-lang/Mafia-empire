@@ -426,7 +426,7 @@ setInterval(async () => {
   } finally {
     gameStatusRefreshBusy = false;
   }
-}, 15000);
+}, 3000);
 
 
 
@@ -810,6 +810,8 @@ if ($("crimeGrid")) $("crimeGrid").addEventListener("click", async event => {
     toast(data.result);
     loadCrimes();
     loadTimers();
+    // Po každom dokončenom pokuse vráť hráča na hlavnú stránku s časovačmi.
+    activatePage("timers");
   } catch (error) {
     toast(error.message);
     loadCrimes();
