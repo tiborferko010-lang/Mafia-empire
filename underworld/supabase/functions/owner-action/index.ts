@@ -1,0 +1,59 @@
+import { withSupabase } from "npm:@supabase/server@1.10.0";
+
+const allowed = new Set([
+  "assign_team_role",
+  "set_member_permissions",
+  "set_world_settings",
+  "grant_wallet",
+  "set_moderation",
+  "publish_announcement",
+  "create_event",
+  "update_event_status",
+]);
+
+Deno.serve(withSupabase(
+  {
+    auth: "user",
+    cors: {
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+        "Access-Control-Allow-Methods": "POST, OPTIONS",
+      },
+    },
+  },
+  async (req, ctx) => {
+    if (req.method !== "POST") return Response.json({ error: "Method not allowed." }, { status: 405 });
+    const actorId = ctx.userClaims?.id;
+    if (!actorId) return Response.json({ error: "Prihlásenie je povinné." }, { status: 401 });
+
+    const { data: actor, error: actorError } = await ctx.supabaseAdmin.auth.admin.getUserById(actorId);
+    if (actorError || actor.user?.app_metadata?.role !== "owner") {
+      return Response.json({ error: "Túto operáciu môže vykonať iba majiteľ." }, { status: 403 });
+    }
+
+    let body: { action?: string; payload?: Record<string, unknown> };
+    try {
+      body = await req.json();
+    } catch {
+      return Response.json({ error: "Neplatné JSON telo požiadavky." }, { status: 400 });
+    }
+    if (!body || typeof body.action !== "string" || !allowed.has(body.action)) {
+      return Response.json({ error: "Neznáma operácia majiteľa." }, { status: 400 });
+    }
+    if (body.payload !== undefined &&
+        (typeof body.payload !== "object" || body.payload === null || Array.isArray(body.payload))) {
+      return Response.json({ error: "Neplatné parametre majiteľa." }, { status: 400 });
+    }
+
+    const { data, error } = await ctx.supabaseAdmin.rpc("underworld_owner_action", {
+      p_actor_id: actorId,
+      p_action: body.action,
+      p_payload: body.payload || {},
+    });
+    if (error) {
+      return Response.json({ error: error.message || "Operáciu majiteľa sa nepodarilo vykonať." }, { status: 400 });
+    }
+    return Response.json({ ok: true, result: data });
+  },
+));
