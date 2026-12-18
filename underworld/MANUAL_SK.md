@@ -92,15 +92,20 @@ Panel je dostupný iba účtu s rolou owner. Každý privilegovaný príkaz sa o
 
 Majiteľské práva nikdy nevkladaj do používateľských metadát, lokálneho úložiska ani klientského prepínača. Oprávnenie sa overuje na serveri.
 
-## 15. Nové moduly – návrh rozšírenia
-Tieto moduly sú návrhy dizajnu, nie hotové serverové funkcie. Pred sprístupnením hráčom potrebujú databázu, serverové pravidlá, UI, testy a záznam v audite.
+## 15. Nové moduly
 
 ### A. Denné a týždenné kontrakty
-- Každý deň sa hráčovi ponúknu 3 kontrakty rôznej náročnosti.
-- Príklady: dokonči mestskú prácu, navštív dve štvrte, získaj rešpekt, pomôž členovi rodiny.
-- Odmeny: XP, rešpekt, kozmetické žetóny; bez pay-to-win výhody.
-- Ochrana: server generuje kontrakty, kontroluje progres a bráni opakovanému vyberaniu odmien.
-- Majiteľ: nastaví počet kontraktov, obnovovací čas, obtiažnosť, odmeny a vypne/zapne sezónu.
+<badge>Serverový modul je implementovaný v testovacej verzii</badge>
+
+- V hre je samostatná položka **Kontrakty** s dennými a týždennými cieľmi.
+- Aktuálne ciele sledujú počet skutočne dokončených mestských prác: 1, 3 alebo 5 denne; 10 alebo 25 týždenne.
+- Denné obdobie sa obnovuje o 00:00 UTC, týždenné v pondelok o 00:00 UTC.
+- Progres sa počíta zo serverových záznamov dokončených misií, nie z údajov poslaných prehliadačom.
+- Odmena zahŕňa hotovosť, XP a rešpekt. Vyzdvihnutie je transakčné a unikátny záznam bráni opakovanému získaniu tej istej odmeny v období.
+- Majiteľ v paneli nastavuje globálne zapnutie modulu, denné/týždenné vetvy, názvy, popisy, ciele, odmeny a dostupnosť jednotlivých kontraktov.
+- Každá zmena majiteľa sa zapisuje do auditu. Zmeny konfigurácie platia okamžite; už vyzdvihnuté odmeny sa spätne nemenia.
+- Časové pásmo je zatiaľ pevne UTC. Vlastné časové pásmo a iné typy cieľov budú ďalšie rozšírenie.
+
 
 ### B. Podzemné preteky
 - Krátke časovky na uzavretých mestských tratiach, sólo aj asynchrónne rebríčky priateľov.
