@@ -326,6 +326,19 @@ async function renderFamilyPage() {
     $("#chatPage")?.scrollIntoView({behavior:"smooth",block:"nearest"});
   });
 
+  const directory=card("Členovia rodiny","Zoznam členov je viditeľný iba prihláseným členom tejto rodiny.");
+  const {data:members,error:directoryError}=await supabase.rpc("get_organization_members",{p_organization_id:organization.id});
+  if(directoryError){
+    const err=document.createElement("p");err.textContent="Zoznam členov sa nepodarilo načítať.";directory.append(err);
+  }else{
+    for(const member of members||[]){
+      const row=document.createElement("div");row.className="feature-meta";row.style.cssText="padding:8px 0;border-bottom:1px solid #30251e";
+      row.textContent=member.username+" · "+(member.role==="leader"?"Vodca":"Člen");
+      directory.append(row);
+    }
+    if(!(members||[]).length){const empty=document.createElement("p");empty.textContent="Rodina zatiaľ nemá členov.";directory.append(empty);}
+  }
+
   if (membership.role === "leader") {
     const inviteCard = card("Pozvať hráča","Vytvor jednorazový kód platný 7 dní.");
     makeButton(inviteCard,"Vytvoriť pozvánku",async buttonEvent => {
