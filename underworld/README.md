@@ -21,7 +21,7 @@ Implemented:
 
 Still prototype-only:
 - Additional mission categories, branching story missions and deeper progression remain; the separate safe work page, garage and property page use server-authoritative actions.
-- Energy timer display and some progression, inventory, vehicles, properties, player search/history, bulk operations and advanced social systems.
+- Business/jail timer displays and some progression, inventory, player search/history, bulk operations and advanced social systems.
 - Placeholder online counts and sample player cards are not real users.
 - Richer organization management and additional family roles.
 - Owner identity bootstrap is intentionally last.
