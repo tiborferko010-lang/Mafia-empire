@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090d14">
+  <title>Mafia Empire · Majiteľ panel</title>
+  <link rel="stylesheet" href="./owner-panel.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">ME</span><span><b>MAFIA EMPIRE</b><small>UNDERWORLD · CONTROL</small></span></div>
+      <div class="side-label">RIADENIE SVETA</div>
+      <nav aria-label="Hlavná navigácia">
+        <a class="active" href="#overview">◈ <span>Prehľad</span></a>
+        <a href="#players">♙ <span>Hráči</span></a>
+        <a href="#team">♜ <span>Tím a oprávnenia</span></a>
+        <a href="#economy">◉ <span>Ekonomika</span></a>
+        <a href="#world">⌖ <span>Svet a lokality</span></a>
+        <a href="#events">✦ <span>Udalosti a sezóny</span></a>
+        <a href="#audit">≋ <span>História zásahov</span></a>
+        <a href="#backups">▣ <span>Zálohy a reset</span></a>
+      </nav>
+      <div class="sidebar-bottom"><span class="pulse"></span> NOVÝ SVET · PRÍPRAVA<br><small>Oddelené od pôvodnej hry</small></div>
+    </aside>
+    <main>
+      <header class="topbar"><div><span class="eyebrow">UNDERWORLD / CONTROL ROOM</span><h1>Majiteľ panel</h1></div><div class="top-actions"><span class="env">IZO 2.5D · ALPHA</span><span class="avatar">ME</span></div></header>
+      <section class="welcome" id="overview">
+        <div><span class="eyebrow">CENTRÁLNE RIADENIE</span><h2>Vitaj v riadiacom centre.</h2><p>Tu budeš nastavovať pravidlá, obsah a chod celého nového sveta.</p></div>
+        <div class="owner-stamp"><span class="stamp-dot"></span> OWNER ACCESS DESIGN</div>
+      </section>
+      <section class="metrics" aria-label="Prehľadové ukazovatele">
+        <article class="metric"><span>ONLINE HRÁČI</span><strong>—</strong><small>Pripojí sa po napojení servera</small></article>
+        <article class="metric"><span>EKONOMIKA</span><strong>—</strong><small>Čaká na herné dáta</small></article>
+        <article class="metric"><span>OTVORENÉ HLÁSENIA</span><strong>—</strong><small>Moderátorský systém</small></article>
+        <article class="metric"><span>STAV SVETA</span><strong class="status">PRÍPRAVA</strong><small>Žiadny živý reset ani zásah</small></article>
+      </section>
+      <section class="section" id="team">
+        <div class="section-head"><div><span class="eyebrow">PRÍSTUP A BEZPEČNOSŤ</span><h2>Štruktúra tímu</h2></div><span class="read-only">NÁVRH ROLÍ · NIE ŽIVÉ ÚČTY</span></div>
+        <div class="team-grid">
+          <article class="role-card owner"><div class="role-top"><span class="role-icon">♛</span><span class="role-level">LEVEL 04 · FULL</span></div><h3>Majiteľ</h3><p>Kompletné práva. Globálne nastavenia, tím, reset a obnova sveta.</p><div class="role-footer"><i></i> #EF4444 · ČERVENÁ</div></article>
+          <article class="role-card deputy"><div class="role-top"><span class="role-icon">♜</span><span class="role-level">LEVEL 03</span></div><h3>Zástupca majiteľa</h3><p>Prevádzka, správa hráčov a udalostí. Bez vlastníctva, resetu a globálnych zmien.</p><div class="role-footer"><i></i> #A855F7 · FIALOVÁ</div></article>
+          <article class="role-card admin"><div class="role-top"><span class="role-icon">✥</span><span class="role-level">LEVEL 02</span></div><h3>Administrátor</h3><p>Podpora hráčov, účty, hlásenia a riešenie incidentov.</p><div class="role-footer"><i></i> #3B82F6 · MODRÁ</div></article>
+          <article class="role-card moderator"><div class="role-top"><span class="role-icon">◈</span><span class="role-level">LEVEL 01</span></div><h3>Moderátor</h3><p>Chat, hlásenia, upozornenia a dohľad nad komunitou.</p><div class="role-footer"><i></i> #22C55E · ZELENÁ</div></article>
+        </div>
+      </section>
+      <section class="section split">
+        <article class="panel" id="players"><div class="section-head"><div><span class="eyebrow">KONTROLA PRÁV</span><h2>Hranice oprávnení</h2></div></div>
+          <div class="permission-list"><div><span>Globálne nastavenia hry</span><b class="only-owner">IBA MAJITEĽ</b></div><div><span>Pridelenie a odobratie tímových rolí</span><b class="only-owner">IBA MAJITEĽ</b></div><div><span>Úplný reset a obnova sveta</span><b class="only-owner">IBA MAJITEĽ</b></div><div><span>Správa hráčov a prevádzky</span><b class="shared">PODĽA ROLY</b></div><div><span>Moderovanie chatu</span><b class="shared">PODĽA ROLY</b></div></div>
+        </article>
+        <article class="panel danger-panel" id="backups"><div class="section-head"><div><span class="eyebrow">KRITICKÉ OPERÁCIE</span><h2>Reset sveta</h2></div><span class="lock">⌑</span></div><p>Reset nebude dostupný, kým nebude hotový systém záloh, obnovy, opätovného overenia majiteľa a auditnej stopy.</p><button disabled>RESET ZATIAĽ ZAMKNUTÝ</button></article>
+      </section>
+      <footer>MAFIA EMPIRE: UNDERWORLD <span>Nový projekt · Izolovaný základ · 0 zásahov do produkčnej hry</span></footer>
+    </main>
+  </div>
+</body>
+</html>
