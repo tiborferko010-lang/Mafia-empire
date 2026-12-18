@@ -11,6 +11,8 @@ const allowed = new Set([
   "update_event_status",
   "set_contract_module_settings",
   "upsert_contract",
+  "set_collectible_settings",
+  "upsert_collectible",
 ]);
 
 Deno.serve(withSupabase(
@@ -49,17 +51,17 @@ Deno.serve(withSupabase(
     }
 
     const isContractAdminAction = body.action === "set_contract_module_settings" || body.action === "upsert_contract";
-    const { data, error } = isContractAdminAction
-      ? await ctx.supabaseAdmin.rpc("underworld_contract_admin_action", {
-          p_actor_id: actorId,
-          p_action: body.action,
-          p_payload: body.payload || {},
-        })
-      : await ctx.supabaseAdmin.rpc("underworld_owner_action", {
-          p_actor_id: actorId,
-          p_action: body.action,
-          p_payload: body.payload || {},
-        });
+    const isCollectibleAdminAction = body.action === "set_collectible_settings" || body.action === "upsert_collectible";
+    const rpcName = isContractAdminAction
+      ? "underworld_contract_admin_action"
+      : isCollectibleAdminAction
+      ? "underworld_collectible_admin_action"
+      : "underworld_owner_action";
+    const { data, error } = await ctx.supabaseAdmin.rpc(rpcName, {
+      p_actor_id: actorId,
+      p_action: body.action,
+      p_payload: body.payload || {},
+    });
     if (error) {
       return Response.json({ error: error.message || "Operáciu majiteľa sa nepodarilo vykonať." }, { status: 400 });
     }
