@@ -586,3 +586,24 @@ a{transition:color .18s}
   html{scroll-behavior:auto}
   *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Layout correction: keep the fixed left navigation outside the game content. */
+@media (min-width: 901px) {
+  .shell { padding-left: 270px; }
+  .home-grid { grid-template-columns: minmax(0, 1.8fr) minmax(230px, 1fr); }
+  .home-grid > .chat,
+  .home-grid > .timer-card { min-width: 0; width: auto; position: relative; }
+}
+@media (max-width: 900px) {
+  .shell { padding: 18px 14px; }
+  .game-sidebar { position: static; width: auto; max-height: none; margin: 0 0 18px; }
+  .home-grid { grid-template-columns: minmax(0, 1fr); }
+  .home-grid > .chat,
+  .home-grid > .timer-card { min-width: 0; width: auto; }
+}
+@media (max-width: 520px) {
+  .shell { padding: 15px 12px; }
+  .home-grid { gap: 12px; }
+  .home-grid .messages { height: 280px; }
+}
