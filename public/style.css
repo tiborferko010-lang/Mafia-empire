@@ -586,3 +586,17 @@ a{transition:color .18s}
   html{scroll-behavior:auto}
   *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Crime module: three-state results and owner catalog editor */
+#crimeActionResult{padding:14px 16px;border:1px solid var(--line);border-radius:8px;font-weight:800;line-height:1.55}
+#crimeActionResult:empty{display:none}
+#crimeActionResult.crime-succeeded{color:#8fe0a2;background:#102719;border-color:#287343}
+#crimeActionResult.crime-escaped{color:#f2b36b;background:#2b1d0d;border-color:#a96b2b}
+#crimeActionResult.crime-jailed{color:#ff8585;background:#2b1113;border-color:#a9363e}
+.owner-crime-list{display:grid;gap:12px}
+.owner-crime-editor{padding:16px;border:1px solid #63302c}
+.owner-crime-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.owner-crime-heading b{color:var(--gold)}
+.owner-crime-enabled{display:flex;align-items:center;gap:8px}
+.owner-crime-enabled input{width:auto;margin:0}
