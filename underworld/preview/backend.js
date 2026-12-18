@@ -68,6 +68,82 @@ async function loadAccountStats() {
   if (settingsResult.data) window.underworldWorldSettings = settingsResult.data;
 }
 
+async function renderPublicWorldFeed() {
+  if (!currentUser) return;
+  const stats = $(".stats");
+  const main = $(".main");
+  if (!main) return;
+  let box = $("#underworldWorldFeed");
+  if (!box) {
+    box = document.createElement("section");
+    box.id = "underworldWorldFeed";
+    box.className = "feature-page";
+    if (stats) stats.after(box); else main.prepend(box);
+  }
+  box.replaceChildren();
+  const head = document.createElement("div"); head.className = "sectionhead";
+  const title = document.createElement("h2"); title.textContent = "Oznámenia a mestské udalosti";
+  const subtitle = document.createElement("small"); subtitle.textContent = "Aktuálne správy sveta uložené na serveri";
+  head.append(title,subtitle); box.append(head);
+  const [announcements,events] = await Promise.all([
+    supabase.from("announcements").select("id,title,body,pinned,published_at,expires_at")
+      .order("pinned",{ascending:false}).order("published_at",{ascending:false}).limit(5),
+    supabase.from("world_events").select("id,title,description,starts_at,ends_at,status")
+      .order("starts_at",{ascending:true}).limit(5)
+  ]);
+  if (announcements.error || events.error) {
+    const error=document.createElement("p");error.className="feature-meta";
+    error.textContent="Svetové správy sa nepodarilo načítať.";box.append(error);return;
+  }
+  const grid=document.createElement("div");grid.className="feature-grid";box.append(grid);
+  for (const item of announcements.data||[]) {
+    const card=document.createElement("article");card.className="panel feature-card";
+    const h=document.createElement("h3");h.textContent=(item.pinned?"📌 ":"")+item.title;
+    const p=document.createElement("p");p.textContent=item.body;
+    const meta=document.createElement("small");meta.className="feature-meta";
+    meta.textContent=new Date(item.published_at).toLocaleString("sk-SK");
+    card.append(h,p,meta);grid.append(card);
+  }
+  for (const item of events.data||[]) {
+    const card=document.createElement("article");card.className="panel feature-card";
+    const h=document.createElement("h3");h.textContent=item.title;
+    const p=document.createElement("p");p.textContent=item.description||"Mestská udalosť.";
+    const meta=document.createElement("small");meta.className="feature-meta";
+    meta.textContent=new Date(item.starts_at).toLocaleString("sk-SK")+" – "+new Date(item.ends_at).toLocaleString("sk-SK");
+    card.append(h,p,meta);grid.append(card);
+  }
+  if (!grid.children.length) {
+    const empty=document.createElement("p");empty.className="feature-meta";empty.textContent="Momentálne nie sú nové oznámenia ani aktívne udalosti.";box.append(empty);
+  }
+}
+
+function showBanNotice(moderation) {
+  gate.style.display="grid";
+  $("#uwAuthTitle").textContent="Účet je dočasne zablokovaný";
+  $("#uwAuthIntro").textContent=(moderation.reason||"Prístup do hry je dočasne obmedzený.")+" Platnosť do "+new Date(moderation.banned_until).toLocaleString("sk-SK")+".";
+  $("#uwAuthForm").hidden=true;
+  if (!$("#uwBanLogout")) {
+    const logout=document.createElement("button");logout.id="uwBanLogout";logout.type="button";logout.className="action";
+    logout.textContent="Odhlásiť sa";
+    logout.addEventListener("click",async()=>{await supabase.auth.signOut();location.reload();});
+    $(".uw-auth-card").append(logout);
+  }
+}
+
+function attachWorldRealtime() {
+  if (worldChannel || !currentUser) return;
+  worldChannel=supabase.channel("underworld-world-feed")
+    .on("postgres_changes",{event:"*",schema:"public",table:"announcements"},()=>renderPublicWorldFeed())
+    .on("postgres_changes",{event:"*",schema:"public",table:"world_events"},()=>renderPublicWorldFeed())
+    .on("postgres_changes",{event:"*",schema:"public",table:"player_moderation",filter:"user_id=eq."+currentUser.id},payload=>{
+      currentModeration=payload.new||null;
+      if(currentModeration?.banned_until&&new Date(currentModeration.banned_until).getTime()>Date.now())showBanNotice(currentModeration);
+      else if(currentModeration?.muted_until&&new Date(currentModeration.muted_until).getTime()>Date.now())setRoom(activeRoom);
+      else setRoom(activeRoom);
+    })
+    .subscribe();
+}
+
 async function renderBusinesses() {
   const main = $(".main");
   if (!main || !currentUser) return;
@@ -522,6 +598,7 @@ let currentModeration = null;
 let activeRoom = "global";
 let activeOrganizationId = null;
 let chatChannel = null;
+let worldChannel = null;
 let renderedIds = new Set();
 
 const $ = (selector, root=document) => root.querySelector(selector);
@@ -750,17 +827,7 @@ async function enterGame(user) {
   if (moderationError) console.warn("Moderation state lookup:",moderationError.message);
   currentModeration = moderation || null;
   if (currentModeration?.banned_until && new Date(currentModeration.banned_until).getTime() > Date.now()) {
-    gate.style.display = "grid";
-    $("#uwAuthTitle").textContent = "Účet je dočasne zablokovaný";
-    $("#uwAuthIntro").textContent = (currentModeration.reason || "Prístup do hry je dočasne obmedzený.") + " Platnosť do " + new Date(currentModeration.banned_until).toLocaleString("sk-SK") + ".";
-    $("#uwAuthForm").hidden = true;
-    if (!$("#uwBanLogout")) {
-      const logout = document.createElement("button");
-      logout.id = "uwBanLogout"; logout.type = "button"; logout.className = "action";
-      logout.textContent = "Odhlásiť sa";
-      logout.addEventListener("click", async () => { await supabase.auth.signOut(); location.reload(); });
-      $(".uw-auth-card").append(logout);
-    }
+    showBanNotice(currentModeration);
     return;
   }
   const { data, error } = await supabase.from("profiles")
@@ -786,6 +853,8 @@ async function enterGame(user) {
   });
   attachChat();
   await setRoom(activeRoom);
+  await renderPublicWorldFeed();
+  attachWorldRealtime();
   const note = $("#chatPage .game-chat-note");
   if (note) note.textContent = "Živé správy sa ukladajú na server a zobrazujú prihláseným hráčom.";
   const status = $("#chatPage .chat-online-label");
