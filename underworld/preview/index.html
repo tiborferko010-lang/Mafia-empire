@@ -140,6 +140,16 @@ const chatRooms={
  trade:[{name:"Obchodník",time:"21:22",text:"Aktualizácia ponúk: trh sa mení každú hernú hodinu."}],
  help:[{name:"SYSTÉM",time:"21:00",text:"Potrebujete pomoc? Opíšte problém a moderátor sa vám ozve.",system:true}]
 };
+const chatSaveKey="underworld-demo-chat-v1";
+try{
+ const savedChat=JSON.parse(localStorage.getItem(chatSaveKey)||"null");
+ if(savedChat&&typeof savedChat==="object"){
+  ["global","family","trade","help"].forEach(room=>{
+   if(Array.isArray(savedChat[room]))chatRooms[room]=savedChat[room].filter(m=>m&&typeof m.name==="string"&&typeof m.text==="string"&&typeof m.time==="string").slice(-100);
+  });
+ }
+}catch(e){}
+function saveDemoChat(){try{localStorage.setItem(chatSaveKey,JSON.stringify(chatRooms));}catch(e){}}
 let activeChatRoom="global";
 function openChat(room="global"){
  const modal=document.getElementById("chatBackdrop");modal.style.display="flex";document.body.style.overflow="hidden";setChatRoom(room);document.getElementById("chatInput").focus();
@@ -160,7 +170,7 @@ function addChatMessage(m){
 function sendChatMessage(){
  const input=document.getElementById("chatInput"),value=input.value.trim();if(!value)return;
  const now=new Date(),time=now.toLocaleTimeString("sk-SK",{hour:"2-digit",minute:"2-digit"});
- const msg={name:"Marco Ferraro",time,text:value};chatRooms[activeChatRoom].push(msg);addChatMessage(msg);input.value="";document.getElementById("chatFeed").scrollTop=999999;const dockRoom=document.querySelector("[data-dock-room].active");if(dockRoom&&dockRoom.dataset.dockRoom===activeChatRoom)renderDockRoom(activeChatRoom);
+ const msg={name:"Marco Ferraro",time,text:value};chatRooms[activeChatRoom].push(msg);saveDemoChat();addChatMessage(msg);input.value="";document.getElementById("chatFeed").scrollTop=999999;const dockRoom=document.querySelector("[data-dock-room].active");if(dockRoom&&dockRoom.dataset.dockRoom===activeChatRoom)renderDockRoom(activeChatRoom);
 }
 document.querySelectorAll("[data-room]").forEach(b=>b.addEventListener("click",()=>setChatRoom(b.dataset.room)));
 document.getElementById("chatClose").addEventListener("click",closeChat);
@@ -185,7 +195,7 @@ const ownerDemoRights=[
  ["content:manage","Spravovať obsah","Lokality, misie a herné predmety"],
  ["announcements:manage","Spravovať oznámenia","Publikovanie správ hráčom"]
 ];
-const ownerDemoOverrides={};
+const ownerOverrideKey="underworld-demo-permission-overrides-v1";\nlet ownerDemoOverrides={};\ntry{const savedOverrides=JSON.parse(localStorage.getItem(ownerOverrideKey)||"null");if(savedOverrides&&typeof savedOverrides==="object")ownerDemoOverrides=savedOverrides;}catch(e){}\nfunction saveOwnerDemoOverrides(){try{localStorage.setItem(ownerOverrideKey,JSON.stringify(ownerDemoOverrides));}catch(e){}}
 function showOwnerDemo(){
  const feature=document.getElementById("featurePage");if(feature)feature.remove();
  const districts=document.getElementById("districts");
@@ -204,7 +214,7 @@ function showOwnerDemo(){
  const stats=document.querySelector(".stats");stats.after(box);
  const select=box.querySelector("#demoMember");
  function draw(){const name=select.value,member=ownerDemoMembers[name],saved=ownerDemoOverrides[name]||{};box.querySelector("#demoRole").textContent=member.role;const grid=box.querySelector("#demoPermissionGrid");grid.innerHTML="";
- ownerDemoRights.forEach(([key,label,desc])=>{const enabled=Object.hasOwn(saved,key)?saved[key]:member.defaults.includes(key);const row=document.createElement("label");row.className="permission-row";const copy=document.createElement("span");copy.innerHTML=label+"<small>"+desc+"</small>";const toggle=document.createElement("input");toggle.type="checkbox";toggle.className="switch";toggle.checked=enabled;toggle.setAttribute("aria-label",label);toggle.addEventListener("change",()=>{ownerDemoOverrides[name]??={};ownerDemoOverrides[name][key]=toggle.checked;box.querySelector("#demoSaveState").textContent="Upravené právo: "+label+" — "+(toggle.checked?"povolené":"zakázané")+". Zatiaľ iba lokálny náhľad.";});row.append(copy,toggle);grid.append(row);});
+ ownerDemoRights.forEach(([key,label,desc])=>{const enabled=Object.hasOwn(saved,key)?saved[key]:member.defaults.includes(key);const row=document.createElement("label");row.className="permission-row";const copy=document.createElement("span");copy.innerHTML=label+"<small>"+desc+"</small>";const toggle=document.createElement("input");toggle.type="checkbox";toggle.className="switch";toggle.checked=enabled;toggle.setAttribute("aria-label",label);toggle.addEventListener("change",()=>{ownerDemoOverrides[name]??={};ownerDemoOverrides[name][key]=toggle.checked;saveOwnerDemoOverrides();box.querySelector("#demoSaveState").textContent="Upravené právo: "+label+" — "+(toggle.checked?"povolené":"zakázané")+". Zatiaľ iba lokálny náhľad.";});row.append(copy,toggle);grid.append(row);});
  }
  select.addEventListener("change",draw);draw();
 }
@@ -288,7 +298,7 @@ document.querySelectorAll("[data-dock-room]").forEach(btn=>btn.addEventListener(
 document.getElementById("chatDockForm").addEventListener("submit",e=>{
  e.preventDefault();const input=document.getElementById("chatDockInput"),value=input.value.trim();if(!value)return;
  const now=new Date(),time=now.toLocaleTimeString("sk-SK",{hour:"2-digit",minute:"2-digit"});
- const active=document.querySelector("[data-dock-room].active"),room=active?active.dataset.dockRoom:"global";const msg={name:"Marco Ferraro",time,text:value};chatRooms[room].push(msg);input.value="";renderDockRoom(room);
+ const active=document.querySelector("[data-dock-room].active"),room=active?active.dataset.dockRoom:"global";const msg={name:"Marco Ferraro",time,text:value};chatRooms[room].push(msg);saveDemoChat();input.value="";renderDockRoom(room);
 });
 document.getElementById("chatDockToggle").addEventListener("click",()=>{
  const collapsed=dock.classList.toggle("collapsed");document.getElementById("chatDockToggle").textContent=collapsed?"+":"—";document.getElementById("chatDockToggle").setAttribute("aria-expanded",String(!collapsed));
