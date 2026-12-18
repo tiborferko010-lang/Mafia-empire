@@ -20,6 +20,27 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Check standalone JavaScript modules
+        working-directory: underworld
+        run: |
+          node --check preview/systems.js
+          node --check preview/backend.js
+      - name: Parse inline scripts in game page
+        working-directory: underworld
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const html = fs.readFileSync('preview/index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+          let checked = 0;
+          for (const match of scripts) {
+            if (/\\btype=["']module["']/.test(match[1]) || !match[2].trim()) continue;
+            new Function(match[2]);
+            checked++;
+          }
+          if (!checked) throw new Error('No inline scripts were checked');
+          console.log('Parsed', checked, 'inline scripts');
+          NODE
       - name: Run Underworld RBAC tests
         working-directory: underworld
         run: npm test
