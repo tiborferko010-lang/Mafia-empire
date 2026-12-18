@@ -1826,25 +1826,29 @@ app.post('/api/player/action', auth, async (req, res) => {
       if (Number(actor.protection_until || 0) > now || Number(target.protection_until || 0) > now) return res.status(400).json({ error:'Aktívna ochrana bráni krádeži.' });
       if ((actor.country || '') !== (target.country || '')) return res.status(400).json({ error:'Musíte byť v rovnakej krajine.' });
       if (Number(actor.next_crime_at || 0) > now) return res.status(429).json({ error:'Na ďalší zločin ešte čakáš.' });
+      const requestId = String(req.body.request_id || '');
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) return res.status(400).json({error:'Krádež nemá platný identifikátor požiadavky. Obnov profil a skús to znova.'});
       const settings = await getGameSettings();
       const chance = Math.max(5, Math.min(75, 35 + (actorRank-targetRank)*4 + Number(actor.weapon_power || 1)*2));
       const success = Math.random()*100 < chance;
-      const stolen = success ? Math.min(Number(target.cash || 0), Math.max(1, Math.floor(Number(target.cash || 0) * (0.05 + Math.random()*0.10)), 100)) : 0;
+      const requested = success ? Math.min(Number(target.cash || 0), Math.max(1, Math.floor(Number(target.cash || 0) * (0.05 + Math.random()*0.10)), 100)) : 0;
       const caught = !success && Math.random() < 0.65;
       const cooldown = Number(settings.timers.crime_seconds || 90)*1000;
-      const actorPatch = { next_crime_at:now+cooldown, last_crime_at:now, wanted:Math.min(100,Number(actor.wanted||0)+(success?5:10)), jail_until:caught?now+300000:Number(actor.jail_until||0) };
-      if (success && stolen > 0) {
-        const { error: targetError } = await supabase.from('players').update({ cash:Math.max(0,Number(target.cash||0)-stolen) }).eq('username',target.username);
-        if (targetError) throw targetError;
-        actorPatch.cash = Number(actor.cash||0)+stolen;
-        actorPatch.xp = Number(actor.xp||0)+12;
-        actorPatch.level = Math.max(Number(actor.level||1),Math.floor(actorPatch.xp/100)+1);
+      const {data: robbery,error:robberyError}=await supabase.rpc('perform_player_robbery',{
+        p_request_id:requestId,p_actor_username:actor.username,p_target_username:target.username,
+        p_requested_amount:requested,p_success:success,p_caught:caught,p_now_ms:now,p_cooldown_ms:cooldown
+      });
+      if(robberyError)throw robberyError;
+      if(!robbery?.ok){
+        const failures={actor_not_found:[404,'Hráč sa nenašiel.'],target_not_found:[404,'Cieľový hráč sa nenašiel.'],request_id_conflict:[409,'Identifikátor krádeže už bol použitý. Obnov profil a skús to znova.'],invalid_operation:[400,'Neplatná požiadavka na krádež.']};
+        const [status,message]=failures[robbery?.code]||[400,'Krádež sa nepodarilo vykonať.'];
+        return res.status(status).json({error:message});
       }
-      const { error } = await supabase.from('players').update(actorPatch).eq('username',actor.username);
-      if (error) throw error;
-      await writeAudit(actor.username,'player_robbery',target.username,{success,chance,stolen,caught});
-      const updatedActor = await loadPlayer(actor.username);
-      return res.json({player:publicPlayer(updatedActor),success,result:success?'Okradol si hráča '+target.username+' a získal '+stolen.toLocaleString('sk-SK')+' €.':caught?'Krádež sa nepodarila. Polícia ťa chytila na 5 minút.':'Krádež sa nepodarila, ale unikol si polícii.'});
+      const updatedActor=robbery.actor||await loadPlayer(actor.username);
+      if(!robbery.duplicate)await writeAudit(actor.username,'player_robbery',target.username,{success:robbery.success,chance,stolen:Number(robbery.stolen||0),caught,requestId});
+      const stolen=Number(robbery.stolen||0);
+      const result=robbery.duplicate?'Táto krádež už bola spracovaná. Peniaze neboli prevedené druhýkrát.':stolen>0?'Okradol si hráča '+target.username+' a získal '+stolen.toLocaleString('sk-SK')+' €.':caught?'Krádež sa nepodarila. Polícia ťa chytila na 5 minút.':'Krádež sa nepodarila, ale unikol si polícii.';
+      return res.json({player:publicPlayer(updatedActor),success:robbery.success,duplicate:robbery.duplicate===true,result});
     }
     if (!Number.isSafeInteger(amount) || amount < 1 || amount > 1000000000) return res.status(400).json({ error: 'Zadaj platnú sumu.' });
     if (action === 'cash') {
