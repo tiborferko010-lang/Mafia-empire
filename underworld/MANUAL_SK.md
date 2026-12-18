@@ -97,6 +97,8 @@ Panel je dostupný iba účtu s rolou owner. Každý privilegovaný príkaz sa o
 - **Nastavenia sveta:** nastav klikací cooldown 0–60 sekúnd, regeneráciu energie a maximálnu energiu. Energia zostáva zachovaná.
 - **Oznámenia:** publikuj správu, pripni ju alebo nastav expiraciu.
 - **Udalosti:** vytvor koncept, publikuj ho alebo ukonči.
+- **Katalógy hry:** upravuj misie, podniky, vozidlá, nehnuteľnosti a predmety. ID existujúcej položky sa nemení; položku vypni namiesto vymazania, aby sa zachovali vlastnícke a historické väzby.
+- **Nové moduly:** nastavuj kontrakty, zberateľský trezor, trate, vplyv štvrtí, burzu a udalosti v príslušných kartách majiteľského panelu. Pri každej zmene sa kontroluje rozsah hodnôt a zapisuje audit.
 - **Audit:** skontroluj posledné citlivé operácie.
 
 Majiteľské práva nikdy nevkladaj do používateľských metadát, lokálneho úložiska ani klientského prepínača. Oprávnenie sa overuje na serveri.
@@ -186,6 +188,6 @@ Majiteľské práva nikdy nevkladaj do používateľských metadát, lokálneho 
 ## 17. Stav implementácie
 - **Serverové základy:** autentifikácia, profily, peňaženka, stav hráča, misie/ekonomické akcie, organizácie, garážové/majetkové/inventárové akcie a majiteľské operácie – podľa konkrétneho modulu.
 - **Prototyp / treba overiť v prehliadači:** niektoré vizuálne stránky, mapa, lokálne ukážkové prvky a časti správy.
-- **Serverové moduly v testovacej verzii:** denné/týždenné kontrakty, registrácia a odmeny živých udalostí, zberateľský trezor s nálezmi, sezónny vplyv rodín nad štvrťami a checkpointové preteky.
-- **Ešte navrhnuté rozšírenie:** mestská burza a aukcie; pred spustením potrebuje bezpečné rezervácie peňazí/predmetov a transakčné testy.
+- **Serverové moduly v testovacej verzii:** denné/týždenné kontrakty, živé udalosti, zberateľský trezor, mestská burza a aukcie, sezónny vplyv rodín nad štvrťami a checkpointové preteky.
+- **Mestská burza a aukcie:** serverový modul s úschovou predmetov, rezerváciou príhozov, vysporiadaním aukcie a majiteľskými limitmi; pred verejným spustením potrebuje záťažové a súbežné transakčné testy.
 - Automatické unit/syntax/RBAC testy nie sú náhradou za reálne browser E2E, multiplayer, záťažové a bezpečnostné testy.
