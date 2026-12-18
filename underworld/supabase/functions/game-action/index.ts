@@ -19,12 +19,13 @@ Deno.serve(async (req: Request) => {
   if (!token) return json({ error: "Prihlásenie je povinné." }, 401);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!supabaseUrl || !serviceRoleKey) {
+  const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}");
+  const secretKey = secretKeys.default;
+  if (!supabaseUrl || !secretKey) {
     return json({ error: "Server nie je správne nakonfigurovaný." }, 500);
   }
 
-  const admin = createClient(supabaseUrl, serviceRoleKey, {
+  const admin = createClient(supabaseUrl, secretKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
