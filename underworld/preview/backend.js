@@ -7,6 +7,131 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
 });
 window.underworldSupabase = supabase;
 
+async function gameAction(action, payload = {}) {
+  const { data, error } = await supabase.functions.invoke("game-action", { body: { action, payload } });
+  if (error) throw error;
+  if (data?.error) throw new Error(data.error);
+  return data?.result;
+}
+window.underworldGameAction = gameAction;
+
+function showToast(message) {
+  const toast = $("#toast");
+  if (!toast) return;
+  toast.textContent = message;
+  toast.style.display = "block";
+  clearTimeout(window.underworldToastTimer);
+  window.underworldToastTimer = setTimeout(() => { toast.style.display = "none"; }, 2800);
+}
+
+async function loadAccountStats() {
+  if (!currentUser) return;
+  const [walletResult, stateResult] = await Promise.all([
+    supabase.from("player_wallets").select("cash,credits").eq("user_id", currentUser.id).single(),
+    supabase.from("player_state").select("level,xp,energy,respect").eq("user_id", currentUser.id).single()
+  ]);
+  if (walletResult.data) {
+    const cash = $("#playerCash"), credits = $("#playerCredits");
+    if (cash) cash.textContent = "€ " + Number(walletResult.data.cash).toLocaleString("sk-SK");
+    if (credits) credits.textContent = Number(walletResult.data.credits).toLocaleString("sk-SK") + " CR";
+  }
+  if (stateResult.data) {
+    const respect = $("#playerRespect"), level = $("#playerLevel");
+    if (respect) respect.textContent = Number(stateResult.data.respect).toLocaleString("sk-SK");
+    if (level) level.textContent = stateResult.data.level + " · " + (stateResult.data.level >= 12 ? "Capo" : "Rastúca hodnosť");
+  }
+}
+
+async function renderBusinesses() {
+  const main = $(".main");
+  if (!main || !currentUser) return;
+  ["featurePage","ownerPreview","playerProfilePage","uwPage"].forEach(id => document.getElementById(id)?.remove());
+  const districts = $("#districts"), lower = $(".lower");
+  if (districts) districts.style.display = "none";
+  if (lower) lower.style.display = "none";
+  const old = $("#underworldBusinesses");
+  if (old) old.remove();
+  const box = document.createElement("section");
+  box.id = "underworldBusinesses";
+  box.className = "feature-page";
+  const head = document.createElement("div");
+  head.className = "sectionhead";
+  const heading = document.createElement("h2");
+  heading.textContent = "Podniky a pravidelný príjem";
+  const note = document.createElement("small");
+  note.textContent = "Skutočné zostatky a nákupy uložené na serveri";
+  head.append(heading,note);
+  const grid = document.createElement("div");
+  grid.className = "feature-grid";
+  const status = document.createElement("p");
+  status.className = "feature-meta";
+  status.textContent = "Načítavam podniky…";
+  box.append(head,status,grid);
+  const stats = $(".stats");
+  if (stats) stats.after(box); else main.append(box);
+
+  const [catalogResult, ownedResult, walletResult] = await Promise.all([
+    supabase.from("business_catalog").select("id,title,description,cost_cash,income_cash,income_interval_seconds").eq("enabled",true).order("cost_cash"),
+    supabase.from("player_businesses").select("id,business_id,last_collected_at").eq("user_id",currentUser.id),
+    supabase.from("player_wallets").select("cash").eq("user_id",currentUser.id).single()
+  ]);
+  const error = catalogResult.error || ownedResult.error || walletResult.error;
+  if (error) { status.textContent = "Podniky sa nepodarilo načítať: " + error.message; return; }
+  const owned = new Map((ownedResult.data || []).map(item => [item.business_id,item]));
+  const cash = Number(walletResult.data?.cash || 0);
+  status.textContent = "Hotovosť: € " + cash.toLocaleString("sk-SK") + " · výnosy sa pripisujú po uplynutí intervalu.";
+  for (const business of catalogResult.data || []) {
+    const card = document.createElement("article");
+    card.className = "panel feature-card";
+    const title = document.createElement("h3"); title.textContent = business.title;
+    const desc = document.createElement("p"); desc.textContent = business.description;
+    const meta = document.createElement("div"); meta.className = "feature-meta";
+    const button = document.createElement("button"); button.className = "action"; button.type = "button";
+    const ownership = owned.get(business.id);
+    let ready = true;
+    if (ownership) {
+      const readyAt = new Date(ownership.last_collected_at).getTime() + Number(business.income_interval_seconds) * 1000;
+      const remaining = readyAt - Date.now();
+      ready = remaining <= 0;
+      meta.textContent = "VLASTNÍŠ · " + Number(business.income_cash).toLocaleString("sk-SK") + " € / " + Math.round(business.income_interval_seconds/60) + " min";
+      button.textContent = ready ? "Vybrať výnos" : "Výnos o " + Math.ceil(remaining/60000) + " min";
+      button.disabled = !ready;
+    } else {
+      meta.textContent = "CENA · " + Number(business.cost_cash).toLocaleString("sk-SK") + " € · VÝNOS · " + Number(business.income_cash).toLocaleString("sk-SK") + " € / " + Math.round(business.income_interval_seconds/60) + " min";
+      button.textContent = "Kúpiť podnik";
+      button.disabled = cash < Number(business.cost_cash);
+    }
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      try {
+        await gameAction(ownership ? "collect_income" : "buy_business",
+          ownership ? {player_business_id:ownership.id} : {business_id:business.id});
+        showToast(ownership ? "Výnos bol pripísaný do tvojej peňaženky." : "Podnik bol úspešne kúpený.");
+        await loadAccountStats();
+        await renderBusinesses();
+      } catch (error) {
+        showToast(error?.message || "Akcia sa nepodarila.");
+        button.disabled = false;
+      }
+    });
+    card.append(title,desc,meta,button);
+    grid.append(card);
+  }
+  if (!grid.children.length) status.textContent = "Zatiaľ nie sú dostupné žiadne podniky.";
+}
+
+document.addEventListener("click", event => {
+  const button = event.target.closest('[data-page="Podniky"]');
+  if (!button) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  document.querySelectorAll("[data-page]").forEach(item => item.classList.toggle("active", item === button));
+  const title = $("#pageTitle"), description = $("#pageDesc");
+  if (title) title.textContent = "Tvoje podniky";
+  if (description) description.textContent = "Buduj legálne podniky a nechaj ich zarábať.";
+  renderBusinesses();
+}, true);
+
 const style = document.createElement("style");
 style.textContent = `
 .uw-auth-gate{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:18px;background:rgba(5,5,5,.96);backdrop-filter:blur(8px)}
@@ -278,6 +403,7 @@ async function enterGame(user) {
   window.underworldProfile = data;
   gate.style.display = "none";
   installAccountChip(data);
+  await loadAccountStats();
   const isOwner = user.app_metadata?.role === "owner";
   document.querySelectorAll('[data-page="Panel majiteľa"], [data-uw="Správa hráčov"]').forEach(button => {
     button.hidden = !isOwner;
