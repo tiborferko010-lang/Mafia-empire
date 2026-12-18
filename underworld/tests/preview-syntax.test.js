@@ -76,3 +76,9 @@ test("contract owner JWT is evaluated once per statement in RLS", async () => {
   const migration = await readFile(new URL("../supabase/migrations/20261218233134_optimize_contract_owner_rls_jwt_lookup.sql", import.meta.url), "utf8");
   assert.match(migration, /\(\(select auth\.jwt\(\)\)\) -> 'app_metadata'/);
 });
+
+test("contract navigation is ordered beside work and closes when switching sections", async () => {
+  const backend = await readFile(new URL("../preview/backend.js", import.meta.url), "utf8");
+  assert.match(backend, /workNavButton\.after\(contractsNavButton\)/);
+  assert.doesNotMatch(backend, /"underworldInventory"\]\.forEach/);
+});
