@@ -42,7 +42,7 @@ function showToast(message) {
 
 async function loadAccountStats() {
   if (!currentUser) return;
-  const [walletResult, stateResult] = await Promise.all([
+  const [walletResult, stateResult, settingsResult] = await Promise.all([
     supabase.from("player_wallets").select("cash,credits").eq("user_id", currentUser.id).single(),
     supabase.from("player_state").select("level,xp,energy,respect,energy_updated_at").eq("user_id", currentUser.id).single(),
     supabase.from("world_settings").select("max_energy,energy_regen_seconds,action_cooldown_seconds").eq("id",1).single()
