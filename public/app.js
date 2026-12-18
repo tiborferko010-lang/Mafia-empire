@@ -410,6 +410,24 @@ api("/api/me")
     // Hráč nie je prihlásený.
   });
 
+// Herný prehľad zostáva aktuálny aj pri prepínaní medzi stránkami.
+let gameStatusRefreshBusy = false;
+setInterval(async () => {
+  if (!player || $("game").hidden || gameStatusRefreshBusy) return;
+  gameStatusRefreshBusy = true;
+  try {
+    const data = await api("/api/me");
+    if (data.player) {
+      player = data.player;
+      renderGameStatus(data.player);
+    }
+  } catch (error) {
+    // Pri dočasnom výpadku zostanú zobrazené posledné známe údaje.
+  } finally {
+    gameStatusRefreshBusy = false;
+  }
+}, 15000);
+
 
 
 
