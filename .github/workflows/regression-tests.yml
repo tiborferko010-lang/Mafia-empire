@@ -41,18 +41,12 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-    env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mafia_test
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Install PostgreSQL client
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client
       - name: Prepare disposable database fixture
         run: |
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          docker exec "${{ job.services.postgres.id }}" psql -U postgres -d mafia_test -v ON_ERROR_STOP=1 <<'SQL'
           create role anon nologin;
           create role authenticated nologin;
           create role service_role nologin;
@@ -69,19 +63,19 @@ jobs:
           SQL
       - name: Apply database migrations to disposable PostgreSQL
         run: |
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261218000000_atomic_bank_operation.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261218000001_atomic_player_cash_transfer.sql
+          docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d mafia_test -v ON_ERROR_STOP=1 < supabase/migrations/20261218000000_atomic_bank_operation.sql
+          docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d mafia_test -v ON_ERROR_STOP=1 < supabase/migrations/20261218000001_atomic_player_cash_transfer.sql
       - name: Verify transfer validation and idempotency
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f test/sql/atomic-player-cash-transfer.sql
+        run: docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d mafia_test -v ON_ERROR_STOP=1 < test/sql/atomic-player-cash-transfer.sql
       - name: Verify concurrent transfers
         run: |
           for i in $(seq 1 10); do
             suffix=$(printf "%012x" "$i")
             request_id="00000000-0000-4000-8000-${suffix}"
-            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atc "select public.perform_player_cash_transfer('$request_id', 'parallel_sender', 'parallel_recipient', 100);" &
+            docker exec "${{ job.services.postgres.id }}" psql -U postgres -d mafia_test -v ON_ERROR_STOP=1 -Atc "select public.perform_player_cash_transfer('$request_id', 'parallel_sender', 'parallel_recipient', 100);" &
           done
           wait
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d mafia_test -v ON_ERROR_STOP=1 <<'SQL'
           do $test$
           begin
             if (select cash from public.players where username = 'parallel_sender') <> 0
