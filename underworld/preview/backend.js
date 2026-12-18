@@ -385,10 +385,13 @@ async function renderWorkPage() {
     const action=document.createElement("button");action.type="button";action.className="action";
     if(active){
       const remaining=Math.max(0,Math.ceil((new Date(active.started_at).getTime()+mission.duration_seconds*1000-Date.now())/1000));
-      if(remaining>0){action.disabled=true;action.textContent="Dokončenie o "+remaining+" s";}
-      else action.textContent="Dokončiť úlohu";
+      const readyAt=new Date(active.started_at).getTime()+mission.duration_seconds*1000;
+      if(remaining>0){
+        action.disabled=true;action.textContent="Dokončenie o "+remaining+" s";
+        setTimeout(()=>{if(document.body.contains(action)){action.disabled=false;action.textContent="Dokončiť úlohu";}},remaining*1000);
+      }else action.textContent="Dokončiť úlohu";
       action.addEventListener("click",async()=>{
-        if(remaining>0)return;action.disabled=true;
+        if(Date.now()<readyAt)return;action.disabled=true;
         try{await gameAction("complete_mission",{player_mission_id:active.id});showToast("Úloha dokončená. Odmena bola pripísaná.");await loadAccountStats();await renderWorkPage();}
         catch(e){showToast(e?.message||"Úlohu sa nepodarilo dokončiť.");action.disabled=false;}
       });
