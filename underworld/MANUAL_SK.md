@@ -131,11 +131,17 @@ Majiteľské práva nikdy nevkladaj do používateľských metadát, lokálneho 
 
 
 ### D. Mestská burza a aukcie
-- Hráči ponúkajú obchodovateľné kozmetické a zberateľské predmety.
-- Peňažné ponuky majú časový limit, minimálny krok a serverové uzamknutie predmetu/peňazí.
-- Ochrana: atómové transakcie, ochrana proti vlastnému prihadzovaniu, duplicitnému nákupu a manipulácii.
-- Majiteľ: nastaví poplatok, limity ponúk, zakázané predmety a môže pozastaviť trh.
-- Bez reálnych peňazí a bez hazardných mechaník.
+**Stav: serverový trh s pevnou cenou a časovanými aukciami je implementovaný v testovacej verzii.**
+
+- Hráči môžu vystaviť zberateľské predmety z vlastného Trezora za pevnú cenu alebo ako aukciu.
+- Pri vystavení sa predmet presunie do úschovy ponuky. Predávajúci ho nemôže medzitým použiť ani predať inde.
+- Pri pevnej cene sa nákup, prevod hotovosti, poplatok a doručenie predmetu vykonajú v jednej serverovej transakcii.
+- Aukčné príhozy sú serverovo kontrolované; hotovosť najvyššieho príjemcu je rezervovaná. Pri prebití sa predchádzajúca suma vráti.
+- Po skončení aukcie môže ktorýkoľvek hráč vyhodnotiť výsledok. Víťaz dostane predmet, predávajúci výnos po poplatku; aukcia bez príhozu vráti predmet predávajúcemu.
+- Ponuku možno zrušiť, ak na aukciu ešte nikto neprihodil. Vlastné ponuky nemožno kupovať ani prebíjať.
+- Majiteľ nastavuje zapnutie burzy, percentuálny poplatok, limit aktívnych ponúk na hráča a minimálny aukčný príhoz.
+- Burza obchoduje iba herné zberateľské predmety. Nepracuje s reálnymi peniazmi ani s hazardnými vkladmi.
+
 
 ### E. Vplyv nad štvrťami
 **Stav: serverový sezónny rebríček a bodovanie rodín sú implementované v testovacej verzii.**
