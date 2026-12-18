@@ -74,6 +74,7 @@ function renderGameStatus(p) {
   setText("statusCredits", Number(p.credits || 0).toLocaleString("sk-SK"));
   setText("statusRank", p.rank || "Nováčik");
   setText("statusHealth", health + " %");
+  setText("statusCash", money(p.cash));
   setText("statusBank", money(p.bank));
   setText("statusCountry", p.country || "Nezaradený");
   setText("statusXpText", nextXp ? xp.toLocaleString("sk-SK") + " / " + nextXp.toLocaleString("sk-SK") + " XP" : xp.toLocaleString("sk-SK") + " XP · MAX");
