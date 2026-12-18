@@ -726,20 +726,23 @@ async function loadCrimes() {
   if (!box || !player) return;
   try {
     const data = await api("/api/crimes");
+    const cooldown = Number(data.cooldown_remaining || 0);
     playerRobberyReadyAt = Number(data.playerRobberyReadyAt || 0);
     updatePlayerRobberyButton();updatePlayerCarTheftButton();
     loadGroupRobbery();
     loadPharaoh();
-    box.innerHTML = (data.crimes || []).map(crime => `
-      <article class="crime-card ${crime.unlocked ? "" : "locked"}">
-        <div class="crime-top"><span class="crime-symbol">♠</span><span class="crime-risk">ÚSPECH ${esc(crime.success_chance ?? (100-crime.risk))}%</span></div>
+    box.innerHTML = (data.crimes || []).map(crime => {
+      const locked = !crime.unlocked, inJail = !!crime.in_jail, waiting = cooldown > 0;
+      const disabled = locked || inJail || waiting;
+      return `<article class="crime-card ${locked ? "locked" : ""}">
+        <div class="crime-top"><span class="crime-symbol">♠</span><span class="crime-risk">ÚSPECH ${esc(crime.success_chance ?? 0)}%</span></div>
         <span class="eyebrow">OD ÚROVNE ${esc(crime.level)}</span>
         <h4>${esc(crime.name)}</h4><p>${esc(crime.description)}</p>
         <div class="crime-reward"><span>MOŽNÁ ODMENA</span><b>${esc(crime.reward)} €</b></div>
         <div class="crime-reward"><span>ODOMKNUTIE</span><b>Úroveň ${esc(crime.level)}</b></div>
-      <button class="primary small" data-crime="${esc(crime.key)}" ${crime.unlocked && !crime.in_jail ? "" : "disabled"}>${crime.in_jail ? "VO VÄZENÍ" : crime.unlocked ? "SPÁCHAŤ ZLOČIN →" : "ZAMKNUTÉ"}</button>
-      </article>
-    `).join("");
+        <button class="primary small" data-crime="${esc(crime.key)}" ${disabled ? "disabled" : ""}>${inJail ? "VO VÄZENÍ" : locked ? "ZAMKNUTÉ" : waiting ? "ČAKAJ " + formatCountdown(cooldown) : "SPÁCHAŤ ZLOČIN →"}</button>
+      </article>`;
+    }).join("");
   } catch (error) { box.textContent = error.message; }
 }
 async function loadPharaoh(){if(!player)return;try{const d=await api("/api/pharaoh");setText("pharaohStones",d.stones);setText("pharaohReward",(d.settings.credits_min||50)+"–"+(d.settings.credits_max||150)+" kreditov + "+(d.settings.cash_min||0)+"–"+(d.settings.cash_max||0)+" €");const b=$("pharaohAttack");if(b){b.disabled=!d.enabled||d.used||d.stones<1||Number(player.jail_until||0)>Date.now();b.textContent=d.used?"POKUS UŽ VYUŽITÝ":d.stones<1?"POTREBUJEŠ ZÁZRAČNÝ KAMEŇ":"POUŽIŤ KAMEŇ A ZAÚTOČIŤ";}}catch(e){setText("pharaohResult",e.message);}}
@@ -753,11 +756,10 @@ if ($("crimeGrid")) $("crimeGrid").addEventListener("click", async event => {
     render(data.player);
     const resultBox = $("crimeActionResult");
     if (resultBox) {
-      resultBox.textContent = data.success
-        ? "✅ ZLOČIN SE PODAŘIL — " + data.result
-        : "🚨 " + data.result;
-      resultBox.classList.toggle("crime-failed", !data.success);
-      resultBox.classList.toggle("crime-succeeded", !!data.success);
+      const resultState = data.success ? "crime-succeeded" : data.caught ? "crime-jailed" : "crime-escaped";
+      resultBox.textContent = data.success ? "ÚSPECH — " + data.result : data.caught ? "NEÚSPECH — VÄZENIE — " + data.result : "NEÚSPECH — ÚNIK — " + data.result;
+      resultBox.classList.remove("crime-failed", "crime-succeeded", "crime-jailed", "crime-escaped");
+      resultBox.classList.add(resultState);
       resultBox.scrollIntoView({ behavior: "smooth", block: "start" });
     }
     toast(data.result);
@@ -1005,52 +1007,78 @@ if($("ownerResetGame"))$("ownerResetGame").onclick=async()=>{
 
 
 let ownerCrimeCatalog = [];
-async function loadOwnerCrimes() {
+function renderOwnerCrimeEditor() {
   const host = $("ownerCrimeRewards");
-  const notice = $("ownerCrimesNotice");
   if (!host) return;
-  if (notice) notice.textContent = "Načítavam odmeny zločinov…";
+  host.innerHTML = ownerCrimeCatalog.map(crime => `
+    <article class="owner-crime-editor card">
+      <div class="owner-crime-heading"><b>${esc(crime.name || crime.key)}</b><button type="button" class="danger-btn small" data-owner-crime-remove="${esc(crime.key)}">ODSTRÁNIŤ</button></div>
+      <div class="owner-fields">
+        <label>NÁZOV ZLOČINU<input maxlength="80" data-owner-crime-field="name" data-crime-key="${esc(crime.key)}" value="${esc(crime.name || "")}"></label>
+        <label>POPIS<input maxlength="240" data-owner-crime-field="description" data-crime-key="${esc(crime.key)}" value="${esc(crime.description || "")}"></label>
+        <label>MIN. ÚROVEŇ<input type="number" min="1" max="1000" data-owner-crime-field="level" data-crime-key="${esc(crime.key)}" value="${Number(crime.level || 1)}"></label>
+        <label>ŠANCA ÚSPECHU %<input type="number" min="0" max="95" data-owner-crime-field="baseChance" data-crime-key="${esc(crime.key)}" value="${Number(crime.baseChance ?? 15)}"></label>
+        <label>ŠANCA, ŽE POLÍCIA CHYTÍ %<input type="number" min="0" max="100" data-owner-crime-field="catchChance" data-crime-key="${esc(crime.key)}" value="${Number(crime.catchChance ?? 65)}"></label>
+        <label>MIN. ZISK (€)<input type="number" min="0" max="100000000" data-owner-crime-field="rewardMin" data-crime-key="${esc(crime.key)}" value="${Number(crime.rewardMin || 0)}"></label>
+        <label>MAX. ZISK (€)<input type="number" min="0" max="100000000" data-owner-crime-field="rewardMax" data-crime-key="${esc(crime.key)}" value="${Number(crime.rewardMax || 0)}"></label>
+        <label>MIN. XP<input type="number" min="0" max="100000" data-owner-crime-field="xpMin" data-crime-key="${esc(crime.key)}" value="${Number(crime.xpMin ?? 3)}"></label>
+        <label>MAX. XP<input type="number" min="0" max="100000" data-owner-crime-field="xpMax" data-crime-key="${esc(crime.key)}" value="${Number(crime.xpMax ?? 9)}"></label>
+        <label>TREST PRI CHYTENÍ (sekundy)<input type="number" min="0" max="86400" data-owner-crime-field="jail" data-crime-key="${esc(crime.key)}" value="${Number(crime.jail || 0)}"></label>
+        <label>PRÍRASTOK HĽADANOSTI<input type="number" min="0" max="100" data-owner-crime-field="wanted" data-crime-key="${esc(crime.key)}" value="${Number(crime.wanted || 0)}"></label>
+        <label class="owner-crime-enabled"><input type="checkbox" data-owner-crime-field="enabled" data-crime-key="${esc(crime.key)}" ${crime.enabled === false ? "" : "checked"}> ZLOČIN JE AKTÍVNY</label>
+      </div>
+    </article>`).join("") || '<p class="owner-help">Zatiaľ nemáš žiadne zločiny. Pridaj prvý zločin.</p>';
+}
+async function loadOwnerCrimes() {
+  const notice = $("ownerCrimesNotice");
+  if (notice) notice.textContent = "Načítavam nastavenia zločinov…";
   try {
     const data = await api("/api/owner/settings");
     ownerCrimeCatalog = Array.isArray(data.settings?.crime_catalog) ? data.settings.crime_catalog : [];
-    host.innerHTML = ownerCrimeCatalog.map((crime, index) => `
-      <div class="card" style="padding:14px;min-width:0">
-        <b>${esc(crime.name || crime.key)}</b>
-        <small style="display:block;margin:5px 0 10px;color:var(--muted)">Odomknutie: úroveň ${Number(crime.level || 1)} · ${crime.enabled === false ? "vypnutý zločin" : "aktívny zločin"}</small>
-        <div class="owner-fields">
-          <label>MINIMÁLNA ODMENA (€)<input type="number" min="0" max="100000000" step="1" data-crime-reward-min="${esc(crime.key)}" value="${Number(crime.rewardMin || 0)}"></label>
-          <label>MAXIMÁLNA ODMENA (€)<input type="number" min="0" max="100000000" step="1" data-crime-reward-max="${esc(crime.key)}" value="${Number(crime.rewardMax || 0)}"></label>
-        </div>
-      </div>`).join("") || '<p class="owner-help">V katalógu zatiaľ nie sú žiadne zločiny.</p>';
-    if (notice) notice.textContent = "Načítané. Zmeny sa prejavia po uložení.";
-  } catch (error) {
-    if (notice) notice.textContent = error.message;
-  }
+    renderOwnerCrimeEditor();
+    if (notice) notice.textContent = "Uprav názvy, šance, zisky, XP, úroveň a väzenie. Zmeny sa prejavia po uložení.";
+  } catch (error) { if (notice) notice.textContent = error.message; }
 }
+if ($("ownerAddCrime")) $("ownerAddCrime").onclick = () => {
+  if (ownerCrimeCatalog.length >= 30) { $("ownerCrimesNotice").textContent = "Môžeš mať najviac 30 zločinov."; return; }
+  const key = "custom_" + Date.now().toString(36);
+  ownerCrimeCatalog.push({key,name:"Nový zločin",description:"Popis zločinu",level:1,baseChance:40,catchChance:65,rewardMin:100,rewardMax:250,xpMin:5,xpMax:10,jail:180,wanted:2,enabled:true});
+  renderOwnerCrimeEditor();
+  $("ownerCrimesNotice").textContent = "Nový zločin pridaný. Uprav jeho údaje a ulož.";
+};
+if ($("ownerCrimeRewards")) $("ownerCrimeRewards").addEventListener("click", event => {
+  const key = event.target.closest("[data-owner-crime-remove]")?.dataset.ownerCrimeRemove;
+  if (!key) return;
+  ownerCrimeCatalog = ownerCrimeCatalog.filter(crime => crime.key !== key);
+  renderOwnerCrimeEditor();
+});
 if ($("ownerSaveCrimeRewards")) $("ownerSaveCrimeRewards").onclick = async () => {
-  const notice = $("ownerCrimesNotice");
-  const button = $("ownerSaveCrimeRewards");
+  const notice = $("ownerCrimesNotice"), button = $("ownerSaveCrimeRewards");
   try {
     const updated = ownerCrimeCatalog.map(crime => {
-      const minInput = document.querySelector('[data-crime-reward-min="' + CSS.escape(crime.key) + '"]');
-      const maxInput = document.querySelector('[data-crime-reward-max="' + CSS.escape(crime.key) + '"]');
-      const rewardMin = Number(minInput?.value);
-      const rewardMax = Number(maxInput?.value);
-      if (!Number.isSafeInteger(rewardMin) || !Number.isSafeInteger(rewardMax) || rewardMin < 0 || rewardMax < rewardMin || rewardMax > 100000000) {
-        throw new Error("Skontroluj odmeny pri zločine: " + crime.name);
+      const fields = [...document.querySelectorAll('[data-crime-key="' + CSS.escape(crime.key) + '"]')];
+      const values = {...crime};
+      for (const field of fields) {
+        const name = field.dataset.ownerCrimeField;
+        values[name] = field.type === "checkbox" ? field.checked : ["name","description"].includes(name) ? field.value.trim() : Number(field.value);
       }
-      return { ...crime, rewardMin, rewardMax };
+      const integerFields = ["level","baseChance","catchChance","rewardMin","rewardMax","xpMin","xpMax","jail","wanted"];
+      if (!values.name || !values.name.trim() || !values.description || !Number.isSafeInteger(values.level) || values.level < 1 ||
+          integerFields.slice(1).some(name => !Number.isSafeInteger(values[name]) || values[name] < 0) ||
+          values.baseChance > 95 || values.catchChance > 100 || values.rewardMin > values.rewardMax ||
+          values.xpMin > values.xpMax || values.level > 1000 || values.rewardMax > 100000000 ||
+          values.xpMax > 100000 || values.jail > 86400 || values.wanted > 100) {
+        throw new Error("Skontroluj názov, šance, úroveň a rozsahy hodnôt pri zločine: " + crime.name);
+      }
+      return values;
     });
     button.disabled = true;
-    if (notice) notice.textContent = "Ukladám odmeny…";
+    if (notice) notice.textContent = "Ukladám katalóg zločinov…";
     await api("/api/owner/settings", { settings: { crime_catalog: updated } });
     ownerCrimeCatalog = updated;
-    if (notice) notice.textContent = "Odmeny zločinov boli uložené. Ostatné nastavenia zostali nezmenené.";
-  } catch (error) {
-    if (notice) notice.textContent = error.message;
-  } finally {
-    button.disabled = false;
-  }
+    if (notice) notice.textContent = "Katalóg zločinov bol uložený. Ostatné herné nastavenia zostali nezmenené.";
+  } catch (error) { if (notice) notice.textContent = error.message; }
+  finally { button.disabled = false; }
 };
 
 
