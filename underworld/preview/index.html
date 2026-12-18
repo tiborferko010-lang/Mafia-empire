@@ -144,7 +144,7 @@ body{background:radial-gradient(ellipse at 75% 0%,#28110f 0,transparent 35%),rad
 
 <script>
 const pages={Mesto:["Mesto nikdy nespí.","Každá ulica má svoje pravidlá. Každé meno svoju cenu."],Misie:["Tvoj príbeh sa práve začína.","Vyber si úlohu a buduj svoju reputáciu."],Podniky:["Peniaze musia pracovať.","Buduj legálne aj nelegálne impérium."],Garáž:["Štyri kolesá, nekonečné možnosti.","Spravuj svoju zbierku a priprav sa na cestu."],Trh:["Všetko má svoju cenu.","Ponuky, dopyt a vzácny tovar."],Rodina:["Lojalita je všetko.","Tvoja rodina je tvoja sila."],Rebríček:["Mesto si pamätá mená.","Zisti, kto ovláda podsvetie."],Profil:["Tvoja legenda.","Štatistiky, schopnosti a osobný postup."],"Panel majiteľa":["Veliteľské centrum.","Správa rolí, práv a chodu sveta — ukážkový náhľad."],Chat:["Spoj sa s mestom.","Rodina, obchodníci a hráči Lost Heaven sú na dosah."]};
-document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-page]").forEach(x=>x.classList.remove("active"));b.classList.add("active");let p=pages[b.dataset.page];if(b.dataset.page==="Chat"){showChatPage();}else{const chatPage=document.getElementById("chatPage");if(chatPage)chatPage.remove();}document.getElementById("pageTitle").textContent=p[0];document.getElementById("pageDesc").textContent=p[1];document.getElementById("sectionTitle").textContent=b.dataset.page==="Mesto"?"Štvrte mesta":b.dataset.page}));
+document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-page]").forEach(x=>x.classList.remove("active"));b.classList.add("active");let p=pages[b.dataset.page];if(b.dataset.page==="Chat"){showChatPage();}else{const chatPage=document.getElementById("chatPage");/* chat stays visible on the main game surface */}document.getElementById("pageTitle").textContent=p[0];document.getElementById("pageDesc").textContent=p[1];document.getElementById("sectionTitle").textContent=b.dataset.page==="Mesto"?"Štvrte mesta":b.dataset.page}));
 function toast(t){let el=document.getElementById("toast");el.textContent=t;el.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display="none",2400)}
 document.querySelectorAll("[data-action]").forEach(b=>b.addEventListener("click",()=>toast("Demo: "+b.dataset.action+" — herná lokácia sa pripravuje.")));
 document.getElementById("messageBtn").addEventListener("click",()=>{const chatNav=document.querySelector('[data-page="Chat"]');if(chatNav)chatNav.click();});
@@ -185,18 +185,18 @@ function sendChatMessage(){
  const now=new Date(),time=now.toLocaleTimeString("sk-SK",{hour:"2-digit",minute:"2-digit"});
  const msg={name:"Marco Ferraro",time,text:value};chatRooms[activeChatRoom].push(msg);saveDemoChat();addChatMessage(msg);input.value="";const feed=document.querySelector("#chatPage #chatFeed");feed.scrollTop=feed.scrollHeight;input.focus();
 }
-function showChatPage(){
- const existing=document.getElementById("chatPage");if(existing){existing.scrollIntoView({behavior:"smooth",block:"start"});const input=existing.querySelector("#chatInput");if(input)input.focus();return;}
+function showChatPage(focusInput=true){
+ const existing=document.getElementById("chatPage");if(existing){existing.scrollIntoView({behavior:"smooth",block:"nearest"});const input=existing.querySelector("#chatInput");if(focusInput&&input)input.focus();return;}
  const feature=document.getElementById("featurePage");if(feature)feature.remove();
  const owner=document.getElementById("ownerPreview");if(owner)owner.remove();
- const districts=document.getElementById("districts"),lower=document.querySelector(".lower");if(districts)districts.style.display="none";if(lower)lower.style.display="none";
  const box=document.createElement("section");box.className="panel game-chat";box.id="chatPage";
  box.innerHTML='<header class="game-chat-head"><div><div class="eyebrow gold">LOST HEAVEN · KOMUNIKÁCIA</div><h2>Komunikácia podsvetia</h2><p>Správy mesta, rodiny a obchodných kontaktov na jednom mieste.</p></div><span class="chat-online-label">● UKÁŽKOVÝ SVET ONLINE</span></header><nav class="game-chat-tabs" aria-label="Chat miestnosti"><button class="active" data-room="global">Globálny chat</button><button data-room="family">Rodina</button><button data-room="trade">Obchod</button><button data-room="help">Pomoc</button></nav><div class="game-chat-body"><div class="game-chat-feed" id="chatFeed" aria-live="polite"></div><aside class="game-chat-info"><div class="eyebrow">MESTO ŽIJE</div><strong>Lost Heaven</strong><p>Vyber miestnosť a komunikuj s ostatnými postavami.</p><div class="chat-info-stat"><span>Globálna miestnosť</span><b>Verejná</b></div><div class="chat-info-stat"><span>Rodinná miestnosť</span><b>Súkromná ukážka</b></div><div class="chat-info-stat"><span>Obchod</span><b>Trhovisko</b></div><div class="chat-info-stat"><span>Pomoc</span><b>Podpora</b></div></aside></div><form class="game-chat-compose" id="chatForm"><input id="chatInput" maxlength="300" placeholder="Napíš správu do miestnosti…" autocomplete="off"><button type="submit">Odoslať správu</button></form><div class="game-chat-note">Správy sa zatiaľ ukladajú iba v tomto prehliadači. Skutočný multiplayer chat ešte nie je pripojený.</div>';
- document.querySelector(".stats").after(box);
+ const main=document.querySelector(".main"),lower=main&&main.querySelector(".lower");if(lower)lower.after(box);else if(main)main.append(box);
  box.querySelectorAll("[data-room]").forEach(b=>b.addEventListener("click",()=>setChatRoom(b.dataset.room)));
  box.querySelector("#chatForm").addEventListener("submit",e=>{e.preventDefault();sendChatMessage();});
- setChatRoom(activeChatRoom);box.querySelector("#chatInput").focus();
+ setChatRoom(activeChatRoom);if(focusInput)box.querySelector("#chatInput").focus();
 }
+showChatPage(false);
 
 const ownerDemoMembers={
  "Lucia_Rossi":{role:"Zástupca majiteľa",defaults:["owner_panel:view","team:view","players:manage","chat:moderate","reports:manage","events:manage"]},
@@ -214,7 +214,10 @@ const ownerDemoRights=[
  ["content:manage","Spravovať obsah","Lokality, misie a herné predmety"],
  ["announcements:manage","Spravovať oznámenia","Publikovanie správ hráčom"]
 ];
-const ownerOverrideKey="underworld-demo-permission-overrides-v1";\nlet ownerDemoOverrides={};\ntry{const savedOverrides=JSON.parse(localStorage.getItem(ownerOverrideKey)||"null");if(savedOverrides&&typeof savedOverrides==="object")ownerDemoOverrides=savedOverrides;}catch(e){}\nfunction saveOwnerDemoOverrides(){try{localStorage.setItem(ownerOverrideKey,JSON.stringify(ownerDemoOverrides));}catch(e){}}
+const ownerOverrideKey="underworld-demo-permission-overrides-v1";
+let ownerDemoOverrides={};
+try{const savedOverrides=JSON.parse(localStorage.getItem(ownerOverrideKey)||"null");if(savedOverrides&&typeof savedOverrides==="object")ownerDemoOverrides=savedOverrides;}catch(e){}
+function saveOwnerDemoOverrides(){try{localStorage.setItem(ownerOverrideKey,JSON.stringify(ownerDemoOverrides));}catch(e){}}
 function showOwnerDemo(){
  const feature=document.getElementById("featurePage");if(feature)feature.remove();
  const districts=document.getElementById("districts");
