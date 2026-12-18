@@ -124,7 +124,7 @@ const DEFAULT_GAME_SETTINGS = {
   shooting: { session_seconds: 40, xp_per_level: 100, points_min: 1, points_max: 3, civilian_penalty: 3 },
   combat: { attack_ammo_cost: 10, attack_damage: 20, double_attack_damage: 40, attack_min_chance: 8, attack_max_chance: 92, failed_health_loss: 5, attack_xp: 20, attack_respect: 5, max_attacks_per_target_day: 5 },
   criminality_features: {"crimes":true,"group_robbery":true,"shooting":true,"player_murder":true,"car_theft":true,"racing":true,"drugs":true,"human_trade":true,"truck_robbery":true,"personal_goals":true,"missions":true,"red_light":true,"mafia_work":true,"daily_tasks":true,"advent_calendar":true,"mystery_package":true,"pharaoh":true,"pope":true},
-  group_robbery: { enabled: true, daily_limit: 5, extra_attempts: 5, min_players: 3, reward_min: 3000, reward_max: 12000, fail_jail_seconds: 300, success_base_chance: 35, rank_bonus: 3 },
+  group_robbery: { enabled: true, daily_limit: 5, extra_attempts: 5, min_players: 3, reward_min: 3000, reward_max: 12000, fail_jail_seconds: 300, success_base_chance: 35, rank_bonus: 3, xp_reward: 40, roles: [{key:'leader',name:'Veliteľ',percent:40},{key:'driver',name:'Šofér',percent:35},{key:'hacker',name:'Technik',percent:25}] },
   rewards: { mission_cash_min: 70, mission_cash_max: 180, mission_xp_min: 12, mission_xp_max: 25 },
   difficulty: 'medium',
   player_robbery: { enabled:true, success_chance:42, steal_percent_min:5, steal_percent_max:15, jail_seconds:300, max_reward:25000 },
@@ -536,6 +536,7 @@ app.get('/api/timers', auth, async (req, res) => {
     const timers = [
       { key:'jail', icon:'🔒', name:'Väzenie', readyAt:Number(row.jail_until || 0) },
       { key:'crime', icon:'🕵️', name:'Zločin', readyAt:Number(row.next_crime_at || 0) },
+      { key:'group-robbery', icon:'♟', name:'Skupinová lúpež – otvor sekciu', readyAt:0 },
       { key:'car', icon:'🚗', name:'Krádež áut', readyAt:systemCarReadyAt },
       { key:'attack', icon:'🎯', name:'Útok na hráča', readyAt:Number(row.next_attack_at || 0) },
       { key:'shooting', icon:'🎯', name:'Strelnica', readyAt:Number(row.next_shooting_at || 0) },
@@ -1249,7 +1250,7 @@ app.get('/api/group-robbery', auth, async (req,res)=>{
   if(error)throw error;
   const {data:lastRoom,error:lastError}=await supabase.from('group_robbery_rooms').select('id,result,finished_at').eq('status','completed').contains('participants',[req.username]).order('finished_at',{ascending:false}).limit(1).maybeSingle();
   if(lastError)throw lastError;
-  res.json({used,limit,baseLimit,extra,minPlayers:Number(settings.group_robbery.min_players||3),rooms:rooms||[],lastResult:lastRoom||null,country:row.country||'Slovensko',resetAt:Date.now()+Math.max(0,Date.parse(today+'T23:59:59+01:00')-Date.now())});
+  res.json({used,limit,baseLimit,extra,minPlayers:3,roles:settings.group_robbery.roles||DEFAULT_GAME_SETTINGS.group_robbery.roles,rooms:rooms||[],lastResult:lastRoom||null,country:row.country||'Slovensko',resetAt:Date.now()+Math.max(0,Date.parse(today+'T23:59:59+01:00')-Date.now())});
  }catch(error){console.error('Skupinová lúpež – načítanie:',error.message);res.status(500).json({error:'Skupinové lúpeže sa nepodarilo načítať.'});}
 });
 app.post('/api/group-robbery/join', auth, async (req,res)=>{
@@ -1260,35 +1261,48 @@ app.post('/api/group-robbery/join', auth, async (req,res)=>{
   if(settings.group_robbery.enabled===false)return res.status(403).json({error:'Skupinové lúpeže sú momentálne vypnuté majiteľom.'});
   const extra=String(row.group_robbery_extra_day||'')===today?Number(row.group_robbery_extra_count||0):0;
   const limit=Math.max(0,Number(settings.group_robbery.daily_limit??5))+extra;
-  const {data:room,error}=await supabase.rpc('join_group_robbery_global',{p_username:req.username,p_min_players:Number(settings.group_robbery.min_players||3),p_day:today,p_daily_limit:limit});
+  const {data:room,error}=await supabase.rpc('join_group_robbery_global',{p_username:req.username,p_min_players:3,p_day:today,p_daily_limit:limit});
   if(error)throw error;
   const participants=Array.isArray(room.participants)?room.participants:[];
-  const minPlayers=Number(settings.group_robbery.min_players||3);
-  if(room.status==='ready'&&participants.length>=minPlayers){
+  const minPlayers=3;
+  if(room.status==='ready'&&participants.length===3){
    const {data:crew,error:crewError}=await supabase.from('players').select('username,xp,strength').in('username',participants);
    if(crewError)throw crewError;
-   const avgRank=crew.reduce((sum,p)=>sum+RANKS.reduce((n,r,i)=>Number(p.xp||0)>=r.xp?i:n,0),0)/Math.max(1,crew.length);
+   if(!Array.isArray(crew)||crew.length!==3)throw new Error('Údaje všetkých troch členov skupiny sa nepodarilo načítať.');
+   const avgRank=crew.reduce((sum,p)=>sum+RANKS.reduce((n,r,i)=>Number(p.xp||0)>=r.xp?i:n,0),0)/3;
    const power=crew.reduce((sum,p)=>sum+Number(p.strength||1),0);
-   const chance=Math.max(10,Math.min(90,Number(settings.group_robbery.success_base_chance||35)+avgRank*Number(settings.group_robbery.rank_bonus||3)+Math.floor(power/10)));
+   const chance=Math.max(10,Math.min(90,Number(settings.group_robbery.success_base_chance??35)+avgRank*Number(settings.group_robbery.rank_bonus??3)+Math.floor(power/10)));
    const success=Math.random()*100<chance;
-   const total=success?Math.floor(Number(settings.group_robbery.reward_min||3000)+Math.random()*(Number(settings.group_robbery.reward_max||12000)-Number(settings.group_robbery.reward_min||3000)+1)):0;
-   const share=Math.floor(total/participants.length);
-   for(const name of participants){
-    const member=crew.find(p=>p.username===name),xpReward=40;
+   const rewardMin=Number(settings.group_robbery.reward_min??3000),rewardMax=Number(settings.group_robbery.reward_max??12000);
+   const total=success?Math.floor(rewardMin+Math.random()*(rewardMax-rewardMin+1)):0;
+   const configuredRoles=Array.isArray(settings.group_robbery.roles)&&settings.group_robbery.roles.length===3?settings.group_robbery.roles:DEFAULT_GAME_SETTINGS.group_robbery.roles;
+   const roles=configuredRoles.map((role,index)=>({key:String(role.key||'role_'+index),name:String(role.name||('Úloha '+(index+1))).slice(0,40),percent:Number(role.percent)}));
+   if(roles.some(role=>!Number.isSafeInteger(role.percent)||role.percent<0||role.percent>100)||roles.reduce((sum,role)=>sum+role.percent,0)!==100)throw new Error('Percentuálne podiely úloh musia mať spolu presne 100 %.');
+   const shuffledRoles=[...roles];
+   for(let i=shuffledRoles.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[shuffledRoles[i],shuffledRoles[j]]=[shuffledRoles[j],shuffledRoles[i]];}
+   const xpReward=Math.max(0,Number(settings.group_robbery.xp_reward??40));
+   const allocations=[];let distributed=0;
+   for(let i=0;i<3;i++){
+    const name=participants[i],member=crew.find(p=>p.username===name),role=shuffledRoles[i];
+    const share=success?(i===2?total-distributed:Math.floor(total*role.percent/100)):0;
+    distributed+=share;
     const playerRow=await loadPlayer(name);
-    const patch=success?{cash:Number(playerRow?.cash||0)+share,xp:Number(member?.xp||0)+xpReward,level:Math.max(1,Math.floor((Number(member?.xp||0)+xpReward)/1000)+1)}:{jail_until:now+Number(settings.group_robbery.fail_jail_seconds||300)*1000};
+    if(!playerRow)throw new Error('Hráč '+name+' sa nenašiel.');
+    const patch=success?{bank:Number(playerRow.bank||0)+share,xp:Number(member?.xp||0)+xpReward}:{jail_until:now+Number(settings.group_robbery.fail_jail_seconds??300)*1000};
     const {error:updateError}=await supabase.from('players').update(patch).eq('username',name);
     if(updateError)throw updateError;
+    allocations.push({username:name,role:role.name,percent:role.percent,share,xp:success?xpReward:0});
    }
    const target=['Večerka','Banka','Klenotníctvo','Kasíno','Čerpacia stanica'][Math.floor(Math.random()*5)];
-   const result={success,chance:Math.round(chance),total,share,xp:success?40:0,target,participants,finishedAt:now};
+   const result={success,chance:Math.round(chance),total,xp:success?xpReward:0,target,participants,allocations,finishedAt:now};
    const {error:roomError}=await supabase.from('group_robbery_rooms').update({status:'completed',result,finished_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',room.id).eq('status','ready');
    if(roomError)throw roomError;
    await writeAudit(req.username,'group_robbery_completed',null,result);
-   return res.json({room:{...room,status:'completed',result},result:success?'Skupinová lúpež vyšla! Každý člen získal '+share.toLocaleString('sk-SK')+' €.':'Lúpež sa nepodarila. Celá skupina skončila vo väzení.'});
+   const own=allocations.find(item=>item.username===req.username);
+   return res.json({room:{...room,status:'completed',result},result:success?'Skupinová lúpež vyšla! Tvoj podiel '+Number(own?.share||0).toLocaleString('sk-SK')+' € bol pripísaný do banky.':'Lúpež sa nepodarila. Celá skupina skončila vo väzení.'});
   }
   await writeAudit(req.username,'group_robbery_joined',null,{roomId:room.id,participants});
-  res.json({room,result:'Pridal si sa do medzinárodnej skupiny ('+participants.length+'/'+minPlayers+'). Lúpež sa spustí automaticky po naplnení skupiny.'});
+  res.json({room,result:'Pridal si sa do medzinárodnej skupiny ('+participants.length+'/3). Lúpež sa spustí automaticky po pripojení tretieho hráča.'});
  }catch(error){console.error('Skupinová lúpež:',error.message);res.status(400).json({error:error.message||'Do skupinovej lúpeže sa nepodarilo pridať.'});}
 });
 
@@ -2165,8 +2179,19 @@ app.patch('/api/owner/settings', auth, ownerOnly, async (req, res) => {
     if (input.group_robbery) {
       next.group_robbery = { ...current.group_robbery };
       if(input.group_robbery.enabled!==undefined) next.group_robbery.enabled=input.group_robbery.enabled===true;
-      for (const key of ['daily_limit','extra_attempts','min_players','reward_min','reward_max','fail_jail_seconds','success_base_chance','rank_bonus']) if(input.group_robbery[key]!==undefined) next.group_robbery[key]=numberField(input.group_robbery,key,0,100000);
-      if(next.group_robbery.min_players<2||next.group_robbery.min_players>10||next.group_robbery.reward_max<next.group_robbery.reward_min||next.group_robbery.success_base_chance>95) throw new Error('Skontroluj nastavenia skupinovej lúpeže.');
+      for (const key of ['daily_limit','extra_attempts','reward_min','reward_max','fail_jail_seconds','success_base_chance','rank_bonus','xp_reward']) if(input.group_robbery[key]!==undefined) next.group_robbery[key]=numberField(input.group_robbery,key,0,100000);
+      next.group_robbery.min_players=3;
+      if(next.group_robbery.reward_max<next.group_robbery.reward_min||next.group_robbery.success_base_chance>95) throw new Error('Skontroluj nastavenia skupinovej lúpeže.');
+      if(input.group_robbery.roles!==undefined){
+        if(!Array.isArray(input.group_robbery.roles)||input.group_robbery.roles.length!==3)throw new Error('Skupinová lúpež musí mať presne tri úlohy.');
+        const roleKeys=new Set();
+        next.group_robbery.roles=input.group_robbery.roles.map((role,index)=>{
+          const key=String(role.key||('role_'+index)).trim().slice(0,32),name=String(role.name||'').trim().slice(0,40),percent=Number(role.percent);
+          if(!key||!name||roleKeys.has(key)||!Number.isSafeInteger(percent)||percent<0||percent>100)throw new Error('Skontroluj názvy a percentá troch úloh.');
+          roleKeys.add(key);return {key,name,percent};
+        });
+        if(next.group_robbery.roles.reduce((sum,role)=>sum+role.percent,0)!==100)throw new Error('Percentá troch úloh musia mať spolu presne 100 %.');
+      }
     }
     if (input.combat) {
       next.combat = { ...current.combat };
