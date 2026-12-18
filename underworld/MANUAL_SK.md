@@ -2,6 +2,15 @@
 
 > Stav: pracovný manuál pre samostatný projekt Underworld. Rozlišuje serverové funkcie, lokálne prototypy a navrhnuté rozšírenia. Nič v tomto dokumente nemení produkčnú hru Mafia-empire.
 
+## Samostatné manuály šiestich nových modulov
+
+- [Denné a týždenné kontrakty](manuals/01-kontrakty.md)
+- [Živé udalosti a klubové večery](manuals/02-zive-udalosti.md)
+- [Zberateľský trezor](manuals/03-zberatelsky-trezor.md)
+- [Vplyv nad štvrťami](manuals/04-vplyv-stvrtí.md)
+- [Podzemné preteky](manuals/05-podzemne-preteky.md)
+- [Mestská burza a aukcie](manuals/06-mestska-burza.md)
+
 ## 1. Začiatok a účet
 1. Vytvor účet herným menom, e-mailom a heslom alebo sa prihlás.
 2. Herné meno má 3–24 znakov: písmená, čísla a podčiarkovník.
