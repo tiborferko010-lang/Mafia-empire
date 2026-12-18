@@ -115,10 +115,15 @@ Majiteľské práva nikdy nevkladaj do používateľských metadát, lokálneho 
 - Nejde o otvorené pretekanie v meste, kým nebude hotový jazdný engine.
 
 ### C. Zberateľský trezor
-- Zbieraj tematické série: staré fotografie Lost Heaven, novinové výstrižky, klubové odznaky a automobilové plakety.
-- Predmety získavaj hraním misií, kontraktov a udalostí; duplikáty možno vymeniť.
-- Kompletná séria odomkne titul, profilový rám alebo dekoráciu.
-- Majiteľ: vytvára série, nastavuje dostupnosť, pravdepodobnosti a odmeny; všetko musí byť auditované a bez skrytých platených náhodných balíčkov.
+**Stav: serverový album a náhodné nálezy pri dokončení mestských prác sú implementované v testovacej verzii.**
+
+- V hre je samostatná položka **Trezor** so zoznamom šiestich zberateľských predmetov a stavom objavenia.
+- Po úspešnom dokončení mestskej práce server vykoná náhodný hod podľa percentuálnej šance nastavenej majiteľom.
+- Ak padne nález, databázový trigger vyberie jeden aktívny predmet podľa jeho váhy. Klient nemôže poslať vlastný výsledok ani si predmet pridať.
+- Duplikáty zvyšujú počet kusov v zbierke. Každý nález je naviazaný na konkrétnu dokončenú misiu, takže opakované spracovanie tej istej misie nevytvorí ďalší predmet.
+- Majiteľ zapína/vypína trezor, nastavuje celkovú šancu na nález a upravuje katalóg: názov, popis, vzácnosť, váhu a dostupnosť.
+- Zmeny katalógu a nastavení sa zapisujú do auditu. Neexistujú platené náhodné balíčky.
+
 
 ### D. Mestská burza a aukcie
 - Hráči ponúkajú obchodovateľné kozmetické a zberateľské predmety.
