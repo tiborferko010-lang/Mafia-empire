@@ -1823,9 +1823,34 @@ app.post('/api/player/action', auth, async (req, res) => {
     }
     if (!Number.isSafeInteger(amount) || amount < 1 || amount > 1000000000) return res.status(400).json({ error: 'Zadaj platnú sumu.' });
     if (action === 'cash') {
-      if (amount > Number(actor.cash || 0)) return res.status(400).json({ error: 'Nemáš dostatok hotovosti.' });
-      await supabase.from('players').update({ cash: Number(actor.cash) - amount }).eq('username', actor.username);
-      await supabase.from('players').update({ cash: Number(target.cash || 0) + amount }).eq('username', target.username);
+      const requestId = String(req.body.request_id || '');
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+        return res.status(400).json({ error: 'Prevod nemá platný identifikátor požiadavky. Obnov stránku a skús to znova.' });
+      }
+      const { data: transfer, error: transferError } = await supabase.rpc('perform_player_cash_transfer', {
+        p_request_id: requestId,
+        p_sender_username: actor.username,
+        p_recipient_username: target.username,
+        p_amount: amount
+      });
+      if (transferError) throw transferError;
+      if (!transfer?.ok) {
+        const failures = {
+          invalid_operation: [400, 'Zadaj platný prevod.'],
+          player_not_found: [404, 'Hráč sa nenašiel.'],
+          target_owner: [403, 'Účet majiteľa je chránený pred hráčskymi akciami.'],
+          insufficient_cash: [400, 'Nemáš dostatok hotovosti.'],
+          request_id_conflict: [409, 'Identifikátor už bol použitý pri inom prevode. Obnov stránku a skús to znova.']
+        };
+        const [status, message] = failures[transfer?.code] || [400, 'Prevod sa nepodarilo vykonať.'];
+        return res.status(status).json({ error: message });
+      }
+      const updatedActor = transfer.sender || await loadPlayer(actor.username);
+      await writeAudit(actor.username, 'player_cash_transfer', target.username, { amount, requestId, duplicate: transfer.duplicate === true });
+      const resultText = transfer.duplicate === true
+        ? 'Tento prevod už bol spracovaný. Peniaze neboli odoslané druhýkrát.'
+        : 'Peniaze boli odoslané.';
+      return res.json({ player: publicPlayer(updatedActor), result: resultText, duplicate: transfer.duplicate === true });
     } else if (action === 'respect') {
       if (amount > respectLimit || amount > Number(actor.respect || 0)) return res.status(400).json({ error: 'Suma rešpektu prekračuje tvoj limit podľa hodnosti alebo zásobu.' });
       await supabase.from('players').update({ respect: Number(actor.respect) - amount }).eq('username', actor.username);
