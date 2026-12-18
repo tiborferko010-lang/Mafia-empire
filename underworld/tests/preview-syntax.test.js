@@ -64,3 +64,10 @@ test("owner can list disabled contracts without exposing them to players", async
   assert.match(migration, /auth\.jwt\(\).*app_metadata/);
   assert.match(migration, /role.*owner/);
 });
+
+test("contract catalogue read policy is consolidated and owner-aware", async () => {
+  const migration = await readFile(new URL("../supabase/migrations/20261218233104_consolidate_contract_catalog_read_policy.sql", import.meta.url), "utf8");
+  assert.match(migration, /enabled or \(select auth\.jwt\(\).*app_metadata/);
+  assert.match(migration, /role.*owner/);
+  assert.match(migration, /drop policy if exists/i);
+});
