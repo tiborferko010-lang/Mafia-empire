@@ -30,15 +30,22 @@ async function loadAccountStats() {
     supabase.from("player_wallets").select("cash,credits").eq("user_id", currentUser.id).single(),
     supabase.from("player_state").select("level,xp,energy,respect").eq("user_id", currentUser.id).single()
   ]);
+  const statValues = document.querySelectorAll(".stats .stat strong");
   if (walletResult.data) {
+    const cashValue = Number(walletResult.data.cash);
     const cash = $("#playerCash"), credits = $("#playerCredits");
-    if (cash) cash.textContent = "€ " + Number(walletResult.data.cash).toLocaleString("sk-SK");
+    if (cash) cash.textContent = "€ " + cashValue.toLocaleString("sk-SK");
     if (credits) credits.textContent = Number(walletResult.data.credits).toLocaleString("sk-SK") + " CR";
+    if (statValues[0]) statValues[0].textContent = "€ " + cashValue.toLocaleString("sk-SK");
   }
   if (stateResult.data) {
+    const respectValue = Number(stateResult.data.respect);
+    const levelValue = Number(stateResult.data.level);
     const respect = $("#playerRespect"), level = $("#playerLevel");
-    if (respect) respect.textContent = Number(stateResult.data.respect).toLocaleString("sk-SK");
-    if (level) level.textContent = stateResult.data.level + " · " + (stateResult.data.level >= 12 ? "Capo" : "Rastúca hodnosť");
+    if (respect) respect.textContent = respectValue.toLocaleString("sk-SK");
+    if (level) level.textContent = levelValue + " · " + (levelValue >= 12 ? "Capo" : "Rastúca hodnosť");
+    if (statValues[1]) statValues[1].textContent = respectValue.toLocaleString("sk-SK");
+    if (statValues[2]) statValues[2].textContent = "Úroveň " + levelValue;
   }
 }
 
