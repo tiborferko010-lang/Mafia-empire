@@ -11,9 +11,10 @@ test("all inline scripts in the preview parse without syntax errors", async () =
 
   assert.ok(scripts.length > 0, "expected at least one inline script");
   scripts.forEach((source, index) => {
+    const filename = "preview-inline-" + (index + 1) + ".js";
     assert.doesNotThrow(
-      () => new Script(source, { filename: \`preview-inline-\${index + 1}.js\` }),
-      \`inline script \${index + 1} should parse\`,
+      () => new Script(source, { filename }),
+      "inline script " + (index + 1) + " should parse",
     );
   });
 });
