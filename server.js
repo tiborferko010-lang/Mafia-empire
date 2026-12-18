@@ -444,23 +444,38 @@ app.get('/api/missions',auth,async(req,res)=>{
 });
 app.post('/api/action/mission', auth, async (req, res) => {
  try{
-  const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});
-  const now=Date.now();if(!countryFeatureEnabled(settings,row.country||'Slovensko','missions'))return res.status(403).json({error:'Misie sú v tejto krajine vypnuté.'});if(Number(row.jail_until||0)>now)return res.status(400).json({error:'Si vo väzení. Najprv si odpykaj trest.'});
+  const [row,settings]=await Promise.all([loadPlayer(req.username),getGameSettings()]);
+  if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});
+  const now=Date.now();
+  if(!countryFeatureEnabled(settings,row.country||'Slovensko','missions'))return res.status(403).json({error:'Misie sú v tejto krajine vypnuté.'});
+  if(Number(row.jail_until||0)>now)return res.status(400).json({error:'Si vo väzení. Najprv si odpykaj trest.'});
   if(Number(row.next_mission_at||0)>now)return res.status(429).json({error:'Ďalšiu misiu môžeš vykonať po uplynutí časovača.'});
-  const mission=settings.mission_catalog.find(m=>m.key===String(req.body.mission_key||'' )&&m.enabled!==false);if(!mission)return res.status(400).json({error:'Vyber platnú misiu.'});
+  const mission=settings.mission_catalog.find(m=>m.key===String(req.body.mission_key||'')&&m.enabled!==false);
+  if(!mission)return res.status(400).json({error:'Vyber platnú misiu.'});
   if(Number(row.level||1)<Number(mission.level||1))return res.status(400).json({error:'Na túto misiu potrebuješ úroveň '+mission.level+'.'});
+  const requestId=String(req.body.request_id||'');
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))return res.status(400).json({error:'Misia nemá platný identifikátor požiadavky. Obnov stránku a skús to znova.'});
   const difficultyBonus=settings.difficulty==='easy'?12:settings.difficulty==='hard'?-12:0;
   const chance=Math.max(5,Math.min(95,Number(mission.successChance||50)+difficultyBonus+Math.max(0,Math.floor((Number(row.level||1)-Number(mission.level||1))/3))));
   const success=Math.random()*100<chance,caught=!success&&Math.random()<0.65;
   const reward=success?Math.floor(Number(mission.rewardMin)+Math.random()*(Number(mission.rewardMax)-Number(mission.rewardMin)+1)):0;
   const xp=success?Math.floor(Number(mission.xpMin)+Math.random()*(Number(mission.xpMax)-Number(mission.xpMin)+1)):0;
   const jailSeconds=caught?Math.round(Number(mission.jail||300)*(settings.difficulty==='hard'?1.25:settings.difficulty==='easy'?.8:1)):0;
-  const xpTotal=Number(row.xp||0)+xp;
-  const patch={cash:Number(row.cash||0)+reward,xp:xpTotal,level:Math.max(Number(row.level||1),Math.floor(xpTotal/1000)+1),respect:Number(row.respect||0)+(success?Math.max(1,Math.floor(xp/3)):0),wanted:Math.min(100,Number(row.wanted||0)+(success?2:5)),jail_until:caught?now+jailSeconds*1000:Number(row.jail_until||0),last_mission_at:now,next_mission_at:now+Number(settings.timers.mission_seconds||1800)*1000,last_active:new Date().toISOString()};
-  const {data:updated,error}=await supabase.from('players').update(patch).eq('username',req.username).select('*').single();if(error)throw error;
-  await writeAudit(req.username,'mission_completed',req.username,{mission:mission.key,success,caught,reward,xp,jailSeconds,chance});
-  const result=success?'Misia „'+mission.name+'“ úspešná! Získal si '+reward.toLocaleString('sk-SK')+' € a '+xp+' XP.':caught?'Misia „'+mission.name+'“ zlyhala. Polícia ťa chytila, stratil si čas a ideš do väzenia na '+jailSeconds+' sekúnd. Odmena: 0 €.':'Misia „'+mission.name+'“ sa nepodarila, ale unikol si polícii. Odmena: 0 €.';
-  res.json({player:publicPlayer(updated),success,caught,reward,xp,jailSeconds,result});
+  const {data:completion,error:completionError}=await supabase.rpc('perform_mission_completion',{
+   p_request_id:requestId,p_username:req.username,p_mission_key:mission.key,p_now_ms:now,
+   p_cooldown_ms:Number(settings.timers.mission_seconds||1800)*1000,p_required_level:Number(mission.level||1),
+   p_reward:reward,p_xp_gained:xp,p_success:success,p_caught:caught,p_jail_ms:jailSeconds*1000,
+   p_wanted_success:2,p_wanted_fail:5
+  });
+  if(completionError)throw completionError;
+  if(!completion?.ok){
+   const failures={in_jail:[400,'Si vo väzení. Najprv si odpykaj trest.'],cooldown:[429,'Ďalšiu misiu môžeš vykonať po uplynutí časovača.'],level_locked:[400,'Na túto misiu ešte nemáš potrebnú úroveň.'],player_not_found:[404,'Hráč sa nenašiel.'],request_id_conflict:[409,'Identifikátor misie už bol použitý. Obnov stránku a skús to znova.'],invalid_operation:[400,'Neplatná požiadavka na misiu.']};
+   const [status,message]=failures[completion?.code]||[400,'Misiu sa nepodarilo dokončiť.'];
+   return res.status(status).json({error:message});
+  }
+  if(!completion.duplicate)await writeAudit(req.username,'mission_completed',req.username,{mission:mission.key,success,caught,reward,xp,jailSeconds,chance,requestId});
+  const result=completion.duplicate?'Táto misia už bola spracovaná. Odmena nebola pripísaná druhýkrát.':success?'Misia „'+mission.name+'“ úspešná! Získal si '+reward.toLocaleString('sk-SK')+' € a '+xp+' XP.':caught?'Misia „'+mission.name+'“ zlyhala. Polícia ťa chytila, stratil si čas a ideš do väzenia na '+jailSeconds+' sekúnd. Odmena: 0 €.':'Misia „'+mission.name+'“ sa nepodarila, ale unikol si polícii. Odmena: 0 €.';
+  res.json({player:publicPlayer(completion.player),success:completion.success,caught:completion.caught,reward:Number(completion.reward||0),xp:Number(completion.xp||0),jailSeconds,result,duplicate:completion.duplicate===true});
  }catch(error){console.error('Misia:',error.message);res.status(500).json({error:'Misiu sa nepodarilo dokončiť.'});}
 });
 
