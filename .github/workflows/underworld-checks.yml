@@ -1,8 +1,5 @@
 name: Underworld checks
 
-permissions:
-  contents: write
-
 on:
   push:
     branches:
@@ -48,17 +45,6 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Generate and commit Deno dependency lock
-        working-directory: underworld
-        run: |
-          deno cache --lock=deno.lock supabase/functions/game-action/index.ts
-          git add deno.lock
-          if ! git diff --cached --quiet -- deno.lock; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "chore: pin Underworld Edge Function dependencies"
-            git push
-          fi
       - name: Type-check server game actions
         working-directory: underworld
         run: deno check supabase/functions/game-action/index.ts
