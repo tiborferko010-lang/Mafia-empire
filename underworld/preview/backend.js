@@ -655,9 +655,12 @@ async function renderRacesPage() {
   const status=document.createElement("p");status.className="feature-meta";status.textContent="Načítavam pretekárske trate…";box.append(status);
   let board;
   try{board=await raceAction("get_tracks");}catch(error){status.textContent="Preteky sa nepodarilo načítať: "+(error?.message||"chyba servera");return;}
-  if(!board?.enabled){status.textContent="Preteky sú momentálne vypnuté majiteľom.";return;}
-  const tracks=Array.isArray(board.tracks)?board.tracks:[];
-  status.textContent=tracks.length?"Vyber trať, odštartuj a prejdi checkpointy v správnom poradí.":"Momentálne nie sú dostupné žiadne trate.";
+  const tracks=Array.isArray(board?.tracks)?board.tracks:[];
+  const hasActiveRun=tracks.some(track=>!!track.active_run);
+  if(!board?.enabled&&!hasActiveRun){status.textContent="Preteky sú momentálne vypnuté majiteľom.";return;}
+  status.textContent=!board.enabled
+    ?"Preteky sú vypnuté. Rozbehnutý pokus môžeš ešte dokončiť alebo zrušiť."
+    :tracks.length?"Vyber trať, odštartuj a prejdi checkpointy v správnom poradí.":"Momentálne nie sú dostupné žiadne trate.";
   const grid=document.createElement("div");grid.className="feature-grid";box.append(grid);
   for(const track of tracks){
     const card=document.createElement("article");card.className="panel feature-card";
@@ -702,7 +705,8 @@ async function renderRacesPage() {
       cancel.addEventListener("click",async()=>{cancel.disabled=true;try{await raceAction("cancel",{run_id:active.id});showToast("Preteky boli zrušené.");await renderRacesPage();}catch(error){showToast(error?.message||"Preteky sa nepodarilo zrušiť.");cancel.disabled=false;}});
       card.append(cp,cancel);
     }else{
-      const start=document.createElement("button");start.type="button";start.className="action";start.textContent="Odštartovať";
+      const start=document.createElement("button");start.type="button";start.className="action";start.textContent=board.enabled?"Odštartovať":"Preteky vypnuté";
+      start.disabled=!board.enabled;
       start.addEventListener("click",async()=>{start.disabled=true;try{await raceAction("start",{track_id:track.id});showToast("Preteky odštartovali. Server meria čas.");await renderRacesPage();}catch(error){showToast(error?.message||"Štart sa nepodaril.");start.disabled=false;}});
       card.append(start);
     }
