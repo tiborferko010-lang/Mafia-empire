@@ -141,9 +141,6 @@ function attachWorldRealtime() {
       else if($("#uwBanLogout"))location.reload();
       else setRoom(activeRoom);
     })
-    .on("postgres_changes",{event:"*",schema:"public",table:"player_relationships"},()=>{
-      if($("#underworldProfile"))renderProfilePage();
-    })
     .subscribe();
 }
 
