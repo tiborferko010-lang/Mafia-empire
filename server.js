@@ -1846,7 +1846,7 @@ app.post('/api/player/action', auth, async (req, res) => {
         return res.status(status).json({ error: message });
       }
       const updatedActor = transfer.sender || await loadPlayer(actor.username);
-      await writeAudit(actor.username, 'player_cash_transfer', target.username, { amount, requestId, duplicate: transfer.duplicate === true });
+      if (transfer.duplicate !== true) await writeAudit(actor.username, 'player_cash_transfer', target.username, { amount, requestId });
       const resultText = transfer.duplicate === true
         ? 'Tento prevod už bol spracovaný. Peniaze neboli odoslané druhýkrát.'
         : 'Peniaze boli odoslané.';
