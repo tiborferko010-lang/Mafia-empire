@@ -23,6 +23,15 @@ Deno.serve(withSupabase(
       return Response.json({ error: "Prihlásenie je povinné." }, { status: 401 });
     }
 
+    const { data: moderation, error: moderationError } = await ctx.supabaseAdmin
+      .from("player_moderation").select("banned_until").eq("user_id", userId).maybeSingle();
+    if (moderationError) {
+      return Response.json({ error: "Nepodarilo sa overiť stav účtu." }, { status: 503 });
+    }
+    if (moderation?.banned_until && new Date(moderation.banned_until).getTime() > Date.now()) {
+      return Response.json({ error: "Tvoj účet má dočasne zablokovaný prístup do hry." }, { status: 403 });
+    }
+
     let body: { action?: string; payload?: Record<string, unknown> };
     try {
       body = await req.json();
