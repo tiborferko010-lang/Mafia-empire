@@ -128,8 +128,13 @@ async function renderBusinesses() {
 }
 
 document.addEventListener("click", event => {
-  const button = event.target.closest('[data-page="Podniky"]');
-  if (!button) return;
+  const pageButton = event.target.closest("[data-page]");
+  if (!pageButton) return;
+  if (pageButton.dataset.page !== "Podniky") {
+    document.getElementById("underworldBusinesses")?.remove();
+    return;
+  }
+  const button = pageButton;
   event.preventDefault();
   event.stopImmediatePropagation();
   document.querySelectorAll("[data-page]").forEach(item => item.classList.toggle("active", item === button));
