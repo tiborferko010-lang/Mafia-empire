@@ -63,6 +63,7 @@ const ownerDemoRights=[
 ];
 const ownerDemoOverrides={};
 function showOwnerDemo(){
+ const feature=document.getElementById("featurePage");if(feature)feature.remove();
  const districts=document.getElementById("districts");
  const lower=document.querySelector(".lower");
  if(districts) districts.style.display="none";
