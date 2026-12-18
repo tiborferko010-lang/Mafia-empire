@@ -922,15 +922,16 @@ async function renderOwnerPanel() {
   box.append(head,status,grid);
   const stats = $(".stats"); if (stats) stats.after(box); else main.append(box);
 
-  const [playersR,teamR,settingsR,eventsR,auditR,contractsR] = await Promise.all([
+  const [playersR,teamR,settingsR,eventsR,auditR,contractsR,collectiblesR] = await Promise.all([
     supabase.from("profiles").select("id,username,display_name").order("created_at",{ascending:false}).limit(100),
     supabase.from("team_members").select("user_id,role,permission_grants,permission_denies,updated_at"),
-    supabase.from("world_settings").select("max_energy,energy_regen_seconds,action_cooldown_seconds,contracts_enabled,daily_contracts_enabled,weekly_contracts_enabled").eq("id",1).single(),
+    supabase.from("world_settings").select("max_energy,energy_regen_seconds,action_cooldown_seconds,contracts_enabled,daily_contracts_enabled,weekly_contracts_enabled,collectibles_enabled,collectible_drop_chance").eq("id",1).single(),
     supabase.from("world_events").select("id,title,status,starts_at,ends_at").order("created_at",{ascending:false}).limit(10),
     supabase.from("audit_log").select("id,action,reason,created_at,target_id").order("created_at",{ascending:false}).limit(12),
-    supabase.from("contract_catalog").select("id,period,title,description,target_count,reward_cash,reward_xp,reward_respect,enabled,sort_order").order("period").order("sort_order")
+    supabase.from("contract_catalog").select("id,period,title,description,target_count,reward_cash,reward_xp,reward_respect,enabled,sort_order").order("period").order("sort_order"),
+    supabase.from("collectible_catalog").select("id,title,description,rarity,drop_weight,enabled,sort_order").order("sort_order")
   ]);
-  const failed = [playersR,teamR,settingsR,eventsR,auditR,contractsR].find(x=>x.error);
+  const failed = [playersR,teamR,settingsR,eventsR,auditR,contractsR,collectiblesR].find(x=>x.error);
   if (failed) { status.textContent = "Panel sa nepodarilo načítať: " + failed.error.message; return; }
   const players = playersR.data || [], team = teamR.data || [];
   const settings = settingsR.data;
@@ -1028,6 +1029,41 @@ async function renderOwnerPanel() {
     window.underworldWorldSettings=result.settings;showToast("Nastavenia sveta boli uložené.");await renderOwnerPanel();
   });
 
+
+
+  const collectibleSettingsCard=card("Zberateľský trezor – nastavenia","Zapni alebo vypni zbieranie a nastav percentuálnu šancu na nález pri dokončení mestskej práce.");
+  const collectibleModule=select(collectibleSettingsCard,[["true","Trezor zapnutý"],["false","Trezor vypnutý"]]);collectibleModule.value=String(settings.collectibles_enabled);
+  const collectibleChance=input(collectibleSettingsCard,"Šanca na nález v percentách","number",String(settings.collectible_drop_chance),5);collectibleChance.min="0";collectibleChance.max="100";collectibleChance.step="0.5";
+  button(collectibleSettingsCard,"Uložiť nastavenia trezora",async()=>{
+    const {data,error}=await supabase.functions.invoke("owner-action",{body:{action:"set_collectible_settings",payload:{collectibles_enabled:collectibleModule.value==="true",collectible_drop_chance:Number(collectibleChance.value),reason:"Nastavenie zberateľského trezora"}}});
+    if(error)throw error;if(data?.error)throw new Error(data.error);
+    showToast("Nastavenia trezora boli uložené.");await renderOwnerPanel();
+  });
+  const collectibleEditor=card("Katalóg zberateľských predmetov","Spravuj názvy, popisy, vzácnosť, váhu pri náhodnom výbere a dostupnosť predmetov.");
+  const collectibleRows=collectiblesR.data||[];
+  const collectibleSelect=select(collectibleEditor,[["__new__","＋ Nový predmet"],...collectibleRows.map(c=>[c.id,c.title+" ("+c.rarity+")"])]);
+  const collectibleId=input(collectibleEditor,"ID predmetu (malé písmená, čísla a _)","text","",48);
+  const collectibleTitle=input(collectibleEditor,"Názov predmetu","text","",80);
+  const collectibleDescription=input(collectibleEditor,"Popis","text","",300);
+  const collectibleRarity=select(collectibleEditor,[["common","Bežný"],["rare","Vzácny"],["epic","Epický"],["legendary","Legendárny"]]);
+  const collectibleWeight=input(collectibleEditor,"Váha v náhodnom výbere","number","10",8);collectibleWeight.min="0.01";collectibleWeight.max="10000";collectibleWeight.step="0.01";
+  const collectibleEnabled=select(collectibleEditor,[["true","Aktívny"],["false","Vypnutý"]]);
+  const fillCollectible=()=>{
+    const c=collectibleRows.find(x=>x.id===collectibleSelect.value);
+    collectibleId.value=c?.id||"";collectibleTitle.value=c?.title||"";collectibleDescription.value=c?.description||"";
+    collectibleRarity.value=c?.rarity||"common";collectibleWeight.value=String(c?.drop_weight??10);collectibleEnabled.value=String(c?.enabled??true);
+  };
+  collectibleSelect.addEventListener("change",fillCollectible);fillCollectible();
+  button(collectibleEditor,"Uložiť zberateľský predmet",async()=>{
+    if(!/^[a-z0-9_]{3,48}$/.test(collectibleId.value))throw new Error("ID musí mať 3–48 znakov: malé písmená, čísla alebo _.");
+    const {data,error}=await supabase.functions.invoke("owner-action",{body:{action:"upsert_collectible",payload:{
+      id:collectibleId.value,title:collectibleTitle.value,description:collectibleDescription.value,
+      rarity:collectibleRarity.value,drop_weight:Number(collectibleWeight.value),enabled:collectibleEnabled.value==="true",
+      reason:"Úprava katalógu zberateľských predmetov"
+    }}});
+    if(error)throw error;if(data?.error)throw new Error(data.error);
+    showToast("Zberateľský predmet bol uložený a zapísaný do auditu.");await renderOwnerPanel();
+  });
 
   const contractSettingsCard=card("Kontrakty – hlavné prepínače","Majiteľ môže vypnúť celý modul alebo samostatne denné a týždenné kontrakty.");
   const allContracts=select(contractSettingsCard,[["true","Modul zapnutý"],["false","Modul vypnutý"]]);allContracts.value=String(settings.contracts_enabled);
