@@ -13,14 +13,14 @@ Implemented:
 - Server-backed chat history with Supabase Realtime updates and visible high-contrast message/input text.
 - Family creation, one-use invites, joining/leaving, leadership transfer and a member-only family directory are server-authoritative; family chat is restricted to organization membership.
 - Public leaderboard is server-backed through a least-privilege projection table; private profiles stay out of public rankings.
-- Server-authoritative game actions for safe mission start/completion, business purchases/income and vehicle purchases/selection.
+- Server-authoritative game actions for safe mission start/completion, business purchases/income, vehicle purchases/selection and property purchases/rent collection.
 - New accounts receive a €1,000 starter wallet and a ledger entry.
 - Server-side action cooldown and energy regeneration are checked transactionally.
 - Owner panel is connected to server-side team roles, per-member permission grants/denies, world settings, wallet gifts, moderation, announcements, events and audit history.
 - Owner actions are authorized using trusted app metadata on the server. The owner UI is hidden until an account receives the trusted owner role.
 
 Still prototype-only:
-- Additional mission categories, branching story missions, property ownership and deeper progression remain; the separate safe work page and garage use server-authoritative actions.
+- Additional mission categories, branching story missions and deeper progression remain; the separate safe work page, garage and property page use server-authoritative actions.
 - Energy timer display and some progression, inventory, vehicles, properties, player search/history, bulk operations and advanced social systems.
 - Placeholder online counts and sample player cards are not real users.
 - Richer organization management and additional family roles.
