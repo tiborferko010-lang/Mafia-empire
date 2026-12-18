@@ -68,28 +68,25 @@ as $$ select coalesce((auth.jwt() -> 'app_metadata' ->> 'role') = 'owner', false
 
 create or replace function public.handle_new_underworld_user()
 returns trigger language plpgsql security definer set search_path = ''
-as $$
+as $
 declare chosen_username text;
 begin
-  chosen_username := coalesce(nullif(new.raw_user_meta_data ->> 'username',''), 'player_' || substr(replace(new.id::text,'-',''),1,12));
+  chosen_username := coalesce(
+    nullif(new.raw_user_meta_data ->> 'username',''),
+    'player_' || substr(replace(new.id::text,'-',''),1,12)
+  );
   chosen_username := regexp_replace(chosen_username, '[^A-Za-z0-9_]', '', 'g');
-  if length(chosen_username) < 3 or length(chosen_username) > 24 then
+  if length(chosen_username) < 3 then
     chosen_username := 'player_' || substr(replace(new.id::text,'-',''),1,12);
   end if;
   insert into public.profiles(id, username, display_name)
   values(new.id, chosen_username, coalesce(nullif(new.raw_user_meta_data ->> 'display_name',''), chosen_username))
-  on conflict do nothing;
-  if not exists (select 1 from public.profiles where id = new.id) then
-    chosen_username := 'player_' || substr(replace(new.id::text,'-',''),1,12);
-    insert into public.profiles(id, username, display_name)
-    values(new.id, chosen_username, chosen_username)
-    on conflict (id) do nothing;
-  end if;
+  on conflict (id) do nothing;
   insert into public.player_state(user_id) values(new.id) on conflict (user_id) do nothing;
   insert into public.player_wallets(user_id) values(new.id) on conflict (user_id) do nothing;
   return new;
 end;
-$$;
+$;
 
 create trigger on_underworld_auth_user_created after insert on auth.users
 for each row execute procedure public.handle_new_underworld_user();
@@ -114,9 +111,7 @@ create policy "signed-in players read chat" on public.chat_messages
 for select to authenticated using (true);
 create policy "players send own chat messages" on public.chat_messages
 for insert to authenticated with check (
-  (select auth.uid()) = user_id
-  and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.username = username)
-  and char_length(body) between 1 and 300
+  (select auth.uid()) = user_id and char_length(body) between 1 and 300
 );
 create policy "team members read own team record" on public.team_members
 for select to authenticated using ((select auth.uid()) = user_id or (select public.is_underworld_owner()));
