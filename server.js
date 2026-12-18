@@ -142,7 +142,7 @@ async function getGameSettings() {
     protection_pricing: { ...DEFAULT_GAME_SETTINGS.protection_pricing, ...(stored.protection_pricing || {}) },
     rewards: { ...DEFAULT_GAME_SETTINGS.rewards, ...(stored.rewards || {}) },
     difficulty: ['easy','medium','hard'].includes(stored.difficulty) ? stored.difficulty : DEFAULT_GAME_SETTINGS.difficulty,
-    crime_catalog: (Array.isArray(stored.crime_catalog) ? stored.crime_catalog : DEFAULT_GAME_SETTINGS.crime_catalog).map(c => ({ ...c, baseChance: Math.max(0, Number(c.baseChance ?? 15)) })),
+    crime_catalog: (Array.isArray(stored.crime_catalog) ? stored.crime_catalog : DEFAULT_GAME_SETTINGS.crime_catalog).map(c => ({ ...c, baseChance: Math.max(0, Number(c.baseChance ?? 15)), catchChance: Math.max(0, Math.min(100, Number(c.catchChance ?? 65))) })),
     
     shooting: { ...DEFAULT_GAME_SETTINGS.shooting, ...(stored.shooting || {}) },
     combat: { ...DEFAULT_GAME_SETTINGS.combat, ...(stored.combat || {}) },
@@ -977,7 +977,7 @@ app.get('/api/crimes', auth, async (req, res) => {
     const catalog = settings.crime_catalog || DEFAULT_GAME_SETTINGS.crime_catalog;
     const levelBonus = Math.max(0, Math.floor((Number(row.level || 1) - 1) / 3));
     const difficultyBonus = settings.difficulty === 'easy' ? 15 : settings.difficulty === 'hard' ? -15 : 0;
-    res.json({ playerRobberyReadyAt: 0, crimes: catalog.filter(c => c.enabled !== false).map(c => {
+    res.json({ playerRobberyReadyAt: 0, cooldown_remaining: Math.max(0, Math.ceil((Number(row.next_crime_at || 0) - Date.now()) / 1000)), crimes: catalog.filter(c => c.enabled !== false).map(c => {
       const base = Math.max(0, Math.min(95, Number(c.baseChance ?? 0)));
       const chance = Math.max(Number(settings.balance.minimum_success_chance||15), Math.min(Number(settings.balance.maximum_success_chance||90), base + levelBonus + Math.min(10, Number(row.weapon_power || 1) - 1) + difficultyBonus));
       return {
@@ -1029,7 +1029,7 @@ app.post('/api/crimes/commit', auth, async (req, res) => {
     const gainedXp = success ? Math.max(1, Math.floor((xpMin + Math.random() * (xpMax - xpMin + 1)) * xpMultiplier)) : 0;
     const rewardMin = Number(crime.rewardMin || 0), rewardMax = Number(crime.rewardMax || rewardMin);
     const reward = success ? Math.floor(rewardMin + Math.random() * (rewardMax - rewardMin + 1)) : 0;
-    const caught = !success;
+    const caught = !success && Math.random() * 100 < Number(crime.catchChance ?? 65);
     const jailSeconds = caught
       ? Math.max(1, Math.round(Number(crime.jail || 300) * (settings.difficulty === 'hard' ? 1.25 : settings.difficulty === 'easy' ? 0.8 : 1) * (1.25 - successChance / 100)))
       : 0;
@@ -1039,7 +1039,7 @@ app.post('/api/crimes/commit', auth, async (req, res) => {
       xp: newXp,
       level: Math.max(Number(row.level || 1), Math.floor(newXp / 1000) + 1),
       respect: Number(row.respect || 0) + (success ? Math.max(1, Math.floor(gainedXp / 3)) : 0),
-      wanted: Math.min(100, Number(row.wanted || 0) + (success ? Number(crime.wanted || 1) : Number(crime.wanted || 1) * 2)),
+      wanted: Math.min(100, Number(row.wanted || 0) + (success ? Number(crime.wanted || 1) : caught ? Number(crime.wanted || 1) * 2 : Number(crime.wanted || 1))),
       jail_until: caught ? now + jailSeconds * 1000 : Number(row.jail_until || 0),
       last_crime_at: now,
       [cooldownField]: now + crimeCooldown,
@@ -1051,7 +1051,9 @@ app.post('/api/crimes/commit', auth, async (req, res) => {
     await writeAudit(req.username, 'crime_committed', req.username, { crime: crime.key, success, caught, reward, gainedXp });
     const message = success
       ? 'Zločin vyšiel! Získal si ' + reward.toLocaleString('sk-SK') + ' € a ' + gainedXp + ' XP.'
-      : 'Policie tě chytila při činu! Jdeš do vězení na ' + Math.floor(jailSeconds / 60) + ':' + String(jailSeconds % 60).padStart(2, '0') + '.';
+      : caught
+        ? 'Polícia ťa chytila. Ideš do väzenia na ' + Math.floor(jailSeconds / 60) + ':' + String(jailSeconds % 60).padStart(2, '0') + '.'
+        : 'Zločin sa nepodaril, ale polícii si unikol. Nezískavaš odmenu ani XP.';
     res.json({ player: publicPlayer(updated), success, caught, jail_seconds: jailSeconds, result: message });
   } catch (error) {
     console.error('Vykonanie zločinu:', error.message);
@@ -2229,7 +2231,7 @@ app.patch('/api/owner/settings', auth, ownerOnly, async (req, res) => {
         if (!/^[a-z0-9_-]+$/.test(key) || !name || keys.has(key)) throw new Error('Každý zločin musí mať jedinečný kľúč a názov.');
         keys.add(key);
         const n = (v, min, max) => { const x=Number(v); if(!Number.isSafeInteger(x)||x<min||x>max) throw new Error('Neplatná hodnota pri zločine '+name); return x; };
-        return { key, name, level:n(c.level,1,1000), baseChance:n(c.baseChance,0,95), rewardMin:n(c.rewardMin,0,100000000), rewardMax:n(c.rewardMax,0,100000000), jail:n(c.jail,0,86400), wanted:n(c.wanted,0,100), description:String(c.description||'').slice(0,240), xpMin:n(c.xpMin??Math.max(3,Number(c.level||1)*3),0,100000), xpMax:n(c.xpMax??Math.max(9,Number(c.level||1)*3+6),0,100000), enabled:c.enabled !== false };
+        return { key, name, level:n(c.level,1,1000), baseChance:n(c.baseChance,0,95), catchChance:n(c.catchChance??65,0,100), rewardMin:n(c.rewardMin,0,100000000), rewardMax:n(c.rewardMax,0,100000000), jail:n(c.jail,0,86400), wanted:n(c.wanted,0,100), description:String(c.description||'').slice(0,240), xpMin:n(c.xpMin??Math.max(3,Number(c.level||1)*3),0,100000), xpMax:n(c.xpMax??Math.max(9,Number(c.level||1)*3+6),0,100000), enabled:c.enabled !== false };
       });
       if (next.crime_catalog.some(c=>c.rewardMax<c.rewardMin)) throw new Error('Maximálna odmena zločinu musí byť aspoň minimálna.');
     }
