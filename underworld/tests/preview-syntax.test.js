@@ -317,3 +317,12 @@ test("chat sender identity, timestamps and owner slow-mode settings are server-e
   assert.match(migration, /Pred ďalšou správou chvíľu počkaj/);
   assert.match(migration, /p\.username=chat_messages\.username/);
 });
+
+test("city map district pins use persistent server-backed travel", async () => {
+  const html = await readFile(new URL("../preview/index.html", import.meta.url), "utf8");
+  const backend = await readFile(new URL("../preview/backend.js", import.meta.url), "utf8");
+  assert.match(html, /underworldDistrictInfluenceAction\("travel"/);
+  assert.match(html, /player-district-indicator/);
+  assert.match(backend, /underworldDistrictInfluenceAction=districtInfluenceAction/);
+  assert.doesNotMatch(html, /Demo: "\+b\.dataset\.action/);
+});
