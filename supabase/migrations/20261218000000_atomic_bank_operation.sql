@@ -18,7 +18,7 @@ declare
 begin
   if p_username is null or length(trim(p_username)) = 0
      or p_amount is null or p_amount <= 0 or p_amount > 10000000
-     or p_direction not in ('deposit', 'withdraw')
+     or p_direction is null or p_direction not in ('deposit', 'withdraw')
      or p_today is null then
     return jsonb_build_object('ok', false, 'code', 'invalid_operation');
   end if;
