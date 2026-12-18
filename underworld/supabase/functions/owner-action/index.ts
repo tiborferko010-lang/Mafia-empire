@@ -9,6 +9,8 @@ const allowed = new Set([
   "publish_announcement",
   "create_event",
   "update_event_status",
+  "set_contract_module_settings",
+  "upsert_contract",
 ]);
 
 Deno.serve(withSupabase(
@@ -46,11 +48,18 @@ Deno.serve(withSupabase(
       return Response.json({ error: "Neplatné parametre majiteľa." }, { status: 400 });
     }
 
-    const { data, error } = await ctx.supabaseAdmin.rpc("underworld_owner_action", {
-      p_actor_id: actorId,
-      p_action: body.action,
-      p_payload: body.payload || {},
-    });
+    const isContractAdminAction = body.action === "set_contract_module_settings" || body.action === "upsert_contract";
+    const { data, error } = isContractAdminAction
+      ? await ctx.supabaseAdmin.rpc("underworld_contract_admin_action", {
+          p_actor_id: actorId,
+          p_action: body.action,
+          p_payload: body.payload || {},
+        })
+      : await ctx.supabaseAdmin.rpc("underworld_owner_action", {
+          p_actor_id: actorId,
+          p_action: body.action,
+          p_payload: body.payload || {},
+        });
     if (error) {
       return Response.json({ error: error.message || "Operáciu majiteľa sa nepodarilo vykonať." }, { status: 400 });
     }
