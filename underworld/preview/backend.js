@@ -44,7 +44,8 @@ async function loadAccountStats() {
   if (!currentUser) return;
   const [walletResult, stateResult] = await Promise.all([
     supabase.from("player_wallets").select("cash,credits").eq("user_id", currentUser.id).single(),
-    supabase.from("player_state").select("level,xp,energy,respect").eq("user_id", currentUser.id).single()
+    supabase.from("player_state").select("level,xp,energy,respect,energy_updated_at").eq("user_id", currentUser.id).single(),
+    supabase.from("world_settings").select("max_energy,energy_regen_seconds,action_cooldown_seconds").eq("id",1).single()
   ]);
   const statValues = document.querySelectorAll(".stats .stat strong");
   if (walletResult.data) {
@@ -62,7 +63,9 @@ async function loadAccountStats() {
     if (level) level.textContent = levelValue + " · " + (levelValue >= 12 ? "Capo" : "Rastúca hodnosť");
     if (statValues[1]) statValues[1].textContent = respectValue.toLocaleString("sk-SK");
     if (statValues[2]) statValues[2].textContent = "Úroveň " + levelValue;
+    window.underworldPlayerState = stateResult.data;
   }
+  if (settingsResult.data) window.underworldWorldSettings = settingsResult.data;
 }
 
 async function renderBusinesses() {
