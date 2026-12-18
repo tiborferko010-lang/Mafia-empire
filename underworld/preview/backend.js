@@ -138,7 +138,7 @@ function attachWorldRealtime() {
     .on("postgres_changes",{event:"*",schema:"public",table:"player_moderation",filter:"user_id=eq."+currentUser.id},payload=>{
       currentModeration=payload.new||null;
       if(currentModeration?.banned_until&&new Date(currentModeration.banned_until).getTime()>Date.now())showBanNotice(currentModeration);
-      else if(currentModeration?.muted_until&&new Date(currentModeration.muted_until).getTime()>Date.now())setRoom(activeRoom);
+      else if($("#uwBanLogout"))location.reload();
       else setRoom(activeRoom);
     })
     .subscribe();
@@ -853,8 +853,8 @@ async function enterGame(user) {
   });
   attachChat();
   await setRoom(activeRoom);
-  await renderPublicWorldFeed();
   attachWorldRealtime();
+  await renderPublicWorldFeed();
   const note = $("#chatPage .game-chat-note");
   if (note) note.textContent = "Živé správy sa ukladajú na server a zobrazujú prihláseným hráčom.";
   const status = $("#chatPage .chat-online-label");
