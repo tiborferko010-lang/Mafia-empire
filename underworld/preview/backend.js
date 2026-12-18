@@ -52,6 +52,7 @@ let mode = "signup";
 let currentUser = null;
 let currentProfile = null;
 let activeRoom = "global";
+let activeOrganizationId = null;
 let chatChannel = null;
 let renderedIds = new Set();
 
@@ -160,6 +161,23 @@ async function setRoom(room) {
   const feed = $("#chatFeed", page);
   feed.replaceChildren();
   renderedIds = new Set();
+  const input = $("#chatInput", page);
+  const sendButton = $("#chatForm button[type=submit]", page);
+  if (room === "family" && !activeOrganizationId) {
+    if (chatChannel) {
+      await supabase.removeChannel(chatChannel);
+      chatChannel = null;
+    }
+    const note = document.createElement("div");
+    note.className = "chat-system";
+    note.textContent = "Rodinný chat je súkromný. Najprv sa pridaj k rodine.";
+    feed.append(note);
+    if (input) input.disabled = true;
+    if (sendButton) sendButton.disabled = true;
+    return;
+  }
+  if (input) input.disabled = false;
+  if (sendButton) sendButton.disabled = false;
   if (chatChannel) {
     await supabase.removeChannel(chatChannel);
     chatChannel = null;
@@ -200,8 +218,8 @@ async function sendServerMessage(event) {
   const button = $("#chatForm button[type=submit]");
   if (button) button.disabled = true;
   const { data, error } = await supabase.from("chat_messages").insert({
-    room: activeRoom, user_id: currentUser.id,
-    username: currentProfile.username, body
+    room: activeRoom, organization_id: activeRoom === "family" ? activeOrganizationId : null,
+    user_id: currentUser.id, username: currentProfile.username, body
   }).select("id,room,user_id,username,body,created_at").single();
   if (error) {
     authError(error.message);
@@ -251,6 +269,10 @@ async function enterGame(user) {
     return;
   }
   currentProfile = data;
+  const { data: memberships, error: membershipError } = await supabase
+    .from("organization_members").select("organization_id,role").eq("user_id", user.id).limit(1);
+  if (membershipError) console.warn("Organization membership lookup:", membershipError.message);
+  activeOrganizationId = memberships?.[0]?.organization_id || null;
   window.underworldUser = user;
   window.underworldProfile = data;
   gate.style.display = "none";
