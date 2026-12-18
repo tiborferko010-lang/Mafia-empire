@@ -290,9 +290,13 @@ const pageContent={
 ["◈","Vodičské schopnosti","Ovládanie vozidiel a únikové manévre.","ÚROVEŇ 6","Rozvíjať"]]}
 };
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>{
- const page=b.dataset.page;if(page==="Mesto"||page==="Panel majiteľa")return;
+ const page=b.dataset.page;
+ const d=document.getElementById("districts"),l=document.querySelector(".lower");
  const old=document.getElementById("featurePage");if(old)old.remove();
- const d=document.getElementById("districts"),l=document.querySelector(".lower");if(d)d.style.display="none";if(l)l.style.display="none";
+ const owner=document.getElementById("ownerPreview");if(owner)owner.remove();
+ if(page==="Mesto"){if(d)d.style.display="grid";if(l)l.style.display="grid";return;}
+ if(page==="Panel majiteľa")return;
+ if(d)d.style.display="none";if(l)l.style.display="none";
  const data=pageContent[page];if(!data)return;
  const box=document.createElement("section");box.className="feature-page";box.id="featurePage";
  const heading=document.createElement("div");heading.className="sectionhead";heading.innerHTML="<h2>"+data.heading+"</h2><small>DEMO OBSAH · UKÁŽKA HERNÝCH SYSTÉMOV</small>";box.append(heading);
