@@ -291,3 +291,15 @@ test("owner-configurable XP progression is used by every reward path", async () 
     assert.ok(migration.includes(fn), fn + " must use the shared progression rule");
   }
 });
+
+test("owner profile corrections are validated and audited on the server", async () => {
+  const backend = await readFile(new URL("../preview/backend.js", import.meta.url), "utf8");
+  const edge = await readFile(new URL("../supabase/functions/owner-action/index.ts", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261218235515_owner_profile_management_action.sql", import.meta.url), "utf8");
+  assert.match(backend, /Úprava profilu hráča/);
+  assert.match(backend, /update_player_profile/);
+  assert.match(edge, /update_player_profile/);
+  assert.match(migration, /bio/);
+  assert.match(migration, /visibility/);
+  assert.match(migration, /audit_log/);
+});
