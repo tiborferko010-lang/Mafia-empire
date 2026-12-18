@@ -23,7 +23,7 @@ test("all inline scripts in the preview parse without syntax errors", async () =
 test("server chat forces readable typed and sent message text", async () => {
   const backend = await readFile(new URL("../preview/backend.js", import.meta.url), "utf8");
   const html = await readFile(new URL("../preview/index.html", import.meta.url), "utf8");
-  assert.match(html, /id="chatForm"[\\s\\S]*?id="chatInput"/);
+  assert.match(html, /id="chatForm"[\s\S]*?id="chatInput"/);
   assert.match(backend, /input\.type = "text"/);
   assert.match(backend, /-webkit-text-fill-color", "#fff", "important"/);
   assert.match(backend, /id = "underworld-chat-readability"/);
