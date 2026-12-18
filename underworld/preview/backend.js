@@ -1066,16 +1066,17 @@ async function renderOwnerPanel() {
   box.append(head,status,grid);
   const stats = $(".stats"); if (stats) stats.after(box); else main.append(box);
 
-  const [playersR,teamR,settingsR,eventsR,auditR,contractsR,collectiblesR] = await Promise.all([
+  const [playersR,teamR,settingsR,eventsR,auditR,contractsR,collectiblesR,raceTracksR] = await Promise.all([
     supabase.from("profiles").select("id,username,display_name").order("created_at",{ascending:false}).limit(100),
     supabase.from("team_members").select("user_id,role,permission_grants,permission_denies,updated_at"),
-    supabase.from("world_settings").select("max_energy,energy_regen_seconds,action_cooldown_seconds,contracts_enabled,daily_contracts_enabled,weekly_contracts_enabled,collectibles_enabled,collectible_drop_chance,district_influence_enabled,influence_points_per_mission,influence_season_starts_at,influence_season_ends_at").eq("id",1).single(),
+    supabase.from("world_settings").select("max_energy,energy_regen_seconds,action_cooldown_seconds,contracts_enabled,daily_contracts_enabled,weekly_contracts_enabled,collectibles_enabled,collectible_drop_chance,district_influence_enabled,influence_points_per_mission,influence_season_starts_at,influence_season_ends_at,races_enabled").eq("id",1).single(),
     supabase.from("world_events").select("id,title,status,starts_at,ends_at").order("created_at",{ascending:false}).limit(10),
     supabase.from("audit_log").select("id,action,reason,created_at,target_id").order("created_at",{ascending:false}).limit(12),
     supabase.from("contract_catalog").select("id,period,title,description,target_count,reward_cash,reward_xp,reward_respect,enabled,sort_order").order("period").order("sort_order"),
-    supabase.from("collectible_catalog").select("id,title,description,rarity,drop_weight,enabled,sort_order").order("sort_order")
+    supabase.from("collectible_catalog").select("id,title,description,rarity,drop_weight,enabled,sort_order").order("sort_order"),
+    supabase.from("race_track_catalog").select("id,title,district,description,checkpoint_count,min_checkpoint_seconds,max_run_seconds,reward_cash,reward_xp,reward_respect,enabled,sort_order").order("sort_order")
   ]);
-  const failed = [playersR,teamR,settingsR,eventsR,auditR,contractsR,collectiblesR].find(x=>x.error);
+  const failed = [playersR,teamR,settingsR,eventsR,auditR,contractsR,collectiblesR,raceTracksR].find(x=>x.error);
   if (failed) { status.textContent = "Panel sa nepodarilo načítať: " + failed.error.message; return; }
   const players = playersR.data || [], team = teamR.data || [];
   const settings = settingsR.data;
@@ -1175,6 +1176,49 @@ async function renderOwnerPanel() {
 
 
 
+
+
+  const raceSettingsCard=card("Podzemné preteky – nastavenia","Zapni alebo vypni časovky. Aktívny pretekársky pokus zostane možné dokončiť alebo zrušiť aj po vypnutí modulu.");
+  const racesEnabled=select(raceSettingsCard,[["true","Preteky zapnuté"],["false","Preteky vypnuté"]]);racesEnabled.value=String(settings.races_enabled);
+  button(raceSettingsCard,"Uložiť nastavenie pretekov",async()=>{
+    const {data,error}=await supabase.functions.invoke("owner-action",{body:{action:"set_race_settings",payload:{enabled:racesEnabled.value==="true",reason:"Nastavenie podzemných pretekov"}}});
+    if(error)throw error;if(data?.error)throw new Error(data.error);
+    showToast("Nastavenie pretekov bolo uložené.");await renderOwnerPanel();
+  });
+  const raceEditor=card("Editor pretekárskych tratí","Nastav checkpointy, minimálny čas medzi nimi, limit pokusu a odmeny. Trať nemožno upraviť, kým na nej niekto preteká.");
+  const raceRows=raceTracksR.data||[];
+  const raceSelect=select(raceEditor,[["__new__","＋ Nová trať"],...raceRows.map(t=>[t.id,t.title+" ("+t.district+")"])]);
+  const raceId=input(raceEditor,"ID trate (malé písmená, čísla a _)","text","",48);
+  const raceTitle=input(raceEditor,"Názov trate","text","",90);
+  const raceDistrict=select(raceEditor,[["Centrum","Centrum"],["Prístav","Prístav"],["Malá Itália","Malá Itália"],["Priemyselná zóna","Priemyselná zóna"],["Kasíno","Kasíno"],["Predmestie","Predmestie"]]);
+  const raceDescription=input(raceEditor,"Popis","text","",300);
+  const raceCheckpoints=input(raceEditor,"Počet checkpointov","number","3",3);raceCheckpoints.min="3";raceCheckpoints.max="20";
+  const raceMinSeconds=input(raceEditor,"Minimálny čas na checkpoint (sekundy)","number","4",3);raceMinSeconds.min="2";raceMinSeconds.max="60";
+  const raceMaxSeconds=input(raceEditor,"Maximálny čas pokusu (sekundy)","number","120",4);raceMaxSeconds.min="30";raceMaxSeconds.max="3600";
+  const raceCash=input(raceEditor,"Odmena – hotovosť","number","250",10);raceCash.min="0";raceCash.max="1000000";
+  const raceXp=input(raceEditor,"Odmena – XP","number","70",8);raceXp.min="0";raceXp.max="100000";
+  const raceRespect=input(raceEditor,"Odmena – rešpekt","number","10",8);raceRespect.min="0";raceRespect.max="100000";
+  const raceEnabled=select(raceEditor,[["true","Aktívna"],["false","Vypnutá"]]);
+  const fillRace=()=>{
+    const t=raceRows.find(x=>x.id===raceSelect.value);
+    raceId.value=t?.id||"";raceTitle.value=t?.title||"";raceDistrict.value=t?.district||"Prístav";
+    raceDescription.value=t?.description||"";raceCheckpoints.value=String(t?.checkpoint_count??3);
+    raceMinSeconds.value=String(t?.min_checkpoint_seconds??4);raceMaxSeconds.value=String(t?.max_run_seconds??120);
+    raceCash.value=String(t?.reward_cash??250);raceXp.value=String(t?.reward_xp??70);
+    raceRespect.value=String(t?.reward_respect??10);raceEnabled.value=String(t?.enabled??true);
+  };
+  raceSelect.addEventListener("change",fillRace);fillRace();
+  button(raceEditor,"Uložiť trať",async()=>{
+    if(!/^[a-z0-9_]{3,48}$/.test(raceId.value))throw new Error("ID musí mať 3–48 znakov: malé písmená, čísla alebo _.");
+    const {data,error}=await supabase.functions.invoke("owner-action",{body:{action:"upsert_race_track",payload:{
+      id:raceId.value,title:raceTitle.value,district:raceDistrict.value,description:raceDescription.value,
+      checkpoint_count:Number(raceCheckpoints.value),min_checkpoint_seconds:Number(raceMinSeconds.value),
+      max_run_seconds:Number(raceMaxSeconds.value),reward_cash:Number(raceCash.value),reward_xp:Number(raceXp.value),
+      reward_respect:Number(raceRespect.value),enabled:raceEnabled.value==="true",reason:"Úprava pretekárskej trate"
+    }}});
+    if(error)throw error;if(data?.error)throw new Error(data.error);
+    showToast("Pretekárska trať bola uložená a zapísaná do auditu.");await renderOwnerPanel();
+  });
 
   const influenceSettingsCard=card("Vplyv štvrtí – nastavenie sezóny","Majiteľ zapína súťaž, nastavuje body za mestskú prácu a dĺžku sezóny. Nový začiatok sezóny vytvorí nový rebríček bez mazania histórie.");
   const influenceEnabled=select(influenceSettingsCard,[["true","Súťaž zapnutá"],["false","Súťaž vypnutá"]]);influenceEnabled.value=String(settings.district_influence_enabled);
@@ -1320,7 +1364,7 @@ async function renderOwnerPanel() {
     ]},
     {title:"Nové moduly – návrh na rozšírenie",items:[
       ["Denné a týždenné kontrakty","Serverové denné a týždenné ciele, progres z dokončených prác a jednorazové odmeny.","Aktívny serverový modul · majiteľské nastavenia a audit"],
-      ["Podzemné preteky","Časovky, trate, kontrolné body a sezónny rebríček.","Návrh – vyžaduje jazdný engine a anti-cheat"],
+      ["Podzemné preteky","Serverové checkpointové časovky s minimálnym časom, limitom pokusu a rebríčkom najlepších časov.","Aktívny serverový modul · majiteľ nastavuje trate a odmeny"],
       ["Zberateľský trezor","Serverový album, náhodné nálezy pri mestských prácach a evidencia duplikátov.","Aktívny serverový modul · majiteľ nastavuje šancu a katalóg"],
       ["Mestská burza a aukcie","Hráčsky trh s kozmetickými a zberateľskými predmetmi.","Návrh – vyžaduje atómové obchodovanie"],
       ["Vplyv nad štvrťami","Sezónny rebríček rodín; body pribúdajú serverovo po dokončení práce v aktuálnej štvrti člena.","Aktívny serverový modul · majiteľ nastavuje sezónu a body"],
