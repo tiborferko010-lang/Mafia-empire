@@ -397,7 +397,61 @@ async function renderProfilePage() {
       showToast("Profil bol uložený.");await renderProfilePage();
     }catch(error){showToast(error?.message||"Profil sa nepodarilo uložiť.");save.disabled=false;}
   });
-}
+
+  const social=document.createElement("article");social.className="panel feature-card";box.append(social);
+  const socialTitle=document.createElement("h3");socialTitle.textContent="Priatelia a súperi";social.append(socialTitle);
+  const [outgoingR,incomingR,publicPlayersR]=await Promise.all([
+    supabase.from("player_relationships").select("id,owner_id,target_id,kind,status,created_at").eq("owner_id",currentUser.id),
+    supabase.from("player_relationships").select("id,owner_id,target_id,kind,status,created_at").eq("target_id",currentUser.id),
+    supabase.from("profiles").select("id,username").neq("id",currentUser.id).order("username").limit(50)
+  ]);
+  const socialError=outgoingR.error||incomingR.error||publicPlayersR.error;
+  if(socialError){const err=document.createElement("p");err.textContent="Sociálne údaje sa nepodarilo načítať.";social.append(err);return;}
+  const relations=[...(outgoingR.data||[]),...(incomingR.data||[])];
+  const names=new Map((publicPlayersR.data||[]).map(p=>[p.id,p.username]));
+  const relationName=r=>names.get(r.owner_id===currentUser.id?r.target_id:r.owner_id)||"Hráč";
+  const addAction=(parent,label,fn)=>{const b=document.createElement("button");b.type="button";b.className="action";b.textContent=label;b.addEventListener("click",async()=>{b.disabled=true;try{await fn();showToast("Sociálne údaje boli aktualizované.");await renderProfilePage();}catch(e){showToast(e?.message||"Operácia sa nepodarila.");b.disabled=false;}});parent.append(b);};
+  const list=document.createElement("div");list.className="feature-grid";social.append(list);
+  const incoming=relations.filter(r=>r.kind==="friend"&&r.status==="pending"&&r.target_id===currentUser.id);
+  const outgoing=relations.filter(r=>r.kind==="friend"&&r.status==="pending"&&r.owner_id===currentUser.id);
+  const accepted=relations.filter(r=>r.status==="accepted");
+  const addRelationRow=(r,label,actions=[])=>{
+    const row=document.createElement("div");row.className="feature-meta";row.style.cssText="padding:8px 0;border-bottom:1px solid #30251e";
+    const text=document.createElement("span");text.textContent=relationName(r)+" · "+label;row.append(text);
+    for(const [caption,fn] of actions)addAction(row,caption,fn);
+    list.append(row);
+  };
+  incoming.forEach(r=>addRelationRow(r,"žiada o priateľstvo",[
+    ["Prijať",async()=>{const {error}=await supabase.from("player_relationships").update({status:"accepted",updated_at:new Date().toISOString()}).eq("id",r.id);if(error)throw error;}],
+    ["Odmietnuť",async()=>{const {error}=await supabase.from("player_relationships").delete().eq("id",r.id);if(error)throw error;}
+  ]));
+  outgoing.forEach(r=>addRelationRow(r,"čaká na potvrdenie",[
+    ["Zrušiť",async()=>{const {error}=await supabase.from("player_relationships").delete().eq("id",r.id);if(error)throw error;}
+  ]));
+  accepted.forEach(r=>addRelationRow(r,r.kind==="friend"?"priateľ":"súper",[
+    ["Odstrániť",async()=>{const {error}=await supabase.from("player_relationships").delete().eq("id",r.id);if(error)throw error;}
+  ]));
+  if(!relations.length){const empty=document.createElement("p");empty.className="feature-meta";empty.textContent="Zatiaľ nemáš priateľov ani súperov.";social.append(empty);}
+  const searchCard=document.createElement("div");searchCard.style.cssText="margin-top:16px;padding-top:12px;border-top:1px solid #403126";
+  const searchTitle=document.createElement("h4");searchTitle.textContent="Nájsť hráča";searchCard.append(searchTitle);
+  const search=document.createElement("input");search.type="search";search.placeholder="Herné meno";search.style.cssText="width:100%;padding:10px;background:#090909;color:#fff;border:1px solid #59422a;border-radius:4px";
+  searchCard.append(search);
+  const playerList=document.createElement("div");playerList.className="uw-list";searchCard.append(playerList);social.append(searchCard);
+  const drawPlayers=()=>{
+    playerList.replaceChildren();
+    for(const player of (publicPlayersR.data||[]).filter(p=>p.username.toLowerCase().includes(search.value.trim().toLowerCase()))){
+      const existing=relations.find(r=>(r.owner_id===currentUser.id&&r.target_id===player.id)||(r.owner_id===player.id&&r.target_id===currentUser.id));
+      const row=document.createElement("div");row.className="uw-item";
+      const name=document.createElement("span");name.textContent=player.username;row.append(name);
+      if(existing){const label=document.createElement("small");label.textContent=existing.kind==="friend"?(existing.status==="accepted"?"Priateľstvo":"Žiadosť existuje"):"Označený ako súper";row.append(label);}
+      else{
+        addAction(row,"Priateľ",async()=>{const {error}=await supabase.from("player_relationships").insert({owner_id:currentUser.id,target_id:player.id,kind:"friend",status:"pending"});if(error)throw error;});
+        addAction(row,"Súper",async()=>{const {error}=await supabase.from("player_relationships").insert({owner_id:currentUser.id,target_id:player.id,kind:"enemy",status:"accepted"});if(error)throw error;});
+      }
+      playerList.append(row);
+    }
+  };
+  search.addEventListener("input",drawPlayers);drawPlayers();
 
 async function renderOwnerPanel() {
   const main = $(".main");
