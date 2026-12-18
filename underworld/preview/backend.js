@@ -518,6 +518,7 @@ document.body.append(gate);
 let mode = "signup";
 let currentUser = null;
 let currentProfile = null;
+let currentModeration = null;
 let activeRoom = "global";
 let activeOrganizationId = null;
 let chatChannel = null;
@@ -527,6 +528,7 @@ const $ = (selector, root=document) => root.querySelector(selector);
 const authError = (message="") => { $("#uwAuthError").textContent = message; };
 const showAuthMode = next => {
   mode = next;
+  $("#uwAuthForm").hidden = false;
   $("#uwAuthTitle").textContent = next === "signup" ? "Vstup do Lost Heaven" : "Vitaj späť";
   $("#uwAuthIntro").textContent = next === "signup"
     ? "Vytvor si účet. Herný postup a správy sa budú ukladať na server."
@@ -630,6 +632,19 @@ async function setRoom(room) {
   renderedIds = new Set();
   const input = $("#chatInput", page);
   const sendButton = $("#chatForm button[type=submit]", page);
+  if (currentModeration?.muted_until && new Date(currentModeration.muted_until).getTime() > Date.now()) {
+    if (chatChannel) {
+      await supabase.removeChannel(chatChannel);
+      chatChannel = null;
+    }
+    const note = document.createElement("div");
+    note.className = "chat-system";
+    note.textContent = "Tvoj chat je dočasne stíšený do " + new Date(currentModeration.muted_until).toLocaleString("sk-SK") + ".";
+    feed.append(note);
+    if (input) input.disabled = true;
+    if (sendButton) sendButton.disabled = true;
+    return;
+  }
   if (room === "family" && !activeOrganizationId) {
     if (chatChannel) {
       await supabase.removeChannel(chatChannel);
@@ -729,6 +744,25 @@ function attachChat() {
 
 async function enterGame(user) {
   currentUser = user;
+  const { data: moderation, error: moderationError } = await supabase
+    .from("player_moderation").select("muted_until,banned_until,reason")
+    .eq("user_id",user.id).maybeSingle();
+  if (moderationError) console.warn("Moderation state lookup:",moderationError.message);
+  currentModeration = moderation || null;
+  if (currentModeration?.banned_until && new Date(currentModeration.banned_until).getTime() > Date.now()) {
+    gate.style.display = "grid";
+    $("#uwAuthTitle").textContent = "Účet je dočasne zablokovaný";
+    $("#uwAuthIntro").textContent = (currentModeration.reason || "Prístup do hry je dočasne obmedzený.") + " Platnosť do " + new Date(currentModeration.banned_until).toLocaleString("sk-SK") + ".";
+    $("#uwAuthForm").hidden = true;
+    if (!$("#uwBanLogout")) {
+      const logout = document.createElement("button");
+      logout.id = "uwBanLogout"; logout.type = "button"; logout.className = "action";
+      logout.textContent = "Odhlásiť sa";
+      logout.addEventListener("click", async () => { await supabase.auth.signOut(); location.reload(); });
+      $(".uw-auth-card").append(logout);
+    }
+    return;
+  }
   const { data, error } = await supabase.from("profiles")
     .select("username,display_name,bio").eq("id", user.id).single();
   if (error || !data) {
