@@ -93,7 +93,7 @@ Panel je dostupný iba účtu s rolou owner. Každý privilegovaný príkaz sa o
 - **Tím a roly:** priraď zástupcu majiteľa, administrátora alebo moderátora. Rolu owner nemožno delegovať.
 - **Individuálne oprávnenia:** povoľ alebo zakáž konkrétne delegovateľné práva. Zákaz má prednosť.
 - **Ekonomika:** pripíš hráčovi hotovosť alebo kredity s dôvodom; transakcia sa zapíše do účtovnej knihy a auditu.
-- **Moderovanie:** mute alebo ban s dôvodom a časovým limitom; zrušenie obmedzení.
+- **Správa hráčov a profilov:** vyhľadaj hráča, oprav zobrazované meno, životopis, mesto, povolanie, motto alebo súkromie profilu. Používateľské meno a prihlasovacie údaje sa nemenia.\n- **Moderovanie:** mute alebo ban s dôvodom a časovým limitom; zrušenie obmedzení.
 - **Nastavenia sveta:** nastav klikací cooldown 0–60 sekúnd, regeneráciu a maximum energie, XP potrebné na úroveň a maximálnu úroveň hráča. Zmena XP krivky sa používa pri odmenách z misií, kontraktov, udalostí a pretekov. Energia zostáva zachovaná.
 - **Oznámenia:** publikuj správu, pripni ju alebo nastav expiraciu.
 - **Udalosti:** vytvor koncept, publikuj ho alebo ukonči.
