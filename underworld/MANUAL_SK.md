@@ -1,0 +1,147 @@
+# Underworld – kompletný herný manuál
+
+> Stav: pracovný manuál pre samostatný projekt Underworld. Rozlišuje serverové funkcie, lokálne prototypy a navrhnuté rozšírenia. Nič v tomto dokumente nemení produkčnú hru Mafia-empire.
+
+## 1. Začiatok a účet
+1. Vytvor účet herným menom, e-mailom a heslom alebo sa prihlás.
+2. Herné meno má 3–24 znakov: písmená, čísla a podčiarkovník.
+3. Ak je potvrdenie e-mailu zapnuté, registrácia čaká na potvrdenie. Zabudnuté heslo sa obnovuje cez odkaz na e-mail.
+4. Po prihlásení sa načíta profil, peňaženka, stav postavy a nastavenia sveta.
+5. Rola majiteľa sa načíta z dôveryhodných serverových metadát; po zmene roly sa odhlás a znovu prihlás.
+
+## 2. Postava, úroveň a energia
+- Postup postavy tvorí úroveň, skúsenosti (XP), rešpekt a energia.
+- Energia sa regeneruje samostatne. Akcia má navyše krátky klikací cooldown; tieto mechaniky sa nesmú zamieňať.
+- Čísla v hernom rozhraní používajú bodku ako oddeľovač tisícov.
+- Profil obsahuje herné meno, motto, životopis a verejné údaje; citlivé údaje nezverejňuj.
+
+## 3. Mapa a mestské štvrte
+Mesto Lost Heaven má šesť oblastí:
+- **Centrum** – obchod, kontakty a mestské úlohy.
+- **Prístav** – logistika, zásielky a pracovné úlohy.
+- **Malá Itália** – príbehové kontakty a rodinné zázemie.
+- **Priemyselná zóna** – podniky a pracovné príležitosti.
+- **Kasíno** – spoločenské a eventové miesto v hernom svete.
+- **Predmestie** – bývanie a pokojnejšie aktivity.
+
+Mapa je zatiaľ ilustrovaný prototyp s klikateľnými bodmi, nie plne simulované 2.5D mesto.
+
+## 4. Príbehové misie a mestské práce
+- Misie sú príbehová línia; mestské práce sú opakované úlohy.
+- Vyber úlohu, skontroluj požiadavky a odmenu, potom ju prijmi.
+- Dokončenie musí potvrdiť server, aby sa odmena pripísala do účtu.
+- Akcia, ktorá ešte používa lokálny demo stav, nie je skutočným serverovým postupom.
+
+## 5. Podniky a ekonomika
+- Podniky predstavujú dlhodobú investíciu a zdroj príjmu.
+- Pred nákupom skontroluj cenu a dostupný zostatok.
+- Hotovosť a kredity sú oddelené meny.
+- Serverové transakcie zapisujú zmeny do účtovnej knihy; lokálne ukážkové zostatky nepovažuj za reálne.
+
+## 6. Garáž a vozidlá
+- Garáž slúži na prehľad vozidiel a výber aktívneho vozidla.
+- Vlastníctvo a aktívne vozidlo musia byť potvrdené serverom.
+- Zatiaľ sa nesmie predpokladať plnohodnotná jazda v otvorenom meste.
+
+## 7. Nehnuteľnosti
+- Nehnuteľnosti predstavujú bývanie a potenciálny pasívny príjem.
+- Pred nákupom skontroluj cenu a výnos.
+- Vlastníctvo a výplaty majú byť serverové; ukážkové prvky označené ako demo nie sú produkčné transakcie.
+
+## 8. Inventár
+- Inventár zhromažďuje predmety postavy.
+- Katalóg predmetov určuje dostupné položky; vlastné množstvá sa musia načítavať z účtu.
+- Predmety nepoužívaj ani nepredávaj, ak rozhranie výslovne nepotvrdzuje serverovú operáciu.
+
+## 9. Rodina / organizácia
+- Hráč môže vytvoriť organizáciu alebo sa pridať cez pozvánku.
+- Členstvo a roly sú uložené na serveri.
+- Vedúci organizácie spravuje členov v rámci svojich oprávnení.
+- Pozvánky a zmeny členstva majú byť auditované a chránené proti prevzatiu cudzieho účtu.
+
+## 10. Chat
+- Miestnosti: globálna, rodinná, obchodná a pomoc.
+- Správy sa odosielajú pod identitou prihláseného profilu; meno odosielateľa určuje server.
+- Rešpektuj pravidlá komunity. Chat je serverový; jeho správanie a rozloženie sa nemení bez samostatného zadania.
+
+## 11. Rebríček, profil a vzťahy
+- Rebríček porovnáva rešpekt, úroveň a XP.
+- Profil umožňuje predstaviť postavu.
+- Priateľstvá a súperstvá sú herné vzťahy; posielaj žiadosti korektne a rešpektuj súkromie hráčov.
+
+## 12. Časovače a väzenie
+- Časovače zobrazujú regeneráciu energie, príjem podnikov a prípadné väzenské obmedzenia.
+- Väzenský čas musí byť autoritatívne vypočítaný serverom.
+- Nulový klikací cooldown neznamená odstránenie energie.
+
+## 13. Oznámenia a svetové udalosti
+- Oznámenia informujú hráčov o zmenách a novinkách.
+- Svetové udalosti majú názov, popis, začiatok, koniec a stav koncept/publikované/ukončené.
+- Majiteľ vytvára koncept, skontroluje čas a obsah a následne ho publikuje.
+
+## 14. Panel majiteľa
+Panel je dostupný iba účtu s rolou owner. Každý privilegovaný príkaz sa overuje na serveri.
+- **Tím a roly:** priraď zástupcu majiteľa, administrátora alebo moderátora. Rolu owner nemožno delegovať.
+- **Individuálne oprávnenia:** povoľ alebo zakáž konkrétne delegovateľné práva. Zákaz má prednosť.
+- **Ekonomika:** pripíš hráčovi hotovosť alebo kredity s dôvodom; transakcia sa zapíše do účtovnej knihy a auditu.
+- **Moderovanie:** mute alebo ban s dôvodom a časovým limitom; zrušenie obmedzení.
+- **Nastavenia sveta:** nastav klikací cooldown 0–60 sekúnd, regeneráciu energie a maximálnu energiu. Energia zostáva zachovaná.
+- **Oznámenia:** publikuj správu, pripni ju alebo nastav expiraciu.
+- **Udalosti:** vytvor koncept, publikuj ho alebo ukonči.
+- **Audit:** skontroluj posledné citlivé operácie.
+
+Majiteľské práva nikdy nevkladaj do používateľských metadát, lokálneho úložiska ani klientského prepínača. Oprávnenie sa overuje na serveri.
+
+## 15. Nové moduly – návrh rozšírenia
+Tieto moduly sú návrhy dizajnu, nie hotové serverové funkcie. Pred sprístupnením hráčom potrebujú databázu, serverové pravidlá, UI, testy a záznam v audite.
+
+### A. Denné a týždenné kontrakty
+- Každý deň sa hráčovi ponúknu 3 kontrakty rôznej náročnosti.
+- Príklady: dokonči mestskú prácu, navštív dve štvrte, získaj rešpekt, pomôž členovi rodiny.
+- Odmeny: XP, rešpekt, kozmetické žetóny; bez pay-to-win výhody.
+- Ochrana: server generuje kontrakty, kontroluje progres a bráni opakovanému vyberaniu odmien.
+- Majiteľ: nastaví počet kontraktov, obnovovací čas, obtiažnosť, odmeny a vypne/zapne sezónu.
+
+### B. Podzemné preteky
+- Krátke časovky na uzavretých mestských tratiach, sólo aj asynchrónne rebríčky priateľov.
+- Výsledok sa počíta serverom z kontrolných bodov; klient nesmie posielať vlastný čas ako dôveryhodný výsledok.
+- Odmeny: rešpekt, kozmetické diely a titul jazdca.
+- Majiteľ: spravuje trate, vstupné podmienky, sezónu, limity odmien a pravidlá férovosti.
+- Nejde o otvorené pretekanie v meste, kým nebude hotový jazdný engine.
+
+### C. Zberateľský trezor
+- Zbieraj tematické série: staré fotografie Lost Heaven, novinové výstrižky, klubové odznaky a automobilové plakety.
+- Predmety získavaj hraním misií, kontraktov a udalostí; duplikáty možno vymeniť.
+- Kompletná séria odomkne titul, profilový rám alebo dekoráciu.
+- Majiteľ: vytvára série, nastavuje dostupnosť, pravdepodobnosti a odmeny; všetko musí byť auditované a bez skrytých platených náhodných balíčkov.
+
+### D. Mestská burza a aukcie
+- Hráči ponúkajú obchodovateľné kozmetické a zberateľské predmety.
+- Peňažné ponuky majú časový limit, minimálny krok a serverové uzamknutie predmetu/peňazí.
+- Ochrana: atómové transakcie, ochrana proti vlastnému prihadzovaniu, duplicitnému nákupu a manipulácii.
+- Majiteľ: nastaví poplatok, limity ponúk, zakázané predmety a môže pozastaviť trh.
+- Bez reálnych peňazí a bez hazardných mechaník.
+
+### E. Vplyv nad štvrťami
+- Rodiny súťažia o vplyv v šiestich mestských štvrtiach cez komunitné výzvy.
+- Vplyv sa získava úlohami, dodávkami a obranou reputácie; nie opakovaným spamom.
+- Výhody sú kozmetické a spoločenské: erb na mape, titul, klubová miestnosť.
+- Majiteľ: nastaví dĺžku sezóny, ciele, limity bodov, odmeny a pravidlá resetu.
+
+### F. Klubové večery a živé udalosti
+- Kalendár víkendových udalostí: zraz vozidiel, aukčný deň, fotografická výzva, rodinný turnaj.
+- Hráči sa registrujú, plnia úlohy a získajú odznaky.
+- Majiteľ: vytvára udalosti, harmonogram, kapacitu, pravidlá a odmeny; oznamuje ich v hre.
+
+## 16. Bezpečnosť a férovosť
+- Nikdy nezdieľaj heslo ani prihlasovacie odkazy.
+- Majiteľské operácie musia byť serverovo overené a auditované.
+- Ekonomika, XP, predmety, preteky a odmeny sa nesmú dôverovať klientovi.
+- Každý nový modul potrebuje testy RLS, oprávnení, opakovaných požiadaviek, súbežných transakcií a hraničných hodnôt.
+- Zmeny nového Underworld projektu sa držia oddelene od produkčnej hry.
+
+## 17. Stav implementácie
+- **Serverové základy:** autentifikácia, profily, peňaženka, stav hráča, misie/ekonomické akcie, organizácie, garážové/majetkové/inventárové akcie a majiteľské operácie – podľa konkrétneho modulu.
+- **Prototyp / treba overiť v prehliadači:** niektoré vizuálne stránky, mapa, lokálne ukážkové prvky a časti správy.
+- **Navrhnuté rozšírenia:** kontrakty, podzemné preteky, zberateľský trezor, mestská burza, vplyv nad štvrťami a klubové večery.
+- Automatické unit/syntax/RBAC testy nie sú náhradou za reálne browser E2E, multiplayer, záťažové a bezpečnostné testy.
