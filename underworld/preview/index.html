@@ -134,6 +134,21 @@ function showOwnerDemo(){
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.page==="Panel majiteľa"){showOwnerDemo();}else{const old=document.getElementById("ownerPreview");if(old)old.remove();const d=document.getElementById("districts"),l=document.querySelector(".lower");if(d)d.style.display="grid";if(l)l.style.display="grid";}}));
 
 
+// Local-only mission progression demo. This is intentionally not a server save system.
+const missionRewards=[{cash:1200,respect:35,xp:100,energy:10},{cash:850,respect:20,xp:80,energy:10},{cash:300,respect:50,xp:120,energy:5}];
+const demoSaveKey="underworld-demo-progress-v1";
+function loadDemoProgress(){
+ try{const saved=JSON.parse(localStorage.getItem(demoSaveKey)||"null");if(saved&&typeof saved.cash==="number"&&typeof saved.respect==="number"&&typeof saved.xp==="number"&&typeof saved.energy==="number"&&saved.missions&&typeof saved.missions==="object")return saved;}catch(e){}
+ return {cash:24850,respect:8420,xp:0,energy:78,missions:{}};
+}
+let demoProgress=loadDemoProgress();
+function saveDemoProgress(){try{localStorage.setItem(demoSaveKey,JSON.stringify(demoProgress));}catch(e){toast("Prehliadač nedovolil uložiť ukážkový postup.");}}
+function renderDemoStats(){
+ const stats=document.querySelectorAll(".stats .stat strong");
+ if(stats.length===4){stats[0].textContent="€ "+demoProgress.cash.toLocaleString("sk-SK");stats[1].textContent=demoProgress.respect.toLocaleString("sk-SK");stats[2].textContent=demoProgress.energy+" / 100";stats[3].textContent="Úroveň "+(1+Math.floor(demoProgress.xp/500));}
+}
+renderDemoStats();
+
 const pageContent={
 "Misie":{heading:"Príbehové a dennodenné úlohy",cards:[
 ["◆","Starý dlh","Dostav sa za Donom Belluccim a vyjednaj splatenie dlhu.","ODMENA · 1 200 €","Prijať úlohu"],
@@ -172,7 +187,7 @@ document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",(
  const box=document.createElement("section");box.className="feature-page";box.id="featurePage";
  const heading=document.createElement("div");heading.className="sectionhead";heading.innerHTML="<h2>"+data.heading+"</h2><small>DEMO OBSAH · UKÁŽKA HERNÝCH SYSTÉMOV</small>";box.append(heading);
  const grid=document.createElement("div");grid.className="feature-grid";
- data.cards.forEach(([symbol,title,desc,meta,action])=>{const card=document.createElement("article");card.className="panel feature-card";card.innerHTML='<div class="symbol">'+symbol+'</div><h3>'+title+'</h3><p>'+desc+'</p><div class="feature-meta">'+meta+'</div><button class="action">'+action+'</button>';card.querySelector("button").addEventListener("click",()=>toast("Demo akcia: "+action+" — herný systém sa ešte vyvíja."));grid.append(card);});
+ data.cards.forEach(([symbol,title,desc,meta,action])=>{const cardIndex=grid.children.length;const card=document.createElement("article");card.className="panel feature-card";card.innerHTML='<div class="symbol">'+symbol+'</div><h3>'+title+'</h3><p>'+desc+'</p><div class="feature-meta">'+meta+'</div><button class="action">'+action+'</button>';const btn=card.querySelector("button");if(page==="Misie"){const status=demoProgress.missions[cardIndex]||"new";const reward=missionRewards[cardIndex];const metaEl=card.querySelector(".feature-meta");if(status==="done"){btn.textContent="Dokončené ✓";btn.disabled=true;metaEl.textContent="ZÍSKANÉ · "+reward.cash.toLocaleString("sk-SK")+" € · "+reward.respect+" rešpektu";}else if(status==="accepted"){btn.textContent="Dokončiť úlohu";metaEl.textContent="PRIJATÉ · odmena "+reward.cash+" € + "+reward.respect+" rešpektu";}btn.addEventListener("click",()=>{const current=demoProgress.missions[cardIndex]||"new";if(current==="new"){demoProgress.missions[cardIndex]="accepted";saveDemoProgress();btn.textContent="Dokončiť úlohu";metaEl.textContent="PRIJATÉ · odmena "+reward.cash+" € + "+reward.respect+" rešpektu";toast("Úloha prijatá: "+title);}else if(current==="accepted"){if(demoProgress.energy<reward.energy){toast("Nemáš dosť energie. Počkaj na jej obnovu.");return;}demoProgress.energy-=reward.energy;demoProgress.cash+=reward.cash;demoProgress.respect+=reward.respect;demoProgress.xp+=reward.xp;demoProgress.missions[cardIndex]="done";saveDemoProgress();renderDemoStats();btn.textContent="Dokončené ✓";btn.disabled=true;metaEl.textContent="ZÍSKANÉ · "+reward.cash.toLocaleString("sk-SK")+" € · "+reward.respect+" rešpektu";toast("Úloha splnená! Získal si "+reward.cash+" € a "+reward.respect+" rešpektu.");}});}else btn.addEventListener("click",()=>toast("Demo akcia: "+action+" — herný systém sa ešte vyvíja."));grid.append(card);});
  box.append(grid);document.querySelector(".stats").after(box);
 }));
 
