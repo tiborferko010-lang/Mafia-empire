@@ -135,3 +135,20 @@ test("a completed mission can award at most one collectible", async () => {
   assert.ok(migration.includes("returning collectible_id into v_recorded_id"));
   assert.ok(migration.includes("if v_recorded_id is null then return new"));
 });
+
+test("district influence is seasonal, organization-based and owner-configurable", async () => {
+  const backend = await readFile(new URL("../preview/backend.js", import.meta.url), "utf8");
+  const edge = await readFile(new URL("../supabase/functions/district-influence-action/index.ts", import.meta.url), "utf8");
+  const ownerAction = await readFile(new URL("../supabase/functions/owner-action/index.ts", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261218233940_server_backed_district_influence.sql", import.meta.url), "utf8");
+  const manual = await readFile(new URL("../MANUAL_SK.md", import.meta.url), "utf8");
+  assert.match(backend, /async function renderDistrictInfluencePage/);
+  assert.match(backend, /districtInfluenceAction\("travel"/);
+  assert.match(backend, /set_district_influence_settings/);
+  assert.match(edge, /underworld_district_influence_action/);
+  assert.match(ownerAction, /underworld_district_influence_admin_action/);
+  assert.match(migration, /award_district_influence_after_mission_completion/);
+  assert.match(migration, /district_influence_contributions/);
+  assert.match(migration, /influence_season_starts_at/);
+  assert.match(manual, /sezónny rebríček a bodovanie rodín sú implementované/i);
+});
