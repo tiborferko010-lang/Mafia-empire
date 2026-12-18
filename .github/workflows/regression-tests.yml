@@ -21,3 +21,71 @@ jobs:
           node-version: 20
       - name: Run regression tests
         run: npm test
+
+  database-integration:
+    if: github.ref == 'refs/heads/audit/regression-baseline-2026-12-18' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: mafia_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d mafia_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mafia_test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Prepare disposable database fixture
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          create role anon nologin;
+          create role authenticated nologin;
+          create role service_role nologin;
+          create table public.players (
+            username text primary key,
+            role text,
+            cash bigint,
+            bank bigint,
+            bank_actions integer,
+            bank_actions_day date,
+            bank_actions_bonus integer
+          );
+          grant select, update on public.players to service_role;
+          SQL
+      - name: Apply database migrations to disposable PostgreSQL
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261218000000_atomic_bank_operation.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261218000001_atomic_player_cash_transfer.sql
+      - name: Verify transfer validation and idempotency
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f test/sql/atomic-player-cash-transfer.sql
+      - name: Verify concurrent transfers
+        run: |
+          for i in $(seq 1 10); do
+            suffix=$(printf "%012x" "$i")
+            request_id="00000000-0000-4000-8000-${suffix}"
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atc "select public.perform_player_cash_transfer('$request_id', 'parallel_sender', 'parallel_recipient', 100);" &
+          done
+          wait
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          do $test$
+          begin
+            if (select cash from public.players where username = 'parallel_sender') <> 0
+               or (select cash from public.players where username = 'parallel_recipient') <> 1000 then
+              raise exception 'Concurrent transfers produced incorrect balances';
+            end if;
+          end;
+          $test$;
+          SQL
