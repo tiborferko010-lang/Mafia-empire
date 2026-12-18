@@ -218,7 +218,7 @@ function loadDemoProgress(){
  try{const saved=JSON.parse(localStorage.getItem(demoSaveKey)||"null");if(saved&&typeof saved.cash==="number"&&typeof saved.respect==="number"&&typeof saved.xp==="number"&&typeof saved.energy==="number"&&saved.missions&&typeof saved.missions==="object")return saved;}catch(e){}
  return {cash:24850,credits:120,respect:8420,xp:0,energy:78,missions:{}};
 }
-let demoProgress=loadDemoProgress();
+let demoProgress=loadDemoProgress();if(typeof demoProgress.credits!=="number"||!Number.isFinite(demoProgress.credits)||demoProgress.credits<0)demoProgress.credits=120;
 function saveDemoProgress(){try{localStorage.setItem(demoSaveKey,JSON.stringify(demoProgress));}catch(e){toast("Prehliadač nedovolil uložiť ukážkový postup.");}}
 function renderDemoStats(){
  const stats=document.querySelectorAll(".stats .stat strong");
