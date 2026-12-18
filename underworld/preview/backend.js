@@ -1160,7 +1160,7 @@ async function renderOwnerPanel() {
   const stats = $(".stats"); if (stats) stats.after(box); else main.append(box);
 
   const [playersR,teamR,settingsR,eventsR,auditR,contractsR,collectiblesR,raceTracksR,missionsR,businessesR,vehiclesR,propertiesR,itemsR] = await Promise.all([
-    supabase.from("profiles").select("id,username,display_name").order("created_at",{ascending:false}).limit(100),
+    supabase.from("profiles").select("id,username,display_name,bio,city,occupation,motto,visibility,created_at").order("created_at",{ascending:false}).limit(100),
     supabase.from("team_members").select("user_id,role,permission_grants,permission_denies,updated_at"),
     supabase.from("world_settings").select("max_energy,energy_regen_seconds,action_cooldown_seconds,xp_per_level,max_player_level,contracts_enabled,daily_contracts_enabled,weekly_contracts_enabled,collectibles_enabled,collectible_drop_chance,district_influence_enabled,influence_points_per_mission,influence_season_starts_at,influence_season_ends_at,races_enabled,market_enabled,market_fee_percent,market_max_active_listings,market_min_bid_increment").eq("id",1).single(),
     supabase.from("world_events").select("id,title,status,starts_at,ends_at").order("created_at",{ascending:false}).limit(10),
@@ -1262,6 +1262,30 @@ async function renderOwnerPanel() {
       showToast("Moderátorský zásah bol uložený.");await renderOwnerPanel();
     });
   }
+
+
+  const profileCard=card("Úprava profilu hráča","Majiteľ môže opraviť zobrazované meno, životopis, mesto, povolanie, motto a viditeľnosť. Používateľské meno a prihlasovacie údaje sa nemenia.");
+  const profileOptions=players.map(p=>[p.id,p.username+" · "+p.display_name]);
+  if(profileOptions.length){
+    const profileTarget=select(profileCard,profileOptions);
+    const displayName=input(profileCard,"Zobrazované meno","text","",40);
+    const city=input(profileCard,"Mesto","text","",80);
+    const occupation=input(profileCard,"Povolanie","text","",80);
+    const motto=input(profileCard,"Motto","text","",120);
+    const bio=document.createElement("textarea");bio.maxLength=500;bio.rows=4;bio.placeholder="Životopis (max. 500 znakov)";bio.style.cssText="width:100%;margin:6px 0;padding:10px;background:#100d0b;color:#f5e8d0;border:1px solid #55432b;border-radius:6px";profileCard.append(bio);
+    const visibility=select(profileCard,[["public","Verejný profil"],["private","Súkromný profil"]]);
+    const fillProfile=()=>{
+      const p=players.find(x=>x.id===profileTarget.value);if(!p)return;
+      displayName.value=p.display_name||"";city.value=p.city||"";occupation.value=p.occupation||"";
+      motto.value=p.motto||"";bio.value=p.bio||"";visibility.value=p.visibility||"public";
+    };
+    profileTarget.addEventListener("change",fillProfile);fillProfile();
+    button(profileCard,"Uložiť opravu profilu",async()=>{
+      await ownerAction("update_player_profile",{target_id:profileTarget.value,display_name:displayName.value,bio:bio.value,
+        city:city.value,occupation:occupation.value,motto:motto.value,visibility:visibility.value,reason:"Oprava profilu majiteľom"});
+      showToast("Profil hráča bol upravený a zapísaný do auditu.");await renderOwnerPanel();
+    });
+  }else profileCard.append(document.createTextNode("Zatiaľ nie sú dostupné profily."));
 
   const settingsCard=card("Nastavenia sveta","Klikací cooldown a regenerácia energie sú oddelené. Energia zostáva súčasťou hry.");
   const cooldown=input(settingsCard,"Cooldown v sekundách","number",String(settings.action_cooldown_seconds),2);cooldown.min="0";cooldown.max="60";
