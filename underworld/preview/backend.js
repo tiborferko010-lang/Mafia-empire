@@ -147,7 +147,7 @@ function attachWorldRealtime() {
 async function renderBusinesses() {
   const main = $(".main");
   if (!main || !currentUser) return;
-  ["featurePage","ownerPreview","playerProfilePage","uwPage"].forEach(id => document.getElementById(id)?.remove());
+  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile"].forEach(id => document.getElementById(id)?.remove());
   const districts = $("#districts"), lower = $(".lower");
   if (districts) districts.style.display = "none";
   if (lower) lower.style.display = "none";
@@ -595,6 +595,8 @@ document.addEventListener("click", event => {
   if (pageButton.dataset.page !== "Podniky") {
     document.getElementById("underworldBusinesses")?.remove();
     document.getElementById("underworldFamily")?.remove();
+    document.getElementById("underworldOwner")?.remove();
+    document.getElementById("underworldProfile")?.remove();
     return;
   }
   const button = pageButton;
