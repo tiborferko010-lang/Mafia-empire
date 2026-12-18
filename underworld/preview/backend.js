@@ -89,7 +89,7 @@ $("#uwAuthForm").addEventListener("submit", async event => {
     if (mode === "signup") {
       const { data, error } = await supabase.auth.signUp({
         email, password,
-        options: { data: { username, display_name: username } }
+        options: { data: { username, display_name: username }, emailRedirectTo: window.location.origin }
       });
       if (error) throw error;
       if (!data.session) {
@@ -164,6 +164,14 @@ async function setRoom(room) {
     await supabase.removeChannel(chatChannel);
     chatChannel = null;
   }
+  chatChannel = supabase.channel("underworld-chat-" + room)
+    .on("postgres_changes", {
+      event:"INSERT", schema:"public", table:"chat_messages", filter:"room=eq." + room
+    }, payload => {
+      drawMessage(payload.new);
+      feed.scrollTop = feed.scrollHeight;
+    })
+    .subscribe();
   const { data, error } = await supabase.from("chat_messages")
     .select("id,room,user_id,username,body,created_at")
     .eq("room", room).order("created_at", {ascending:true}).limit(100);
@@ -176,14 +184,6 @@ async function setRoom(room) {
   }
   (data || []).forEach(drawMessage);
   feed.scrollTop = feed.scrollHeight;
-  chatChannel = supabase.channel("underworld-chat-" + room)
-    .on("postgres_changes", {
-      event:"INSERT", schema:"public", table:"chat_messages", filter:"room=eq." + room
-    }, payload => {
-      drawMessage(payload.new);
-      feed.scrollTop = feed.scrollHeight;
-    })
-    .subscribe();
 }
 
 async function sendServerMessage(event) {
@@ -255,6 +255,10 @@ async function enterGame(user) {
   window.underworldProfile = data;
   gate.style.display = "none";
   installAccountChip(data);
+  const isOwner = user.app_metadata?.role === "owner";
+  document.querySelectorAll('[data-page="Panel majiteľa"], [data-uw="Správa hráčov"]').forEach(button => {
+    button.hidden = !isOwner;
+  });
   attachChat();
   await setRoom(activeRoom);
   const note = $("#chatPage .game-chat-note");
