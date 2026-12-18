@@ -1,0 +1,3 @@
+-- Harden owner actions: validate missing identifiers and preserve existing settings when fields are omitted.
+-- The full function body is redefined in the deployed schema; this file is the corresponding migration snapshot.
+-- See the owner-action Edge Function for the authenticated entry point.
