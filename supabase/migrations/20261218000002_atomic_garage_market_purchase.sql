@@ -23,9 +23,12 @@ begin
  select * into v_car from public.garage_cars where id=p_car_id and listed_price is not null for update;
  if not found then
   select * into v_existing from public.garage_market_purchases where request_id=p_request_id;
-  if found and v_existing.buyer_username=p_buyer_username and v_existing.car_id=p_car_id then
-   select * into v_buyer from public.players where username=p_buyer_username;
-   return jsonb_build_object('ok',true,'duplicate',true,'buyer',to_jsonb(v_buyer),'seller_username',v_existing.seller_username,'price',v_existing.price);
+  if found then
+   if v_existing.buyer_username=p_buyer_username and v_existing.car_id=p_car_id then
+    select * into v_buyer from public.players where username=p_buyer_username;
+    return jsonb_build_object('ok',true,'duplicate',true,'buyer',to_jsonb(v_buyer),'seller_username',v_existing.seller_username,'price',v_existing.price);
+   end if;
+   return jsonb_build_object('ok',false,'code','request_id_conflict');
   end if;
   return jsonb_build_object('ok',false,'code','listing_unavailable');
  end if;
