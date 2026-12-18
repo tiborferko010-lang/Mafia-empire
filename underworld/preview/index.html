@@ -229,6 +229,7 @@ document.querySelectorAll("[data-action]").forEach(b=>b.addEventListener("click"
   try{
    const result=await window.underworldDistrictInfluenceAction("travel",{district});
    window.underworldCurrentDistrict=district;
+   document.querySelectorAll(".map-pin").forEach(pin=>pin.classList.toggle("active",pin.dataset.action===district));
    const summary=document.querySelector(".player-summary");
    if(summary){
     let marker=summary.querySelector(".player-district-indicator");
@@ -518,7 +519,7 @@ document.addEventListener("click",event=>{
 .city-map-canvas{position:relative;overflow:hidden;border:1px solid #6c5735;border-radius:8px;background:#15241f;isolation:isolate}
 .city-map-art{display:block;width:100%;height:auto;min-height:220px}
 .map-pin{position:absolute;z-index:2;display:flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid #d5b16b;border-radius:20px;background:#17130fe8;color:#f6dfb0;font-size:11px;box-shadow:0 3px 14px #0009;cursor:pointer;transform:translate(-50%,-50%);transition:transform .18s,background .18s}
-.map-pin b{font-size:14px;color:#e5bc70}.map-pin:hover{background:#5b321e;transform:translate(-50%,-50%) scale(1.07)}
+.map-pin b{font-size:14px;color:#e5bc70}.map-pin:hover,.map-pin.active{background:#5b321e;transform:translate(-50%,-50%) scale(1.07);box-shadow:0 0 0 2px #e4c07855,0 3px 14px #0009}
 .pin-center{left:41%;top:27%}.pin-port{left:29%;top:76%}.pin-italy{left:14%;top:51%}.pin-industry{left:59%;top:51%}.pin-casino{left:67%;top:23%}.pin-suburb{left:86%;top:51%}
 .map-compass{position:absolute;right:13px;top:12px;color:#e4c88f;text-align:center;font:11px Georgia,serif;opacity:.8}
 .city-map-foot{display:flex;justify-content:space-between;gap:10px;padding:10px 3px 0;color:#a99a7e;font-size:10px;letter-spacing:.6px}
