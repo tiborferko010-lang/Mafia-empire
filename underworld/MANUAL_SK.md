@@ -108,11 +108,16 @@ Majiteľské práva nikdy nevkladaj do používateľských metadát, lokálneho 
 
 
 ### B. Podzemné preteky
-- Krátke časovky na uzavretých mestských tratiach, sólo aj asynchrónne rebríčky priateľov.
-- Výsledok sa počíta serverom z kontrolných bodov; klient nesmie posielať vlastný čas ako dôveryhodný výsledok.
-- Odmeny: rešpekt, kozmetické diely a titul jazdca.
-- Majiteľ: spravuje trate, vstupné podmienky, sezónu, limity odmien a pravidlá férovosti.
-- Nejde o otvorené pretekanie v meste, kým nebude hotový jazdný engine.
+**Stav: serverové checkpointové časovky sú implementované v testovacej verzii.**
+
+- V hre je položka **Preteky** s tromi traťami: Prístavný šprint, Priemyselný okruh a Nočný okruh kasína.
+- Hráč odštartuje pokus a postupne prechádza checkpointy v správnom poradí.
+- Čas meria databázový server. Každý checkpoint má minimálny čas a celý pokus má maximálny časový limit; klient neposiela dôveryhodný výsledný čas.
+- Po dokončení posledného checkpointu server vyplatí hotovosť, XP a rešpekt a uloží čas do rebríčka.
+- Rozbehnutý pokus možno zrušiť. Jeden hráč môže mať naraz iba jeden aktívny pokus.
+- Majiteľ zapína/vypína preteky, upravuje trate, počet checkpointov, minimálne časy, limit pokusu a odmeny. Trať nemožno meniť, kým na nej niekto preteká.
+- **Toto je checkpointová časovka, nie hotový voľný 3D jazdný simulátor.** Otvorené jazdenie a fyzikálny model vozidiel zostávajú ďalšou etapou.
+
 
 ### C. Zberateľský trezor
 **Stav: serverový album a náhodné nálezy pri dokončení mestských prác sú implementované v testovacej verzii.**
@@ -166,5 +171,6 @@ Majiteľské práva nikdy nevkladaj do používateľských metadát, lokálneho 
 ## 17. Stav implementácie
 - **Serverové základy:** autentifikácia, profily, peňaženka, stav hráča, misie/ekonomické akcie, organizácie, garážové/majetkové/inventárové akcie a majiteľské operácie – podľa konkrétneho modulu.
 - **Prototyp / treba overiť v prehliadači:** niektoré vizuálne stránky, mapa, lokálne ukážkové prvky a časti správy.
-- **Navrhnuté rozšírenia:** kontrakty, podzemné preteky, zberateľský trezor, mestská burza, vplyv nad štvrťami a klubové večery.
+- **Serverové moduly v testovacej verzii:** denné/týždenné kontrakty, registrácia a odmeny živých udalostí, zberateľský trezor s nálezmi, sezónny vplyv rodín nad štvrťami a checkpointové preteky.
+- **Ešte navrhnuté rozšírenie:** mestská burza a aukcie; pred spustením potrebuje bezpečné rezervácie peňazí/predmetov a transakčné testy.
 - Automatické unit/syntax/RBAC testy nie sú náhradou za reálne browser E2E, multiplayer, záťažové a bezpečnostné testy.
