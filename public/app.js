@@ -810,7 +810,8 @@ if ($("crimeGrid")) $("crimeGrid").addEventListener("click", async event => {
     toast(data.result);
     loadCrimes();
     loadTimers();
-    // Po každom dokončenom pokuse vráť hráča na hlavnú stránku s časovačmi.
+    // Najprv nechaj hráča zobraziť výsledok, potom otvor hlavnú stránku s časovačmi.
+    await new Promise(resolve => setTimeout(resolve, 2200));
     activatePage("timers");
   } catch (error) {
     toast(error.message);
