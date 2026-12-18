@@ -411,6 +411,16 @@ document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",(
 (()=>{const main=document.querySelector(".main"),summary=document.querySelector(".player-summary"),welcome=main?.querySelector(".welcome");if(!main||!summary||!welcome)return;summary.classList.add("central-player-overview");main.insertBefore(summary,welcome);})();
 </script>
 
+<script id="underworld-page-cleanup">
+// Pred prepnutím sekcie odstráň iba dočasný obsah; navigácia, stav hráča a chat zostávajú.
+document.addEventListener("click",event=>{
+ const nav=event.target.closest("[data-page]");
+ if(!nav)return;
+ ["featurePage","ownerPreview","playerProfilePage","uwPage"].forEach(id=>{
+   document.getElementById(id)?.remove();
+ });
+},true);
+</script>
 </body></html>
 <style id="persistent-game-layout-v2">
 /* Keep navigation and live player status in view without covering the play area. */
