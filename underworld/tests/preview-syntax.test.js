@@ -106,3 +106,25 @@ test("owner event rewards are validated before publication", async () => {
   assert.match(migration, /Odmeny udalosti prekračujú povolené limity/);
   assert.match(migration, /v_event_cash numeric/);
 });
+
+test("collectors vault is server-backed and mission drops are not client-controlled", async () => {
+  const backend = await readFile(new URL("../preview/backend.js", import.meta.url), "utf8");
+  const gameAction = await readFile(new URL("../supabase/functions/game-action/index.ts", import.meta.url), "utf8");
+  const collectibleAction = await readFile(new URL("../supabase/functions/collectible-action/index.ts", import.meta.url), "utf8");
+  const ownerAction = await readFile(new URL("../supabase/functions/owner-action/index.ts", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261218233628_server_backed_collectors_vault_and_mission_drops.sql", import.meta.url), "utf8");
+  const manual = await readFile(new URL("../MANUAL_SK.md", import.meta.url), "utf8");
+  assert.match(backend, /async function renderCollectiblesPage/);
+  assert.match(backend, /collectibleAction\(\)/);
+  assert.match(backend, /collectible_drop\.title/);
+  assert.match(backend, /upsert_collectible/);
+  assert.match(gameAction, /mission_collectible_drops/);
+  assert.match(gameAction, /collectible_drop:/);
+  assert.match(collectibleAction, /underworld_collectible_action/);
+  assert.match(ownerAction, /underworld_collectible_admin_action/);
+  assert.match(migration, /after update of status on public\.player_missions/i);
+  assert.match(migration, /random\(\)\*100/);
+  assert.match(migration, /unique|primary key/i);
+  assert.match(manual, /Zberateľský trezor/);
+  assert.match(manual, /serverový album a náhodné nálezy/i);
+});
