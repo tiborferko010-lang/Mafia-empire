@@ -105,6 +105,21 @@ body{background:radial-gradient(ellipse at 75% 0%,#28110f 0,transparent 35%),rad
 .chat-dock-note{padding:0 10px 8px;color:#786d64;font-size:9px}
 @media(max-width:1050px){.chat-dock{max-height:380px}}
 @media(max-width:720px){.chat-dock{max-height:420px;min-height:300px}.chat-dock-feed{max-height:220px}}
+
+/* Chat lives as a full game page inside the central play area, matching the original game layout */
+.game-chat{margin-top:14px;padding:0;overflow:hidden;border:1px solid #59422a;background:linear-gradient(145deg,#171514,#101010)}
+.game-chat-head{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:20px;border-bottom:1px solid var(--line);background:linear-gradient(110deg,#27100f,#111 75%)}
+.game-chat-head h2{margin:4px 0;font:24px Georgia,serif;color:var(--gold)}.game-chat-head p{margin:0;color:var(--muted);font-size:12px}
+.game-chat-tabs{display:flex;gap:7px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line);background:#12100f}
+.game-chat-tabs button{border:1px solid var(--line);background:#1b1714;color:#c9bdb2;border-radius:4px;padding:9px 13px;font-size:11px;letter-spacing:.7px;text-transform:uppercase}
+.game-chat-tabs button.active{background:#401b19;border-color:var(--red);color:#f2d5a0}
+.game-chat-body{display:grid;grid-template-columns:minmax(0,1fr) 190px;min-height:360px}
+.game-chat-feed{padding:16px;min-width:0;max-height:520px;overflow:auto;background:#0d0c0b}
+.game-chat-info{padding:17px;border-left:1px solid var(--line);background:#15120f}.game-chat-info>strong{display:block;color:var(--gold);font:20px Georgia,serif;margin:8px 0}.game-chat-info p{color:var(--muted);font-size:12px}
+.chat-info-stat{display:flex;flex-direction:column;gap:3px;padding:10px 0;border-top:1px solid var(--line);font-size:11px}.chat-info-stat span{color:var(--muted)}.chat-info-stat b{color:#d8c6ae}
+.game-chat .chat-msg{max-width:92%;padding:11px 13px;margin:0 0 10px;background:#1a1613;border:1px solid #38291f;border-left:2px solid #8e2924;border-radius:4px}.game-chat .chat-msg .meta{font-size:10px;color:var(--gold);margin-bottom:5px}.game-chat .chat-msg p{margin:0;overflow-wrap:anywhere}.game-chat .chat-system{text-align:center;color:#a98c65;font-size:11px;padding:10px}
+.game-chat-compose{display:flex;gap:9px;padding:14px 16px;border-top:1px solid var(--line);background:#15120f}.game-chat-compose input{flex:1;min-width:0;background:#090909;border:1px solid #3b2b21;color:var(--text);border-radius:4px;padding:12px;font:inherit}.game-chat-compose button{border:0;border-radius:4px;padding:0 17px;background:linear-gradient(100deg,#8e2020,#bd2929);color:white;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase}.game-chat-note{padding:0 16px 13px;color:#786d64;font-size:10px;background:#15120f}
+@media(max-width:720px){.game-chat-head{align-items:flex-start;flex-direction:column}.game-chat-body{grid-template-columns:1fr}.game-chat-info{border-left:0;border-top:1px solid var(--line)}.game-chat-feed{min-height:300px;max-height:55vh}.game-chat-compose{flex-direction:column}.game-chat-compose button{padding:12px}}
 </style>
 </head>
 <body><div class="shell">
@@ -123,16 +138,16 @@ body{background:radial-gradient(ellipse at 75% 0%,#28110f 0,transparent 35%),rad
 <article class="panel district"><div class="symbol">✦</div><b>Predmestie</b><small>Domovy a skryté príležitosti</small><br><button data-action="Predmestie">Vyraziť</button></article></div>
 <div class="lower"><section class="panel list"><div class="sectionhead"><h2>Aktuálne úlohy</h2><small>Príbeh · Kapitola I</small></div><div class="item"><div><b>Starý dlh</b><small>Navštív Dona v Malej Itálii</small></div><span class="gold">1 200 €</span></div><div class="item"><div><b>Nočná zásielka</b><small>Vyzdvihni balík v prístave</small></div><span class="gold">850 €</span></div><div class="item"><div><b>Nové kontakty</b><small>Porozprávaj sa s miestnymi</small></div><span class="gold">Rešpekt</span></div></section>
 <section class="panel list"><div class="sectionhead"><h2>Živé mesto</h2><small>Práve teraz</small></div><div class="item"><div><b>Trh sa mení</b><small>Ceny tovarov sa aktualizujú</small></div><span class="green">●</span></div><div class="item"><div><b>Územná udalosť</b><small>Rodiny bojujú o vplyv</small></div><span class="gold">LIVE</span></div><div class="item"><div><b>Nočný život</b><small>Kasíno má zvýšenú návštevnosť</small></div><span class="green">●</span></div></section></div></main>
-<aside class="panel right"><div class="player-summary"><div class="eyebrow">Tvoj hráčsky prehľad</div><div class="player-summary-head"><div class="avatar">MF</div><div><b>Marco Ferraro</b><small>Capo · úroveň 12</small></div></div><div class="mini-stat"><span>Hotovosť</span><b id="playerCash">€ 24 850</b></div><div class="mini-stat"><span>Kredity</span><b id="playerCredits">120 CR</b></div><div class="mini-stat"><span>Rešpekt</span><b>8 420</b></div><div class="mini-stat"><span>Energia</span><b>78 / 100</b></div><div class="mini-stat"><span>Rodina</span><b>Ferraro</b></div></div><div><div class="eyebrow">Hráči online · 1 284</div><div class="online"><span class="dot"></span><div><b>Vito_Corleone <span class="team owner">OWNER</span></b><small>Centrum · pred chvíľou</small></div></div><div class="online"><span class="dot"></span><div><b>Lucia_Rossi <span class="team deputy">DEPUTY</span></b><small>Kasíno · online</small></div></div><div class="online"><span class="dot"></span><div><b>Enzo_B <span class="team admin">ADMIN</span></b><small>Prístav · online</small></div></div><div class="online"><span class="dot"></span><div><b>Nico_77 <span class="team mod">MOD</span></b><small>Malá Itália · online</small></div></div><div class="online"><span class="dot"></span><div><b>Player_204</b><small>Predmestie · online</small></div></div></div><div><div class="eyebrow" style="margin-top:20px">Rodinné správy</div><div class="item"><div><b>Don Vito</b><small>Držte sa mimo problémov dnes večer.</small></div></div><div class="item"><div><b>Enzo_B</b><small>Nová zásielka dorazila do prístavu.</small></div></div><button class="action" id="messageBtn">Otvoriť komunikáciu</button></div><aside class="chat-dock" id="chatDock" aria-label="Stály herný chat"><header class="chat-dock-head"><div><span class="chat-live-dot"></span><b>ŽIVÝ CHAT</b><small>Lost Heaven · miestnosti</small></div><span class="chat-online-label">● ONLINE UKÁŽKA</span></header><nav class="chat-dock-tabs" aria-label="Chat miestnosti"><button class="active" data-dock-room="global">Globál</button><button data-dock-room="family">Rodina</button><button data-dock-room="trade">Obchod</button><button data-dock-room="help">Pomoc</button></nav><div class="chat-dock-feed" id="chatDockFeed" aria-live="polite"></div><form class="chat-dock-compose" id="chatDockForm"><input id="chatDockInput" maxlength="300" placeholder="Napíš správu…" autocomplete="off"><button type="submit" aria-label="Odoslať správu">➤</button></form><div class="chat-dock-note">Ukážkový chat · zatiaľ iba v tomto prehliadači</div></aside></aside>
+<aside class="panel right"><div class="player-summary"><div class="eyebrow">Tvoj hráčsky prehľad</div><div class="player-summary-head"><div class="avatar">MF</div><div><b>Marco Ferraro</b><small>Capo · úroveň 12</small></div></div><div class="mini-stat"><span>Hotovosť</span><b id="playerCash">€ 24 850</b></div><div class="mini-stat"><span>Kredity</span><b id="playerCredits">120 CR</b></div><div class="mini-stat"><span>Rešpekt</span><b>8 420</b></div><div class="mini-stat"><span>Energia</span><b>78 / 100</b></div><div class="mini-stat"><span>Rodina</span><b>Ferraro</b></div></div><div><div class="eyebrow">Hráči online · 1 284</div><div class="online"><span class="dot"></span><div><b>Vito_Corleone <span class="team owner">OWNER</span></b><small>Centrum · pred chvíľou</small></div></div><div class="online"><span class="dot"></span><div><b>Lucia_Rossi <span class="team deputy">DEPUTY</span></b><small>Kasíno · online</small></div></div><div class="online"><span class="dot"></span><div><b>Enzo_B <span class="team admin">ADMIN</span></b><small>Prístav · online</small></div></div><div class="online"><span class="dot"></span><div><b>Nico_77 <span class="team mod">MOD</span></b><small>Malá Itália · online</small></div></div><div class="online"><span class="dot"></span><div><b>Player_204</b><small>Predmestie · online</small></div></div></div><div><div class="eyebrow" style="margin-top:20px">Rodinné správy</div><div class="item"><div><b>Don Vito</b><small>Držte sa mimo problémov dnes večer.</small></div></div><div class="item"><div><b>Enzo_B</b><small>Nová zásielka dorazila do prístavu.</small></div></div><button class="action" id="messageBtn">Otvoriť komunikáciu</button></div></aside>
 </div><section class="world-status"><div><span class="status-led"></span><small>HRÁČI ONLINE</small><strong>1 284</strong></div><div><small>REGISTROVANÍ HRÁČI</small><strong>15 482</strong></div><div><small>STAV SVETA</small><strong class="status-live">ONLINE</strong></div><div><small>SEZÓNA</small><strong>Prvá rodina</strong></div></section><div class="footer">MAFIA EMPIRE: UNDERWORLD · VIZUÁLNY PROTOTYP · POČTY HRÁČOV SÚ ZATIAĽ UKÁŽKOVÉ</div></div><div class="toast" id="toast" role="status"></div>
 
-<div class="chat-backdrop" id="chatBackdrop" role="dialog" aria-modal="true" aria-label="Herný chat"><section class="chat-window"><header class="chat-head"><div><h2>Komunikácia podsvetia</h2><small>Lost Heaven · chatové miestnosti</small></div><button class="chat-close" id="chatClose" type="button">Zavrieť ✕</button></header><nav class="chat-tabs" aria-label="Chat miestnosti"><button class="active" data-room="global">Globálny</button><button data-room="family">Rodina</button><button data-room="trade">Obchod</button><button data-room="help">Pomoc</button></nav><div class="chat-feed" id="chatFeed" aria-live="polite"></div><div class="chat-compose"><input id="chatInput" maxlength="300" placeholder="Napíš správu…" autocomplete="off"><button id="chatSend" type="button">Odoslať</button></div><div class="chat-hint">Ukážkový chat: správy sa ukladajú iba v tomto otvorenom náhľade a nie sú viditeľné ostatným hráčom.</div></section></div>
+
 <script>
 const pages={Mesto:["Mesto nikdy nespí.","Každá ulica má svoje pravidlá. Každé meno svoju cenu."],Misie:["Tvoj príbeh sa práve začína.","Vyber si úlohu a buduj svoju reputáciu."],Podniky:["Peniaze musia pracovať.","Buduj legálne aj nelegálne impérium."],Garáž:["Štyri kolesá, nekonečné možnosti.","Spravuj svoju zbierku a priprav sa na cestu."],Trh:["Všetko má svoju cenu.","Ponuky, dopyt a vzácny tovar."],Rodina:["Lojalita je všetko.","Tvoja rodina je tvoja sila."],Rebríček:["Mesto si pamätá mená.","Zisti, kto ovláda podsvetie."],Profil:["Tvoja legenda.","Štatistiky, schopnosti a osobný postup."],"Panel majiteľa":["Veliteľské centrum.","Správa rolí, práv a chodu sveta — ukážkový náhľad."],Chat:["Spoj sa s mestom.","Rodina, obchodníci a hráči Lost Heaven sú na dosah."]};
-document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-page]").forEach(x=>x.classList.remove("active"));b.classList.add("active");let p=pages[b.dataset.page];if(b.dataset.page==="Chat"){document.getElementById("chatDock").scrollIntoView({behavior:"smooth",block:"center"});document.getElementById("chatDockInput").focus();}document.getElementById("pageTitle").textContent=p[0];document.getElementById("pageDesc").textContent=p[1];document.getElementById("sectionTitle").textContent=b.dataset.page==="Mesto"?"Štvrte mesta":b.dataset.page}));
+document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-page]").forEach(x=>x.classList.remove("active"));b.classList.add("active");let p=pages[b.dataset.page];if(b.dataset.page==="Chat"){showChatPage();}else{const chatPage=document.getElementById("chatPage");if(chatPage)chatPage.remove();}document.getElementById("pageTitle").textContent=p[0];document.getElementById("pageDesc").textContent=p[1];document.getElementById("sectionTitle").textContent=b.dataset.page==="Mesto"?"Štvrte mesta":b.dataset.page}));
 function toast(t){let el=document.getElementById("toast");el.textContent=t;el.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display="none",2400)}
 document.querySelectorAll("[data-action]").forEach(b=>b.addEventListener("click",()=>toast("Demo: "+b.dataset.action+" — herná lokácia sa pripravuje.")));
-document.getElementById("messageBtn").addEventListener("click",()=>{document.getElementById("chatDock").scrollIntoView({behavior:"smooth",block:"center"});document.getElementById("chatDockInput").focus();});
+document.getElementById("messageBtn").addEventListener("click",()=>{const chatNav=document.querySelector('[data-page="Chat"]');if(chatNav)chatNav.click();});
 
 const chatRooms={
  global:[{name:"SYSTÉM",time:"21:38",text:"Vitaj v Lost Heaven. Rešpektuj pravidlá mesta.",system:true},{name:"Enzo_B",time:"21:39",text:"Je dnes niekto v centre? Hľadám obchodného partnera."},{name:"Lucia_Rossi",time:"21:40",text:"Rodinné stretnutie bude čoskoro. Sledujte oznámenia."}],
@@ -151,33 +166,37 @@ try{
 }catch(e){}
 function saveDemoChat(){try{localStorage.setItem(chatSaveKey,JSON.stringify(chatRooms));}catch(e){}}
 let activeChatRoom="global";
-function openChat(room="global"){
- const modal=document.getElementById("chatBackdrop");modal.style.display="flex";document.body.style.overflow="hidden";setChatRoom(room);document.getElementById("chatInput").focus();
-}
-function closeChat(){document.getElementById("chatBackdrop").style.display="none";document.body.style.overflow="";}
 function setChatRoom(room){
- activeChatRoom=room;document.querySelectorAll("[data-room]").forEach(b=>b.classList.toggle("active",b.dataset.room===room));
- const feed=document.getElementById("chatFeed");feed.replaceChildren();
+ activeChatRoom=room;
+ const page=document.getElementById("chatPage");if(!page)return;
+ page.querySelectorAll("[data-room]").forEach(b=>b.classList.toggle("active",b.dataset.room===room));
+ const feed=page.querySelector("#chatFeed");feed.replaceChildren();
  (chatRooms[room]||[]).forEach(addChatMessage);feed.scrollTop=feed.scrollHeight;
 }
 function addChatMessage(m){
- const feed=document.getElementById("chatFeed");
+ const feed=document.querySelector("#chatPage #chatFeed");if(!feed)return;
  if(m.system){const el=document.createElement("div");el.className="chat-system";el.textContent=m.text;feed.append(el);return;}
  const el=document.createElement("article");el.className="chat-msg";
  const meta=document.createElement("div");meta.className="meta";meta.textContent=m.name+" · "+m.time;
  const body=document.createElement("p");body.textContent=m.text;el.append(meta,body);feed.append(el);
 }
 function sendChatMessage(){
- const input=document.getElementById("chatInput"),value=input.value.trim();if(!value)return;
+ const input=document.querySelector("#chatPage #chatInput");if(!input)return;const value=input.value.trim();if(!value)return;
  const now=new Date(),time=now.toLocaleTimeString("sk-SK",{hour:"2-digit",minute:"2-digit"});
- const msg={name:"Marco Ferraro",time,text:value};chatRooms[activeChatRoom].push(msg);saveDemoChat();addChatMessage(msg);input.value="";document.getElementById("chatFeed").scrollTop=999999;const dockRoom=document.querySelector("[data-dock-room].active");if(dockRoom&&dockRoom.dataset.dockRoom===activeChatRoom)renderDockRoom(activeChatRoom);
+ const msg={name:"Marco Ferraro",time,text:value};chatRooms[activeChatRoom].push(msg);saveDemoChat();addChatMessage(msg);input.value="";const feed=document.querySelector("#chatPage #chatFeed");feed.scrollTop=feed.scrollHeight;input.focus();
 }
-document.querySelectorAll("[data-room]").forEach(b=>b.addEventListener("click",()=>setChatRoom(b.dataset.room)));
-document.getElementById("chatClose").addEventListener("click",closeChat);
-document.getElementById("chatBackdrop").addEventListener("click",e=>{if(e.target.id==="chatBackdrop")closeChat();});
-document.getElementById("chatSend").addEventListener("click",sendChatMessage);
-document.getElementById("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendChatMessage();});
-document.addEventListener("keydown",e=>{if(e.key==="Escape")closeChat();});
+function showChatPage(){
+ const existing=document.getElementById("chatPage");if(existing){existing.scrollIntoView({behavior:"smooth",block:"start"});const input=existing.querySelector("#chatInput");if(input)input.focus();return;}
+ const feature=document.getElementById("featurePage");if(feature)feature.remove();
+ const owner=document.getElementById("ownerPreview");if(owner)owner.remove();
+ const districts=document.getElementById("districts"),lower=document.querySelector(".lower");if(districts)districts.style.display="none";if(lower)lower.style.display="none";
+ const box=document.createElement("section");box.className="panel game-chat";box.id="chatPage";
+ box.innerHTML='<header class="game-chat-head"><div><div class="eyebrow gold">LOST HEAVEN · KOMUNIKÁCIA</div><h2>Komunikácia podsvetia</h2><p>Správy mesta, rodiny a obchodných kontaktov na jednom mieste.</p></div><span class="chat-online-label">● UKÁŽKOVÝ SVET ONLINE</span></header><nav class="game-chat-tabs" aria-label="Chat miestnosti"><button class="active" data-room="global">Globálny chat</button><button data-room="family">Rodina</button><button data-room="trade">Obchod</button><button data-room="help">Pomoc</button></nav><div class="game-chat-body"><div class="game-chat-feed" id="chatFeed" aria-live="polite"></div><aside class="game-chat-info"><div class="eyebrow">MESTO ŽIJE</div><strong>Lost Heaven</strong><p>Vyber miestnosť a komunikuj s ostatnými postavami.</p><div class="chat-info-stat"><span>Globálna miestnosť</span><b>Verejná</b></div><div class="chat-info-stat"><span>Rodinná miestnosť</span><b>Súkromná ukážka</b></div><div class="chat-info-stat"><span>Obchod</span><b>Trhovisko</b></div><div class="chat-info-stat"><span>Pomoc</span><b>Podpora</b></div></aside></div><form class="game-chat-compose" id="chatForm"><input id="chatInput" maxlength="300" placeholder="Napíš správu do miestnosti…" autocomplete="off"><button type="submit">Odoslať správu</button></form><div class="game-chat-note">Správy sa zatiaľ ukladajú iba v tomto prehliadači. Skutočný multiplayer chat ešte nie je pripojený.</div>';
+ document.querySelector(".stats").after(box);
+ box.querySelectorAll("[data-room]").forEach(b=>b.addEventListener("click",()=>setChatRoom(b.dataset.room)));
+ box.querySelector("#chatForm").addEventListener("submit",e=>{e.preventDefault();sendChatMessage();});
+ setChatRoom(activeChatRoom);box.querySelector("#chatInput").focus();
+}
 
 const ownerDemoMembers={
  "Lucia_Rossi":{role:"Zástupca majiteľa",defaults:["owner_panel:view","team:view","players:manage","chat:moderate","reports:manage","events:manage"]},
@@ -283,26 +302,5 @@ document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",(
 }));
 
 
-/* Persistent-on-screen chat dock: demo rooms are shared with the expanded chat preview */
-const dock=document.getElementById("chatDock");
-function renderDockRoom(room){
- const feed=document.getElementById("chatDockFeed");feed.replaceChildren();
- (chatRooms[room]||[]).slice(-30).forEach(m=>{
-  if(m.system){const s=document.createElement("div");s.className="dock-system";s.textContent=m.text;feed.append(s);return;}
-  const item=document.createElement("article");item.className="dock-msg";
-  const name=document.createElement("b");name.textContent=m.name+" · "+m.time;
-  const body=document.createElement("p");body.textContent=m.text;item.append(name,body);feed.append(item);
- });
- feed.scrollTop=feed.scrollHeight;
-}
-document.querySelectorAll("[data-dock-room]").forEach(btn=>btn.addEventListener("click",()=>{
- document.querySelectorAll("[data-dock-room]").forEach(x=>x.classList.toggle("active",x===btn));
- renderDockRoom(btn.dataset.dockRoom);
-}));
-document.getElementById("chatDockForm").addEventListener("submit",e=>{
- e.preventDefault();const input=document.getElementById("chatDockInput"),value=input.value.trim();if(!value)return;
- const now=new Date(),time=now.toLocaleTimeString("sk-SK",{hour:"2-digit",minute:"2-digit"});
- const active=document.querySelector("[data-dock-room].active"),room=active?active.dataset.dockRoom:"global";const msg={name:"Marco Ferraro",time,text:value};chatRooms[room].push(msg);saveDemoChat();input.value="";renderDockRoom(room);
-});
-renderDockRoom("global");
+
 </script></body></html>
