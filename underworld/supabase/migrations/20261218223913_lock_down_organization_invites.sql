@@ -1,0 +1,1 @@
+revoke all on public.organization_invites from public, anon, authenticated;
