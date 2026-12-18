@@ -135,7 +135,7 @@ function attachWorldRealtime() {
   worldChannel=supabase.channel("underworld-world-feed")
     .on("postgres_changes",{event:"*",schema:"public",table:"announcements"},()=>renderPublicWorldFeed())
     .on("postgres_changes",{event:"*",schema:"public",table:"world_events"},()=>renderPublicWorldFeed())
-    .on("postgres_changes",{event:"*",schema:"public",table:"player_state"},()=>{
+    .on("postgres_changes",{event:"*",schema:"public",table:"player_leaderboard"},()=>{
       if($("#underworldLeaderboard"))renderLeaderboardPage();
     })
     .on("postgres_changes",{event:"*",schema:"public",table:"player_moderation",filter:"user_id=eq."+currentUser.id},payload=>{
