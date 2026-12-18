@@ -15,7 +15,25 @@
   <button type="button" id="logout" class="nav-logout"><span>↪</span> ODHLÁSIŤ</button>
 </nav>
 
-
+<section id="gameStatus" class="game-status card" aria-label="Stav hry">
+  <div class="game-status-heading">
+    <div><p class="eyebrow">PREHĽAD TVOJHO ÚČTU</p><h3>STAV HRY</h3></div>
+    <span class="game-status-live">● AKTUÁLNE</span>
+  </div>
+  <div class="game-status-grid">
+    <article class="game-status-item"><span class="game-status-icon">💪</span><div><small>SILA HRÁČA</small><strong id="statusStrength">1</strong></div></article>
+    <article class="game-status-item"><span class="game-status-icon">🪙</span><div><small>KREDITY</small><strong id="statusCredits">0</strong></div></article>
+    <article class="game-status-item"><span class="game-status-icon">👑</span><div><small>HODNOSŤ</small><strong id="statusRank">Nováčik</strong></div></article>
+    <article class="game-status-item"><span class="game-status-icon">❤️</span><div class="game-status-health"><small>ZDRAVIE</small><strong id="statusHealth">100 %</strong><div class="status-meter"><span id="statusHealthBar"></span></div></div></article>
+    <article class="game-status-item"><span class="game-status-icon">💳</span><div><small>PENIAZE V BANKE</small><strong id="statusBank">0 €</strong></div></article>
+    <article class="game-status-item"><span class="game-status-icon">🌍</span><div><small>ŠTÁT</small><strong id="statusCountry">Nezaradený</strong></div></article>
+  </div>
+  <div class="game-status-xp">
+    <div><span>POSTUP NA ĎALŠIU HODNOSŤ</span><strong id="statusXpText">0 XP</strong></div>
+    <div class="status-meter"><span id="statusXpBar"></span></div>
+    <small id="statusXpPercent">0 %</small>
+  </div>
+</section>
 
 <section id="ownerPanel" class="owner-panel card page-panel" data-page-panel="owner" hidden>
   <div class="section-head"><div><p class="eyebrow">IBA PRE MAJITEĽA</p><h3>MAJITEĽSKÝ PANEL</h3></div><span class="tag">OWNER ACCESS</span></div>
