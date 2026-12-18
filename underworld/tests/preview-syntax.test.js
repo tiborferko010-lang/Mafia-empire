@@ -222,3 +222,39 @@ test("each of the six new modules has a dedicated manual linked from the owner c
     assert.ok(backend.includes(path.split("/").pop()), path + " must be linked from the owner catalogue");
   }
 });
+
+
+test("owner panel edits all core game catalogs through the trusted server endpoint", async () => {
+  const backend = await readFile(new URL("../preview/backend.js", import.meta.url), "utf8");
+  const ownerAction = await readFile(new URL("../supabase/functions/owner-action/index.ts", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261219100000_owner_managed_core_catalogs.sql", import.meta.url), "utf8");
+  for (const action of ["upsert_mission", "upsert_business", "upsert_vehicle", "upsert_property", "upsert_item"]) {
+    assert.ok(backend.includes(action), "owner UI should expose " + action);
+    assert.ok(ownerAction.includes(action), "owner endpoint should allow " + action);
+    assert.ok(migration.includes(action), "server RPC should implement " + action);
+  }
+  for (const table of ["mission_catalog", "business_catalog", "vehicle_catalog", "property_catalog", "item_catalog"]) {
+    assert.ok(backend.includes('from("' + table + '")'), "owner UI should load " + table);
+    assert.match(migration, new RegExp("owner reads disabled"));
+  }
+  assert.match(ownerAction, /underworld_catalog_admin_action/);
+  assert.match(migration, /raw_app_meta_data->>'role'/);
+  assert.match(migration, /revoke all on function public\.underworld_catalog_admin_action/);
+  assert.match(migration, /grant execute on function public\.underworld_catalog_admin_action.*service_role/);
+});
+
+test("each new gameplay module is connected to its dedicated server action and manual", async () => {
+  const backend = await readFile(new URL("../preview/backend.js", import.meta.url), "utf8");
+  const manual = await readFile(new URL("../MANUAL_SK.md", import.meta.url), "utf8");
+  const manuals = [
+    "01-kontrakty.md", "02-zive-udalosti.md", "03-zberatelsky-trezor.md",
+    "04-vplyv-stvrtí.md", "05-podzemne-preteky.md", "06-mestska-burza.md",
+  ];
+  for (const file of manuals) {
+    await readFile(new URL("../manuals/" + file, import.meta.url), "utf8");
+    assert.ok(manual.includes(file), "main manual should link " + file);
+  }
+  for (const action of ["market-action", "race-action", "district-influence-action", "collectible-action", "event-action"]) {
+    assert.ok(backend.includes(action), "preview should call " + action);
+  }
+});
