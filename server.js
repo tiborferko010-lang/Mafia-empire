@@ -1050,12 +1050,12 @@ app.post('/api/crimes/commit', auth, async (req, res) => {
     const xpMin = Number(crime.xpMin ?? Math.max(3, Math.floor(Number(crime.level || 1) * 3)));
     const xpMax = Number(crime.xpMax ?? xpMin + 6);
     const xpMultiplier = settings.difficulty === 'hard' ? 0.55 : settings.difficulty === 'easy' ? 1 : 0.75;
-    const gainedXp = success ? Math.max(1, Math.floor((xpMin + Math.random() * (xpMax - xpMin + 1)) * xpMultiplier)) : 0;
+    const gainedXp = success ? Math.max(0, Math.floor((xpMin + Math.random() * (xpMax - xpMin + 1)) * xpMultiplier)) : 0;
     const rewardMin = Number(crime.rewardMin || 0), rewardMax = Number(crime.rewardMax || rewardMin);
     const reward = success ? Math.floor(rewardMin + Math.random() * (rewardMax - rewardMin + 1)) : 0;
     const caught = !success;
     const jailSeconds = caught
-      ? Math.max(1, Math.round(Number(crime.jail ?? 300) * (settings.difficulty === 'hard' ? 1.25 : settings.difficulty === 'easy' ? 0.8 : 1) * (1.25 - successChance / 100)))
+      ? Math.max(0, Math.round(Number(crime.jail ?? 300) * (settings.difficulty === 'hard' ? 1.25 : settings.difficulty === 'easy' ? 0.8 : 1) * (1.25 - successChance / 100)))
       : 0;
     const newXp = Number(row.xp || 0) + gainedXp;
     const patch = {
