@@ -1266,12 +1266,17 @@ app.post('/api/group-robbery/join', auth, async (req,res)=>{
   const participants=Array.isArray(room.participants)?room.participants:[];
   const minPlayers=3;
   if(room.status==='ready'&&participants.length===3){
-   const {data:crew,error:crewError}=await supabase.from('players').select('username,xp,strength').in('username',participants);
+   const {data:crew,error:crewError}=await supabase.from('players').select('username,xp,strength,shooting_skill').in('username',participants);
    if(crewError)throw crewError;
    if(!Array.isArray(crew)||crew.length!==3)throw new Error('Údaje všetkých troch členov skupiny sa nepodarilo načítať.');
    const avgRank=crew.reduce((sum,p)=>sum+RANKS.reduce((n,r,i)=>Number(p.xp||0)>=r.xp?i:n,0),0)/3;
-   const power=crew.reduce((sum,p)=>sum+Number(p.strength||1),0);
-   const chance=Math.max(10,Math.min(90,Number(settings.group_robbery.success_base_chance??35)+avgRank*Number(settings.group_robbery.rank_bonus??3)+Math.floor(power/10)));
+   const avgStrength=crew.reduce((sum,p)=>sum+Math.max(1,Number(p.strength||1)),0)/3;
+   const avgShooting=crew.reduce((sum,p)=>sum+Math.max(0,Number(p.shooting_skill||0)),0)/3;
+   const rankContribution=avgRank*Number(settings.group_robbery.rank_bonus??3);
+   const strengthContribution=Math.floor(avgStrength/10);
+   const shootingContribution=Math.floor(avgShooting/10);
+   const baseChance=Number(settings.group_robbery.success_base_chance??35);
+   const chance=Math.max(10,Math.min(85,baseChance+rankContribution+strengthContribution+shootingContribution));
    const success=Math.random()*100<chance;
    const rewardMin=Number(settings.group_robbery.reward_min??3000),rewardMax=Number(settings.group_robbery.reward_max??12000);
    const total=success?Math.floor(rewardMin+Math.random()*(rewardMax-rewardMin+1)):0;
@@ -1294,7 +1299,7 @@ app.post('/api/group-robbery/join', auth, async (req,res)=>{
     allocations.push({username:name,role:role.name,percent:role.percent,share,xp:success?xpReward:0});
    }
    const target=['Večerka','Banka','Klenotníctvo','Kasíno','Čerpacia stanica'][Math.floor(Math.random()*5)];
-   const result={success,chance:Math.round(chance),total,xp:success?xpReward:0,target,participants,allocations,finishedAt:now};
+   const result={success,chance:Math.round(chance),chanceBreakdown:{base:baseChance,rank:Math.round(rankContribution*10)/10,strength:strengthContribution,shooting:shootingContribution,cap:85},total,xp:success?xpReward:0,target,participants,allocations,finishedAt:now};
    const {error:roomError}=await supabase.from('group_robbery_rooms').update({status:'completed',result,finished_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',room.id).eq('status','ready');
    if(roomError)throw roomError;
    await writeAudit(req.username,'group_robbery_completed',null,result);
@@ -1324,14 +1329,14 @@ app.post('/api/shooting/start', auth, async (req,res)=>{
     if(Number(row.shooting_session_until||0)>now)return res.status(409).json({error:'Streľba už prebieha.'});
     if(Number(row.next_shooting_at||0)>now)return res.status(429).json({error:'Na ďalšiu streľbu ešte čakáš.'});
     if(Number(row.ammo||0)<1)return res.status(400).json({error:'Nemáš žiadne náboje.'});
-    const duration=180000;
+    const duration=Math.max(10,Number(settings.shooting.session_seconds||40))*1000;
     const baseCooldown=Math.max(0,Number(settings.timers.shooting_seconds||390))*1000;
     const cooldown=Number(row.vip_until||0)>now?Math.round(baseCooldown*270/390):baseCooldown;
     const until=now+duration;
     const {data,error}=await supabase.from('players').update({shooting_session_until:until,next_shooting_at:until+cooldown}).eq('username',req.username).select('*').single();
     if(error)throw error;
     await writeAudit(req.username,'shooting_started',req.username,{durationSeconds:duration/1000});
-    res.json({player:publicPlayer(data),sessionUntil:until,result:'Priama streľba sa začala. Máš '+Math.ceil(duration/60000)+' minúty.'});
+    res.json({player:publicPlayer(data),sessionUntil:until,result:'Priama streľba sa začala. Máš '+Math.ceil(duration/1000)+' sekúnd.'});
   }catch(error){res.status(400).json({error:error.message||'Streľbu sa nepodarilo spustiť.'});}
 });
 app.post('/api/shooting/fire', auth, async (req,res)=>{
@@ -1343,17 +1348,20 @@ app.post('/api/shooting/fire', auth, async (req,res)=>{
     if(Number(row.ammo||0)<1)return res.status(400).json({error:'Došli ti náboje.'});
     const settings=await getGameSettings();
     if(!countryFeatureEnabled(settings,row.country||'Slovensko','shooting'))return res.status(403).json({error:'Strelnica je v tejto krajine vypnutá.'});
-    const civilian=false;
-    const min=Number(settings.shooting.points_min||1), max=Number(settings.shooting.points_max||3);
-    const points=civilian?-Number(settings.shooting.civilian_penalty||3):Math.floor(min+Math.random()*(max-min+1));
-    const earned=civilian?0:Math.max(1,points), threshold=Math.max(1,Number(settings.shooting.xp_per_level||100));
+    const targetType=String(req.body?.targetType||'miss');
+    const targetValues={large:1,medium:2,small:3,tiny:4,credit:0};
+    if(targetType!=='miss'&&!Object.prototype.hasOwnProperty.call(targetValues,targetType))return res.status(400).json({error:'Neplatný typ terča.'});
+    const hit=targetType!=='miss';
+    const points=hit?targetValues[targetType]:-1;
+    const earned=hit?Math.max(1,points):0, threshold=Math.max(1,Number(settings.shooting.xp_per_level||100));
     let xp=Number(row.shooting_xp||0)+earned, skill=Number(row.shooting_skill||0);
     while(skill<100&&xp>=threshold){xp-=threshold;skill++;}
     if(skill>=100)xp=Math.min(xp,threshold-1);
     const patch={ammo:Number(row.ammo||0)-1,shooting_xp:xp,shooting_skill:skill};
+    if(targetType==='credit')patch.credits=Number(row.credits||0)+1;
     const {data,error}=await supabase.from('players').update(patch).eq('username',req.username).select('*').single();
     if(error)throw error;
-    res.json({player:publicPlayer(data),civilian,points,skill,xp,ammo:patch.ammo,remaining:Math.max(0,Math.ceil((Number(row.shooting_session_until)-now)/1000)),result:civilian?'Civilista! −'+Math.abs(points)+' bodov.':'Zásah! +'+points+' bodov.'});
+    res.json({player:publicPlayer(data),hit,points,credit:targetType==='credit'?1:0,skill,xp,ammo:patch.ammo,remaining:Math.max(0,Math.ceil((Number(row.shooting_session_until)-now)/1000)),result:!hit?'Netrafil si! −1 bod a −1 náboj.':targetType==='credit'?'Presný zásah! +1 kredit.':'Zásah! +'+points+' bodov.'});
   }catch(error){res.status(400).json({error:error.message||'Výstrel sa nepodaril.'});}
 });
 
