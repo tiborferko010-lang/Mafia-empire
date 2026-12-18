@@ -51,7 +51,7 @@ jobs:
       - name: Generate and commit Deno dependency lock
         working-directory: underworld
         run: |
-          deno cache --lock=deno.lock --lock-write supabase/functions/game-action/index.ts
+          deno cache --lock=deno.lock supabase/functions/game-action/index.ts
           if ! git diff --quiet -- deno.lock; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
