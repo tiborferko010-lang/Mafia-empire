@@ -1,6 +1,6 @@
 import { withSupabase } from "npm:@supabase/server@1.10.0";
 
-const allowed = new Set(["start_mission", "complete_mission", "buy_business", "collect_income"]);
+const allowed = new Set(["start_mission", "complete_mission", "buy_business", "collect_income", "get_contracts", "claim_contract"]);
 
 Deno.serve(withSupabase(
   {
@@ -47,11 +47,18 @@ Deno.serve(withSupabase(
       return Response.json({ error: "Neplatné parametre hernej akcie." }, { status: 400 });
     }
 
-    const { data, error } = await ctx.supabaseAdmin.rpc("underworld_game_action", {
-      p_user_id: userId,
-      p_action: body.action,
-      p_payload: body.payload || {},
-    });
+    const isContractAction = body.action === "get_contracts" || body.action === "claim_contract";
+    const { data, error } = isContractAction
+      ? await ctx.supabaseAdmin.rpc("underworld_contract_action", {
+          p_user_id: userId,
+          p_action: body.action === "get_contracts" ? "get_board" : "claim_contract",
+          p_contract_id: typeof body.payload?.contract_id === "string" ? body.payload.contract_id : null,
+        })
+      : await ctx.supabaseAdmin.rpc("underworld_game_action", {
+          p_user_id: userId,
+          p_action: body.action,
+          p_payload: body.payload || {},
+        });
 
     if (error) {
       const message = error.message || "Hernú akciu sa nepodarilo vykonať.";
