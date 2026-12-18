@@ -15,6 +15,14 @@ async function gameAction(action, payload = {}) {
 }
 window.underworldGameAction = gameAction;
 
+async function organizationAction(action, payload = {}) {
+  const { data, error } = await supabase.functions.invoke("organization-action", { body: { action, payload } });
+  if (error) throw error;
+  if (data?.error) throw new Error(data.error);
+  return data?.result;
+}
+window.underworldOrganizationAction = organizationAction;
+
 function showToast(message) {
   const toast = $("#toast");
   if (!toast) return;
@@ -127,11 +135,150 @@ async function renderBusinesses() {
   if (!grid.children.length) status.textContent = "Zatiaľ nie sú dostupné žiadne podniky.";
 }
 
+async function renderFamilyPage() {
+  const main = $(".main");
+  if (!main || !currentUser) return;
+  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily"].forEach(id => document.getElementById(id)?.remove());
+  const districts = $("#districts"), lower = $(".lower");
+  if (districts) districts.style.display = "none";
+  if (lower) lower.style.display = "none";
+
+  const box = document.createElement("section");
+  box.id = "underworldFamily";
+  box.className = "feature-page";
+  const head = document.createElement("div");
+  head.className = "sectionhead";
+  const title = document.createElement("h2"); title.textContent = "Rodina a súkromná komunikácia";
+  const subtitle = document.createElement("small"); subtitle.textContent = "Rodinné členstvo a pozvánky sa ukladajú na server.";
+  head.append(title,subtitle);
+  const grid = document.createElement("div"); grid.className = "feature-grid";
+  const status = document.createElement("p"); status.className = "feature-meta"; status.textContent = "Načítavam členstvo…";
+  box.append(head,status,grid);
+  const stats = $(".stats"); if (stats) stats.after(box); else main.append(box);
+
+  const { data: membership, error: memberError } = await supabase
+    .from("organization_members").select("organization_id,role")
+    .eq("user_id",currentUser.id).limit(1).maybeSingle();
+  if (memberError) { status.textContent = "Členstvo sa nepodarilo načítať: " + memberError.message; return; }
+  activeOrganizationId = membership?.organization_id || null;
+
+  const card = (heading, description) => {
+    const el = document.createElement("article"); el.className = "panel feature-card";
+    const h = document.createElement("h3"); h.textContent = heading;
+    const p = document.createElement("p"); p.textContent = description;
+    el.append(h,p); grid.append(el); return el;
+  };
+  const makeInput = (parent, placeholder, maxLength=80) => {
+    const input = document.createElement("input"); input.type = "text";
+    input.placeholder = placeholder; input.maxLength = maxLength;
+    input.autocomplete = "off"; input.style.cssText = "width:100%;margin:8px 0;padding:10px;background:#0b0b0b;color:#fff;border:1px solid #59422a;border-radius:4px";
+    parent.append(input); return input;
+  };
+  const makeButton = (parent, label, action) => {
+    const button = document.createElement("button"); button.type = "button";
+    button.className = "action"; button.textContent = label;
+    button.addEventListener("click", action); parent.append(button); return button;
+  };
+
+  if (!membership) {
+    status.textContent = "Zatiaľ nie si členom žiadnej rodiny.";
+    const createCard = card("Založiť rodinu","Vytvor vlastnú skupinu. Staneš sa jej vodcom a môžeš pozývať ďalších hráčov.");
+    const nameInput = makeInput(createCard,"Názov rodiny (3–40 znakov)",40);
+    makeButton(createCard,"Založiť rodinu",async buttonEvent => {
+      const btn = buttonEvent.currentTarget; btn.disabled = true;
+      try {
+        const result = await organizationAction("create_organization",{name:nameInput.value.trim()});
+        activeOrganizationId = result.organization_id;
+        showToast("Rodina bola vytvorená.");
+        await renderFamilyPage();
+        await setRoom("family");
+      } catch(error) { showToast(error?.message || "Rodinu sa nepodarilo vytvoriť."); btn.disabled = false; }
+    });
+    const joinCard = card("Pridať sa cez pozvánku","Zadaj jednorazový pozývací kód od vodcu rodiny.");
+    const inviteInput = makeInput(joinCard,"Pozývací kód",36);
+    makeButton(joinCard,"Prijať pozvánku",async buttonEvent => {
+      const btn = buttonEvent.currentTarget; btn.disabled = true;
+      try {
+        const result = await organizationAction("accept_invite",{invite_code:inviteInput.value.trim()});
+        activeOrganizationId = result.organization_id;
+        showToast("Pridal si sa do rodiny.");
+        await renderFamilyPage();
+        await setRoom("family");
+      } catch(error) { showToast(error?.message || "Pozvánka sa nedá použiť."); btn.disabled = false; }
+    });
+    return;
+  }
+
+  const { data: organization, error: orgError } = await supabase
+    .from("organizations").select("id,name,leader_id")
+    .eq("id",membership.organization_id).single();
+  if (orgError || !organization) { status.textContent = "Údaje rodiny sa nepodarilo načítať."; return; }
+  status.textContent = membership.role === "leader" ? "VODCA RODINY" : "ČLEN RODINY";
+  const info = card(organization.name,"Tvoje členstvo je uložené na serveri. Rodinný chat je prístupný iba členom tejto rodiny.");
+  makeButton(info,"Otvoriť rodinný chat",() => {
+    setRoom("family");
+    $("#chatPage")?.scrollIntoView({behavior:"smooth",block:"nearest"});
+  });
+
+  if (membership.role === "leader") {
+    const inviteCard = card("Pozvať hráča","Vytvor jednorazový kód platný 7 dní.");
+    makeButton(inviteCard,"Vytvoriť pozvánku",async buttonEvent => {
+      const btn = buttonEvent.currentTarget; btn.disabled = true;
+      try {
+        const result = await organizationAction("create_invite",{organization_id:organization.id});
+        const code = document.createElement("code");
+        code.textContent = result.invite_code;
+        code.style.cssText = "display:block;margin:12px 0;padding:10px;overflow-wrap:anywhere;color:#f0d39a;background:#080808;border:1px solid #59422a;user-select:all";
+        inviteCard.append(code);
+        const copy = makeButton(inviteCard,"Skopírovať kód",async () => {
+          try { await navigator.clipboard.writeText(result.invite_code); showToast("Kód skopírovaný."); }
+          catch { showToast("Označ a skopíruj kód ručne."); }
+        });
+        copy.classList.add("secondary");
+        showToast("Pozvánka bola vytvorená.");
+      } catch(error) { showToast(error?.message || "Pozvánku sa nepodarilo vytvoriť."); btn.disabled = false; }
+    });
+    const transferCard = card("Odovzdať vedenie","Vedenie môžeš odovzdať iba existujúcemu členovi rodiny.");
+    const targetInput = makeInput(transferCard,"Herné meno člena",24);
+    makeButton(transferCard,"Odovzdať vedenie",async buttonEvent => {
+      const btn = buttonEvent.currentTarget; btn.disabled = true;
+      try {
+        await organizationAction("transfer_leadership",{organization_id:organization.id,target_username:targetInput.value.trim()});
+        showToast("Vedenie rodiny bolo odovzdané.");
+        await renderFamilyPage();
+      } catch(error) { showToast(error?.message || "Vedenie sa nepodarilo odovzdať."); btn.disabled = false; }
+    });
+  } else {
+    const leaveCard = card("Opustiť rodinu","Po odchode stratíš prístup k rodinnému chatu.");
+    makeButton(leaveCard,"Opustiť rodinu",async buttonEvent => {
+      const btn = buttonEvent.currentTarget; btn.disabled = true;
+      try {
+        await organizationAction("leave_organization",{});
+        activeOrganizationId = null;
+        showToast("Opustil si rodinu.");
+        await renderFamilyPage();
+        await setRoom("family");
+      } catch(error) { showToast(error?.message || "Rodinu sa nepodarilo opustiť."); btn.disabled = false; }
+    });
+  }
+}
+
 document.addEventListener("click", event => {
   const pageButton = event.target.closest("[data-page]");
   if (!pageButton) return;
+  if (pageButton.dataset.page === "Rodina") {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    document.querySelectorAll("[data-page]").forEach(item => item.classList.toggle("active",item === pageButton));
+    const title = $("#pageTitle"), description = $("#pageDesc");
+    if (title) title.textContent = "Rodina";
+    if (description) description.textContent = "Vytvor alebo spravuj svoju hernú rodinu.";
+    renderFamilyPage();
+    return;
+  }
   if (pageButton.dataset.page !== "Podniky") {
     document.getElementById("underworldBusinesses")?.remove();
+    document.getElementById("underworldFamily")?.remove();
     return;
   }
   const button = pageButton;
