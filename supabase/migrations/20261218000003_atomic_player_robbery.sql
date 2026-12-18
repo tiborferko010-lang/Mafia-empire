@@ -22,7 +22,7 @@ declare
  v_stolen bigint:=0; v_inserted uuid; v_new_xp bigint;
 begin
  if p_request_id is null or p_actor_username is null or p_target_username is null
- or p_actor_username=p_target_username or p_requested_amount<0 or p_requested_amount>1000000000
+ or p_actor_username=p_target_username or p_requested_amount is null or p_requested_amount<0 or p_requested_amount>1000000000
  or p_success is null or p_caught is null or p_now_ms is null or p_cooldown_ms is null or p_cooldown_ms<0 then
   return jsonb_build_object('ok',false,'code','invalid_operation');
  end if;
