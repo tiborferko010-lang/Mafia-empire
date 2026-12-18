@@ -423,13 +423,13 @@ async function renderProfilePage() {
   };
   incoming.forEach(r=>addRelationRow(r,"žiada o priateľstvo",[
     ["Prijať",async()=>{const {error}=await supabase.from("player_relationships").update({status:"accepted",updated_at:new Date().toISOString()}).eq("id",r.id);if(error)throw error;}],
-    ["Odmietnuť",async()=>{const {error}=await supabase.from("player_relationships").delete().eq("id",r.id);if(error)throw error;}
+    ["Odmietnuť",async()=>{const {error}=await supabase.from("player_relationships").delete().eq("id",r.id);if(error)throw error;}]
   ]));
   outgoing.forEach(r=>addRelationRow(r,"čaká na potvrdenie",[
-    ["Zrušiť",async()=>{const {error}=await supabase.from("player_relationships").delete().eq("id",r.id);if(error)throw error;}
+    ["Zrušiť",async()=>{const {error}=await supabase.from("player_relationships").delete().eq("id",r.id);if(error)throw error;}]
   ]));
   accepted.forEach(r=>addRelationRow(r,r.kind==="friend"?"priateľ":"súper",[
-    ["Odstrániť",async()=>{const {error}=await supabase.from("player_relationships").delete().eq("id",r.id);if(error)throw error;}
+    ["Odstrániť",async()=>{const {error}=await supabase.from("player_relationships").delete().eq("id",r.id);if(error)throw error;}]
   ]));
   if(!relations.length){const empty=document.createElement("p");empty.className="feature-meta";empty.textContent="Zatiaľ nemáš priateľov ani súperov.";social.append(empty);}
   const searchCard=document.createElement("div");searchCard.style.cssText="margin-top:16px;padding-top:12px;border-top:1px solid #403126";
