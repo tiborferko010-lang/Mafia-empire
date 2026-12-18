@@ -35,6 +35,52 @@ button{font:inherit;color:inherit;cursor:pointer}.shell{max-width:1440px;margin:
 @media(max-width:520px){.chat-backdrop{padding:7px}.chat-window{height:94vh}.chat-compose{padding:9px}.chat-compose button{padding:0 11px}}
 @media(max-width:720px){.feature-grid{grid-template-columns:1fr}}
 
+
+/* Underworld visual identity aligned with the original Mafia Empire interface */
+:root{--bg:#090909;--panel:#121212;--panel2:#171514;--line:#30251e;--gold:#c9a45b;--red:#c52a2a;--muted:#8d8580;--text:#f2eee8;--green:#67bd75}
+body{background:radial-gradient(ellipse at 75% 0%,#28110f 0,transparent 35%),radial-gradient(ellipse at 10% 35%,#21120f 0,transparent 38%),var(--bg);font-family:Inter,Segoe UI,Arial,sans-serif}
+.shell{max-width:1380px;padding:24px 30px}
+.panel{background:linear-gradient(145deg,#171514,#101010);border-color:var(--line);border-radius:8px;box-shadow:0 12px 35px #0007}
+.top{border-color:var(--line)}
+.crest{border-color:var(--gold);border-radius:0;color:var(--gold);background:linear-gradient(145deg,#27100f,#111);transform:rotate(45deg)}
+.brand b{font:800 16px Georgia,serif;letter-spacing:2px}.brand small{letter-spacing:2.4px;color:var(--gold)}
+.pill{background:#111;border-color:#49372a;border-radius:4px;color:#c9c1ba}
+.profile{border-color:var(--line)}.avatar{border-radius:4px;background:linear-gradient(140deg,#9d2020,#27100f);font:800 18px Georgia}
+.eyebrow{color:var(--gold);letter-spacing:2.4px;font-weight:800}
+.nav button{border-radius:4px;letter-spacing:1px;font-size:11px;text-transform:uppercase}
+.nav button.active,.nav button:hover{background:linear-gradient(100deg,#401b19,#211513);color:var(--gold);box-shadow:inset 3px 0 var(--red)}
+.nav button span{color:var(--gold)}
+.welcome{background:linear-gradient(110deg,#27100f,#111 70%,#1d1511);border-left:3px solid var(--red);border-radius:8px}
+.welcome h1{font:800 clamp(25px,3vw,36px) Georgia,serif;letter-spacing:1px}
+.welcome p{color:#a69a90}
+.stats{gap:12px}.stat{border-radius:8px;background:linear-gradient(145deg,#171514,#101010);border-color:var(--line)}
+.stat strong{font:26px Georgia,serif;color:var(--gold)}
+.sectionhead h2{font:19px Georgia,serif;letter-spacing:1px}
+.district{border-radius:8px;background:linear-gradient(145deg,#1b1714,#101010);border-color:#3a2a20;min-height:156px;transition:transform .18s,border-color .18s}
+.district:hover{transform:translateY(-2px);border-color:#765536}
+.district .symbol{color:var(--gold);text-shadow:0 0 18px #c52a2a55;font-size:28px}
+.district b{font:18px Georgia,serif;letter-spacing:.5px}
+.district button,.action{border-radius:4px;background:linear-gradient(100deg,#8e2020,#bd2929);border:0;color:white;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.item{border-color:var(--line)}.right{border-radius:8px}
+.online b{font-family:Georgia,serif}.team{border-radius:3px;font-weight:800;letter-spacing:.5px}
+.notice{background:#211310;border-color:#603126;color:#d9a18b;border-radius:5px}
+.owner-preview,.feature-page{border-radius:8px}
+.permission-row,.feature-card{background:linear-gradient(145deg,#171514,#101010);border-color:var(--line);border-radius:6px}
+.feature-card h3{font:18px Georgia,serif}
+.feature-card .symbol{color:var(--gold)}
+.action{padding:10px 13px}
+.chat-window{background:#101010;border-color:#59422a;border-radius:8px}
+.chat-head,.chat-tabs,.chat-compose{border-color:var(--line)}
+.chat-head h2{font:22px Georgia,serif;color:var(--gold)}
+.chat-tabs button{border-radius:4px;background:#171514;border-color:var(--line);font-size:10px;letter-spacing:1px;text-transform:uppercase}
+.chat-tabs button.active{background:#401b19;border-color:var(--red);color:#f2d5a0}
+.chat-msg{background:#171514;border-color:#30251e;border-radius:5px}
+.chat-msg .meta{color:var(--gold)}
+.chat-compose input{background:#0b0b0b;border-color:#342a24;border-radius:4px}
+.chat-compose button{background:linear-gradient(100deg,#8e2020,#bd2929);border:0;border-radius:4px;color:white;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.toast{background:#201916;border-color:var(--gold);border-radius:4px}
+.footer{color:#655d56;letter-spacing:1.4px}
+@media(max-width:720px){.shell{padding:14px}.welcome h1{font-size:26px}.nav button{font-size:10px}}
 </style>
 </head>
 <body><div class="shell">
