@@ -57,7 +57,13 @@ jobs:
             bank bigint,
             bank_actions integer,
             bank_actions_day date,
-            bank_actions_bonus integer
+            bank_actions_bonus integer,
+            xp bigint default 0,
+            level integer default 1,
+            wanted integer default 0,
+            next_crime_at bigint default 0,
+            last_crime_at bigint default 0,
+            jail_until bigint default 0
           );
           create table public.garage_cars (
             id uuid primary key,
@@ -76,10 +82,13 @@ jobs:
           docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d mafia_test -v ON_ERROR_STOP=1 < supabase/migrations/20261218000000_atomic_bank_operation.sql
           docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d mafia_test -v ON_ERROR_STOP=1 < supabase/migrations/20261218000001_atomic_player_cash_transfer.sql
           docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d mafia_test -v ON_ERROR_STOP=1 < supabase/migrations/20261218000002_atomic_garage_market_purchase.sql
+          docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d mafia_test -v ON_ERROR_STOP=1 < supabase/migrations/20261218000003_atomic_player_robbery.sql
       - name: Verify transfer validation and idempotency
         run: docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d mafia_test -v ON_ERROR_STOP=1 < test/sql/atomic-player-cash-transfer.sql
       - name: Verify atomic car market purchase
         run: docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d mafia_test -v ON_ERROR_STOP=1 < test/sql/atomic-garage-market-purchase.sql
+      - name: Verify atomic player robbery
+        run: docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d mafia_test -v ON_ERROR_STOP=1 < test/sql/atomic-player-robbery.sql
       - name: Verify concurrent transfers
         run: |
           for i in $(seq 1 10); do
