@@ -12,6 +12,7 @@ Implemented:
 - Row Level Security enabled on every exposed public table, with least-privilege browser grants.
 - Server-backed chat history with Supabase Realtime updates and visible high-contrast message/input text.
 - Family creation, one-use invites, joining/leaving and leadership transfer are server-authoritative; family chat is restricted to organization membership.
+- Public leaderboard is server-backed through a least-privilege projection table; private profiles stay out of public rankings.
 - Server-authoritative game actions for safe mission start/completion, business purchases and income collection.
 - New accounts receive a €1,000 starter wallet and a ledger entry.
 - Server-side action cooldown and energy regeneration are checked transactionally.
