@@ -133,10 +133,16 @@ Majiteľské práva nikdy nevkladaj do používateľských metadát, lokálneho 
 - Bez reálnych peňazí a bez hazardných mechaník.
 
 ### E. Vplyv nad štvrťami
-- Rodiny súťažia o vplyv v šiestich mestských štvrtiach cez komunitné výzvy.
-- Vplyv sa získava úlohami, dodávkami a obranou reputácie; nie opakovaným spamom.
-- Výhody sú kozmetické a spoločenské: erb na mape, titul, klubová miestnosť.
-- Majiteľ: nastaví dĺžku sezóny, ciele, limity bodov, odmeny a pravidlá resetu.
+**Stav: serverový sezónny rebríček a bodovanie rodín sú implementované v testovacej verzii.**
+
+- Hra zobrazuje šesť štvrtí: Centrum, Prístav, Malá Itália, Priemyselná zóna, Kasíno a Predmestie.
+- Hráč si môže zmeniť aktuálnu štvrť. Presun rešpektuje spoločný klikací cooldown, ale neodoberá energiu.
+- Keď člen rodiny dokončí mestskú prácu, server pripočíta nastavený počet bodov jeho rodine v aktuálnej štvrti.
+- Bodovanie sa zapisuje k sezóne a ku konkrétnej misii; opakované spracovanie tej istej misie body nepridá druhýkrát.
+- Rebríček zobrazuje rodiny zoradené podľa bodov v každej štvrti. Hráč bez rodiny môže štvrte navštevovať, ale jeho práce sa do rodinného rebríčka nezapočítajú.
+- Majiteľ zapína/vypína súťaž, nastavuje body za prácu a začiatok/koniec sezóny. Nová sezóna vytvorí nový rebríček bez vymazania starej histórie.
+- Zmeny nastavení sa zapisujú do auditu.
+
 
 ### F. Klubové večery a živé udalosti
 **Stav: serverový kalendár, registrácia a jednorazové odmeny sú implementované v testovacej verzii.**
