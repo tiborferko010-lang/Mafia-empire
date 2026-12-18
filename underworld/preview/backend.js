@@ -18,6 +18,15 @@ async function gameAction(action, payload = {}) {
 }
 window.underworldGameAction = gameAction;
 
+
+async function eventAction(action,payload={}) {
+  const {data,error}=await supabase.functions.invoke("event-action",{body:{action,payload}});
+  if(error)throw error;
+  if(data?.error)throw new Error(data.error);
+  return data?.result;
+}
+window.underworldEventAction=eventAction;
+
 async function organizationAction(action, payload = {}) {
   const { data, error } = await supabase.functions.invoke("organization-action", { body: { action, payload } });
   if (error) throw error;
@@ -185,7 +194,7 @@ function attachWorldRealtime() {
 async function renderBusinesses() {
   const main = $(".main");
   if (!main || !currentUser) return;
-  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam","underworldProperties","underworldInventory","underworldContracts"].forEach(id => document.getElementById(id)?.remove());
+  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam","underworldProperties","underworldInventory","underworldContracts","underworldEvents"].forEach(id => document.getElementById(id)?.remove());
   const districts = $("#districts"), lower = $(".lower");
   if (districts) districts.style.display = "none";
   if (lower) lower.style.display = "none";
@@ -263,7 +272,7 @@ async function renderBusinesses() {
 async function renderFamilyPage() {
   const main = $(".main");
   if (!main || !currentUser) return;
-  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam","underworldProperties","underworldInventory","underworldContracts"].forEach(id => document.getElementById(id)?.remove());
+  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam","underworldProperties","underworldInventory","underworldContracts","underworldEvents"].forEach(id => document.getElementById(id)?.remove());
   const districts = $("#districts"), lower = $(".lower");
   if (districts) districts.style.display = "none";
   if (lower) lower.style.display = "none";
@@ -405,7 +414,7 @@ async function renderFamilyPage() {
 
 async function renderInventoryPage() {
   const main=$(".main");if(!main||!currentUser)return;
-  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam","underworldProperties","underworldInventory","underworldContracts"].forEach(id=>document.getElementById(id)?.remove());
+  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam","underworldProperties","underworldInventory","underworldContracts","underworldEvents"].forEach(id=>document.getElementById(id)?.remove());
   const districts=$("#districts"),lower=$(".lower");if(districts)districts.style.display="none";if(lower)lower.style.display="none";
   const box=document.createElement("section");box.id="underworldInventory";box.className="feature-page";
   const head=document.createElement("div");head.className="sectionhead";
@@ -438,7 +447,7 @@ async function renderInventoryPage() {
 
 async function renderPropertiesPage() {
   const main=$(".main");if(!main||!currentUser)return;
-  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam","underworldProperties","underworldInventory","underworldContracts"].forEach(id=>document.getElementById(id)?.remove());
+  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam","underworldProperties","underworldInventory","underworldContracts","underworldEvents"].forEach(id=>document.getElementById(id)?.remove());
   const districts=$("#districts"),lower=$(".lower");if(districts)districts.style.display="none";if(lower)lower.style.display="none";
   const box=document.createElement("section");box.id="underworldProperties";box.className="feature-page";
   const head=document.createElement("div");head.className="sectionhead";
@@ -479,7 +488,7 @@ async function renderPropertiesPage() {
 
 async function renderTeamPanel() {
   const main=$(".main");if(!main||!currentUser)return;
-  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam","underworldProperties","underworldInventory","underworldContracts"].forEach(id=>document.getElementById(id)?.remove());
+  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam","underworldProperties","underworldInventory","underworldContracts","underworldEvents"].forEach(id=>document.getElementById(id)?.remove());
   const districts=$("#districts"),lower=$(".lower");if(districts)districts.style.display="none";if(lower)lower.style.display="none";
   const box=document.createElement("section");box.id="underworldTeam";box.className="feature-page";
   const head=document.createElement("div");head.className="sectionhead";
@@ -534,7 +543,7 @@ async function renderTeamPanel() {
 
 async function renderGaragePage() {
   const main=$(".main");if(!main||!currentUser)return;
-  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam","underworldProperties","underworldInventory","underworldContracts"].forEach(id=>document.getElementById(id)?.remove());
+  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam","underworldProperties","underworldInventory","underworldContracts","underworldEvents"].forEach(id=>document.getElementById(id)?.remove());
   const districts=$("#districts"),lower=$(".lower");if(districts)districts.style.display="none";if(lower)lower.style.display="none";
   const box=document.createElement("section");box.id="underworldGarage";box.className="feature-page";
   const head=document.createElement("div");head.className="sectionhead";
@@ -574,7 +583,7 @@ async function renderGaragePage() {
 
 async function renderLeaderboardPage() {
   const main=$(".main");if(!main||!currentUser)return;
-  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam","underworldProperties","underworldInventory","underworldContracts"].forEach(id=>document.getElementById(id)?.remove());
+  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam","underworldProperties","underworldInventory","underworldContracts","underworldEvents"].forEach(id=>document.getElementById(id)?.remove());
   const districts=$("#districts"),lower=$(".lower");if(districts)districts.style.display="none";if(lower)lower.style.display="none";
   const box=document.createElement("section");box.id="underworldLeaderboard";box.className="feature-page";
   const head=document.createElement("div");head.className="sectionhead";
@@ -601,9 +610,55 @@ async function renderLeaderboardPage() {
 }
 
 
+
+async function renderEventsPage() {
+  const main=$(".main");if(!main||!currentUser)return;
+  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam","underworldProperties","underworldInventory","underworldContracts","underworldEvents"].forEach(id=>document.getElementById(id)?.remove());
+  const districts=$("#districts"),lower=$(".lower");if(districts)districts.style.display="none";if(lower)lower.style.display="none";
+  const box=document.createElement("section");box.id="underworldEvents";box.className="feature-page";
+  const head=document.createElement("div");head.className="sectionhead";
+  const title=document.createElement("h2");title.textContent="Klubové večery a živé udalosti";
+  const subtitle=document.createElement("small");subtitle.textContent="Na udalosť sa registruj počas jej priebehu. Odmenu si vyzdvihneš po skončení.";
+  head.append(title,subtitle);box.append(head);
+  const stats=$(".stats");if(stats)stats.after(box);else main.append(box);
+  const status=document.createElement("p");status.className="feature-meta";status.textContent="Načítavam mestský kalendár…";box.append(status);
+  let result;
+  try{result=await eventAction("get_events");}catch(error){status.textContent="Udalosti sa nepodarilo načítať: "+(error?.message||"chyba servera");return;}
+  const events=Array.isArray(result?.events)?result.events:[];
+  status.textContent=events.length?"Registrácia a odmeny sa overujú na serveri.":"Momentálne nie sú naplánované žiadne dostupné udalosti.";
+  const grid=document.createElement("div");grid.className="feature-grid";box.append(grid);
+  for(const item of events){
+    const card=document.createElement("article");card.className="panel feature-card";
+    const name=document.createElement("h3");name.textContent=item.title;
+    const desc=document.createElement("p");desc.textContent=item.description||"Mestská komunitná udalosť.";
+    const starts=new Date(item.starts_at),ends=new Date(item.ends_at);
+    const meta=document.createElement("small");meta.className="feature-meta";
+    meta.textContent=starts.toLocaleString("sk-SK")+" – "+ends.toLocaleString("sk-SK")+" · Odmena €"+formatGrouped(item.reward_cash)+" · "+formatGrouped(item.reward_xp)+" XP · "+formatGrouped(item.reward_respect)+" rešpektu";
+    const state=document.createElement("p");state.className="feature-meta";
+    if(item.claimed)state.textContent="Odmena už bola vyzdvihnutá.";
+    else if(item.signed_up&&item.can_claim)state.textContent="Udalosť skončila. Tvoja odmena je pripravená.";
+    else if(item.signed_up)state.textContent="Registrácia potvrdená. Po skončení sa vráť pre odmenu.";
+    else if(item.can_register)state.textContent="Udalosť práve prebieha – registrácia je otvorená.";
+    else state.textContent="Registrácia sa otvorí po začiatku udalosti.";
+    const action=document.createElement("button");action.type="button";action.className="action";
+    if(item.claimed){action.textContent="Odmena vyzdvihnutá";action.disabled=true;}
+    else if(item.can_claim){action.textContent="Vyzdvihnúť odmenu";action.addEventListener("click",async()=>{
+      action.disabled=true;try{await eventAction("claim",{event_id:item.id});showToast("Odmena za udalosť bola pripísaná.");await loadAccountStats();await renderEventsPage();}
+      catch(error){showToast(error?.message||"Odmenu sa nepodarilo vyzdvihnúť.");action.disabled=false;}
+    });}
+    else if(item.signed_up){action.textContent="Registrovaný";action.disabled=true;}
+    else if(item.can_register){action.textContent="Registrovať účasť";action.addEventListener("click",async()=>{
+      action.disabled=true;try{await eventAction("register",{event_id:item.id});showToast("Účasť na udalosti bola zaregistrovaná.");await renderEventsPage();}
+      catch(error){showToast(error?.message||"Registrácia sa nepodarila.");action.disabled=false;}
+    });}
+    else{action.textContent="Čaká sa na začiatok";action.disabled=true;}
+    card.append(name,desc,meta,state,action);grid.append(card);
+  }
+}
+
 async function renderContractsPage() {
   const main=$(".main");if(!main||!currentUser)return;
-  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam","underworldProperties","underworldInventory","underworldContracts"].forEach(id=>document.getElementById(id)?.remove());
+  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam","underworldProperties","underworldInventory","underworldContracts","underworldEvents"].forEach(id=>document.getElementById(id)?.remove());
   const districts=$("#districts"),lower=$(".lower");if(districts)districts.style.display="none";if(lower)lower.style.display="none";
   const box=document.createElement("section");box.id="underworldContracts";box.className="feature-page";
   const head=document.createElement("div");head.className="sectionhead";
@@ -648,7 +703,7 @@ async function renderContractsPage() {
 
 async function renderWorkPage() {
   const main=$(".main");if(!main||!currentUser)return;
-  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam","underworldProperties","underworldInventory","underworldContracts"].forEach(id=>document.getElementById(id)?.remove());
+  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam","underworldProperties","underworldInventory","underworldContracts","underworldEvents"].forEach(id=>document.getElementById(id)?.remove());
   const districts=$("#districts"),lower=$(".lower");if(districts)districts.style.display="none";if(lower)lower.style.display="none";
   const box=document.createElement("section");box.id="underworldWork";box.className="feature-page";
   const head=document.createElement("div");head.className="sectionhead";
@@ -706,7 +761,7 @@ async function renderWorkPage() {
 
 async function renderProfilePage() {
   const main=$(".main");if(!main||!currentUser)return;
-  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam","underworldProperties","underworldInventory","underworldContracts"].forEach(id=>document.getElementById(id)?.remove());
+  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam","underworldProperties","underworldInventory","underworldContracts","underworldEvents"].forEach(id=>document.getElementById(id)?.remove());
   const districts=$("#districts"),lower=$(".lower");if(districts)districts.style.display="none";if(lower)lower.style.display="none";
   const box=document.createElement("section");box.id="underworldProfile";box.className="feature-page";
   const head=document.createElement("div");head.className="sectionhead";
@@ -811,7 +866,7 @@ async function renderProfilePage() {
 async function renderOwnerPanel() {
   const main = $(".main");
   if (!main || currentUser?.app_metadata?.role !== "owner") return;
-  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam","underworldProperties","underworldInventory","underworldContracts"].forEach(id => document.getElementById(id)?.remove());
+  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam","underworldProperties","underworldInventory","underworldContracts","underworldEvents"].forEach(id => document.getElementById(id)?.remove());
   const districts = $("#districts"), lower = $(".lower");
   if (districts) districts.style.display = "none";
   if (lower) lower.style.display = "none";
@@ -988,10 +1043,13 @@ async function renderOwnerPanel() {
   const eventCard=card("Vytvoriť udalosť","Udalosti sa ukladajú na server a majiteľ ich môže publikovať.");
   const eventTitle=input(eventCard,"Názov udalosti","text","",100);
   const eventDesc=input(eventCard,"Popis udalosti","text","",2000);
+  const eventCash=input(eventCard,"Odmena – hotovosť","number","200",10);eventCash.min="0";eventCash.max="1000000";
+  const eventXp=input(eventCard,"Odmena – XP","number","50",8);eventXp.min="0";eventXp.max="100000";
+  const eventRespect=input(eventCard,"Odmena – rešpekt","number","10",8);eventRespect.min="0";eventRespect.max="100000";
   const start=input(eventCard,"Začiatok","datetime-local",new Date(Date.now()+15*60000).toISOString().slice(0,16));
   const end=input(eventCard,"Koniec","datetime-local",new Date(Date.now()+75*60000).toISOString().slice(0,16));
   button(eventCard,"Vytvoriť koncept udalosti",async()=>{
-    await ownerAction("create_event",{title:eventTitle.value,description:eventDesc.value,starts_at:new Date(start.value).toISOString(),ends_at:new Date(end.value).toISOString(),reward:{},reason:"Nová udalosť"});
+    await ownerAction("create_event",{title:eventTitle.value,description:eventDesc.value,starts_at:new Date(start.value).toISOString(),ends_at:new Date(end.value).toISOString(),reward:{cash:Number(eventCash.value),xp:Number(eventXp.value),respect:Number(eventRespect.value)},reason:"Nová udalosť"});
     showToast("Koncept udalosti bol vytvorený.");await renderOwnerPanel();
   });
 
@@ -1096,6 +1154,14 @@ document.addEventListener("click", async event => {
     if(title)title.textContent="Rebríček";
     if(description)description.textContent="Najúspešnejší hráči Lost Heaven.";
     renderLeaderboardPage();return;
+  }
+  if (pageButton.dataset.page === "Udalosti") {
+    event.preventDefault();event.stopImmediatePropagation();
+    document.querySelectorAll("[data-page]").forEach(item=>item.classList.toggle("active",item===pageButton));
+    const title=$("#pageTitle"),description=$("#pageDesc");
+    if(title)title.textContent="Udalosti";
+    if(description)description.textContent="Mestský kalendár, registrácia a serverové odmeny.";
+    renderEventsPage();return;
   }
   if (pageButton.dataset.page === "Kontrakty") {
     event.preventDefault();event.stopImmediatePropagation();
@@ -1270,6 +1336,10 @@ if(primaryNav&&!primaryNav.querySelector('[data-page="Práce"]')){
   workButton.innerHTML="<span>✦</span>Práce";
   const missionsButton=primaryNav.querySelector('[data-page="Misie"]');
   if(missionsButton)missionsButton.after(workButton);else primaryNav.append(workButton);
+}
+if(primaryNav&&!primaryNav.querySelector('[data-page="Udalosti"]')){
+  const eventButton=document.createElement("button");eventButton.type="button";eventButton.dataset.page="Udalosti";eventButton.innerHTML="<span>♬</span>Udalosti";
+  const contractButton=primaryNav.querySelector('[data-page="Kontrakty"]');if(contractButton)contractButton.after(eventButton);else primaryNav.append(eventButton);
 }
 const workNavButton=primaryNav?.querySelector('[data-page="Práce"]');
 const contractsNavButton=primaryNav?.querySelector('[data-page="Kontrakty"]');
