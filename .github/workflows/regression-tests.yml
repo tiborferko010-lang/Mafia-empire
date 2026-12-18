@@ -75,6 +75,7 @@ jobs:
         run: |
           docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d mafia_test -v ON_ERROR_STOP=1 < supabase/migrations/20261218000000_atomic_bank_operation.sql
           docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d mafia_test -v ON_ERROR_STOP=1 < supabase/migrations/20261218000001_atomic_player_cash_transfer.sql
+          docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d mafia_test -v ON_ERROR_STOP=1 < supabase/migrations/20261218000002_atomic_garage_market_purchase.sql
       - name: Verify transfer validation and idempotency
         run: docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d mafia_test -v ON_ERROR_STOP=1 < test/sql/atomic-player-cash-transfer.sql
       - name: Verify atomic car market purchase
