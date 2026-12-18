@@ -17,6 +17,11 @@ const allowed = new Set([
   "set_race_settings",
   "upsert_race_track",
   "set_market_settings",
+  "upsert_mission",
+  "upsert_business",
+  "upsert_vehicle",
+  "upsert_property",
+  "upsert_item",
 ]);
 
 Deno.serve(withSupabase(
@@ -59,7 +64,10 @@ Deno.serve(withSupabase(
     const isDistrictInfluenceAdminAction = body.action === "set_district_influence_settings";
     const isRaceAdminAction = body.action === "set_race_settings" || body.action === "upsert_race_track";
     const isMarketAdminAction = body.action === "set_market_settings";
-    const rpcName = isContractAdminAction
+    const isCatalogAdminAction = ["upsert_mission", "upsert_business", "upsert_vehicle", "upsert_property", "upsert_item"].includes(body.action);
+    const rpcName = isCatalogAdminAction
+      ? "underworld_catalog_admin_action"
+      : isContractAdminAction
       ? "underworld_contract_admin_action"
       : isCollectibleAdminAction
       ? "underworld_collectible_admin_action"
