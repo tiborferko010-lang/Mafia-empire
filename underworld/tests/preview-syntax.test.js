@@ -35,3 +35,26 @@ test("final layout rules do not pin the main navigation over the game", async ()
   assert.match(layout, /\.side\{position:static!important/);
   assert.doesNotMatch(layout, /\.side\{position:sticky!important/);
 });
+
+
+test("daily and weekly contracts use server actions and owner controls", async () => {
+  const backend = await readFile(new URL("../preview/backend.js", import.meta.url), "utf8");
+  const gameAction = await readFile(new URL("../supabase/functions/game-action/index.ts", import.meta.url), "utf8");
+  const ownerAction = await readFile(new URL("../supabase/functions/owner-action/index.ts", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261218232833_server_authoritative_daily_weekly_contracts.sql", import.meta.url), "utf8");
+  const manual = await readFile(new URL("../MANUAL_SK.md", import.meta.url), "utf8");
+  assert.match(backend, /async function renderContractsPage/);
+  assert.match(backend, /gameAction\("get_contracts"\)/);
+  assert.match(backend, /gameAction\("claim_contract"/);
+  assert.match(backend, /set_contract_module_settings/);
+  assert.match(backend, /upsert_contract/);
+  assert.match(gameAction, /"get_contracts", "claim_contract"/);
+  assert.match(gameAction, /underworld_contract_action/);
+  assert.match(ownerAction, /"set_contract_module_settings"/);
+  assert.match(ownerAction, /underworld_contract_admin_action/);
+  assert.match(migration, /unique\(user_id,contract_id,period_start\)/);
+  assert.match(migration, /enable row level security/i);
+  assert.match(migration, /revoke all on function public\.underworld_contract_action/);
+  assert.match(manual, /Denné a týždenné kontrakty/);
+  assert.match(manual, /implementovaný serverový modul/);
+});
