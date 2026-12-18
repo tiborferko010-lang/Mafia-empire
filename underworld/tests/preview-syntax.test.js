@@ -71,3 +71,8 @@ test("contract catalogue read policy is consolidated and owner-aware", async () 
   assert.match(migration, /role.*owner/);
   assert.match(migration, /drop policy if exists/i);
 });
+
+test("contract owner JWT is evaluated once per statement in RLS", async () => {
+  const migration = await readFile(new URL("../supabase/migrations/20261218233134_optimize_contract_owner_rls_jwt_lookup.sql", import.meta.url), "utf8");
+  assert.match(migration, /\(\(select auth\.jwt\(\)\)\) -> 'app_metadata'/);
+});
