@@ -7,7 +7,7 @@ A clean, isolated foundation for the new Mafia Empire game. This directory is in
 The Render preview is a hybrid alpha. Authentication, player profiles, wallet seed records, and room chat now connect to the isolated Underworld Supabase project. Several gameplay and owner operations are still local demonstrations and are not yet production-authoritative. It currently demonstrates:
 - dashboard and navigation across the planned game areas;
 - local demo missions, wallet and progression;
-- authenticated email/password accounts with per-user profiles and server-backed chat rooms (global, family, trade, help);\n- chat message history and live updates through Supabase Realtime;\n- local emoji picker, reactions and pinned city notice;
+- authenticated email/password accounts with per-user profiles and server-backed chat rooms (global, family, trade, help);\n  - **Room privacy note:** family-room membership rules are not implemented yet; for now all signed-in players can read the four rooms.\n- chat message history and live updates through Supabase Realtime;\n- local emoji picker, reactions and pinned city notice;
 - owner-panel prototypes for individual team permissions, individual and bulk gifts, broadcast messages, editable world-setting drafts, event drafts and grant history.
 
 Remaining demo state is stored in the visitor's browser (localStorage). Mission rewards, economy changes, timers, moderation tools, and owner drafts are not yet server-authoritative. Placeholder online/player counts and demo characters are not real users. The account/chat foundation uses Supabase project `rqmdheuxfycbwdfrtqxz` in `eu-west-1`; its publishable key is intended for browser use and all exposed data tables have RLS enabled.
@@ -45,4 +45,4 @@ The game is not ready to recruit public players until the remaining server-backe
 
 ## Local checks
 
-Run `npm test` from this directory (Node.js 20+). Tests currently cover the RBAC domain foundation. They do not constitute browser, multiplayer, database or production acceptance tests.
+Run `npm test` from this directory (Node.js 22+). The GitHub Actions RBAC test job passed. Static JavaScript syntax checks also passed. These checks do not constitute browser, live signup, chat E2E, load or production acceptance tests.
