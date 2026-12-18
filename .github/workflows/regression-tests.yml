@@ -63,7 +63,10 @@ jobs:
             wanted integer default 0,
             next_crime_at bigint default 0,
             last_crime_at bigint default 0,
-            jail_until bigint default 0
+            jail_until bigint default 0,
+            next_mission_at bigint default 0,
+            last_mission_at bigint default 0,
+            respect integer default 0
           );
           create table public.garage_cars (
             id uuid primary key,
@@ -83,12 +86,15 @@ jobs:
           docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d mafia_test -v ON_ERROR_STOP=1 < supabase/migrations/20261218000001_atomic_player_cash_transfer.sql
           docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d mafia_test -v ON_ERROR_STOP=1 < supabase/migrations/20261218000002_atomic_garage_market_purchase.sql
           docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d mafia_test -v ON_ERROR_STOP=1 < supabase/migrations/20261218000003_atomic_player_robbery.sql
+          docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d mafia_test -v ON_ERROR_STOP=1 < supabase/migrations/20261218000004_atomic_mission_completion.sql
       - name: Verify transfer validation and idempotency
         run: docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d mafia_test -v ON_ERROR_STOP=1 < test/sql/atomic-player-cash-transfer.sql
       - name: Verify atomic car market purchase
         run: docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d mafia_test -v ON_ERROR_STOP=1 < test/sql/atomic-garage-market-purchase.sql
       - name: Verify atomic player robbery
         run: docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d mafia_test -v ON_ERROR_STOP=1 < test/sql/atomic-player-robbery.sql
+      - name: Verify atomic mission completion
+        run: docker exec -i "${{ job.services.postgres.id }}" psql -U postgres -d mafia_test -v ON_ERROR_STOP=1 < test/sql/atomic-mission-completion.sql
       - name: Verify concurrent transfers
         run: |
           for i in $(seq 1 10); do
