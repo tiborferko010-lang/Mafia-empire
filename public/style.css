@@ -629,3 +629,41 @@ a{transition:color .18s}
   .crime-list-heading{align-items:flex-start;flex-direction:column;gap:5px}
   .crime-list-action{grid-column:1/-1}
 }
+
+
+/* Compact crime list: dense single-column rows instead of oversized cards. */
+#crimeGrid.crime-grid{gap:5px}
+#crimeGrid .crime-list-row{
+  grid-template-columns:30px minmax(0,1fr) 132px;
+  gap:9px;padding:8px 10px;min-height:0;border-radius:6px;
+  border-left-width:2px;box-shadow:none;
+}
+#crimeGrid .crime-list-symbol{
+  width:28px;height:28px;border-radius:5px;font-size:17px;
+}
+#crimeGrid .crime-list-heading{justify-content:flex-start;gap:8px}
+#crimeGrid .crime-list-heading h4{font-size:14px;line-height:1.2}
+#crimeGrid .crime-list-main p{
+  margin:2px 0 4px;font-size:10px;line-height:1.3;
+}
+#crimeGrid .crime-list-details{gap:3px 12px}
+#crimeGrid .crime-list-details span{font-size:8px;letter-spacing:.5px}
+#crimeGrid .crime-list-details b{font-size:10px}
+#crimeGrid .crime-list-action{
+  min-height:32px;padding:6px 8px;font-size:10px;line-height:1.2;
+  letter-spacing:.4px;white-space:normal;
+}
+@media(max-width:680px){
+  #crimeGrid .crime-list-row{
+    grid-template-columns:26px minmax(0,1fr) 94px;
+    gap:7px;padding:7px 8px;
+  }
+  #crimeGrid .crime-list-symbol{width:25px;height:25px;font-size:15px}
+  #crimeGrid .crime-list-heading{align-items:center;flex-direction:row;flex-wrap:wrap;gap:4px 7px}
+  #crimeGrid .crime-list-heading h4{font-size:13px}
+  #crimeGrid .crime-list-main p{font-size:9px;margin:2px 0 3px}
+  #crimeGrid .crime-list-details{gap:2px 8px}
+  #crimeGrid .crime-list-action{
+    grid-column:auto;min-height:30px;padding:5px 5px;font-size:9px;
+  }
+}
