@@ -1246,7 +1246,7 @@ ownerTabButtons.forEach(button => button.onclick = () => {
   const target = $("owner" + tab[0].toUpperCase() + tab.slice(1) + "Tab");
   if (target) target.hidden = false;
   if (tab === "settings") loadOwnerSettings();
-  if (tab === "group-robbery") loadOwnerGroupRobbery();
+  if (tab === "groupRobbery") loadOwnerGroupRobbery();
   if (tab === "crimes") loadOwnerCrimes();
   if (tab === "timers") loadOwnerTimers();
   if (tab === "team") loadOwnerTeam();
