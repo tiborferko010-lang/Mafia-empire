@@ -452,6 +452,7 @@ async function renderProfilePage() {
     }
   };
   search.addEventListener("input",drawPlayers);drawPlayers();
+}
 
 async function renderOwnerPanel() {
   const main = $(".main");
