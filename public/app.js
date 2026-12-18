@@ -1090,6 +1090,15 @@ function renderOwnerCrimes() {
       field('PRÍRASTOK HĽADANOSTI','wanted','number',0,100,crime.wanted ?? 0) +
       '<label><input type="checkbox" data-owner-crime-index="' + index + '" data-owner-crime-field="enabled" ' + (crime.enabled !== false ? 'checked' : '') + '> POVOLIŤ TENTO ZLOČIN</label></div></div>';
   }).join('') || '<p class="owner-help">Zatiaľ nie sú vytvorené žiadne zločiny.</p>';
+  host.querySelectorAll('[data-owner-crime-index]').forEach(input => {
+    const update = () => {
+      const index = Number(input.dataset.ownerCrimeIndex), key = input.dataset.ownerCrimeField;
+      if (!ownerCrimeCatalog[index]) return;
+      ownerCrimeCatalog[index][key] = input.type === 'checkbox' ? input.checked : (input.type === 'number' ? Number(input.value) : input.value);
+    };
+    input.addEventListener('input', update);
+    input.addEventListener('change', update);
+  });
   host.querySelectorAll('[data-owner-crime-remove]').forEach(button => button.addEventListener('click', () => {
     const index = Number(button.dataset.ownerCrimeRemove);
     const crime = ownerCrimeCatalog[index];
