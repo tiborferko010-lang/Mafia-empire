@@ -1086,13 +1086,24 @@ app.get('/api/garage',auth,async(req,res)=>{
 });
 app.post('/api/garage/buy',auth,async(req,res)=>{
  try{
-  const settings=await getGameSettings(),car=settings.garage.cars.find(c=>c.model===String(req.body.model||''));if(!car)return res.status(400).json({error:'Tento model auta nie je v ponuke.'});
-  const [row,owned]=await Promise.all([loadPlayer(req.username),supabase.from('garage_cars').select('id',{count:'exact',head:true}).eq('owner_username',req.username)]);
-  if(!row)return res.status(404).json({error:'Hráč sa nenašiel.'});if(Number(owned.count||0)>=settings.garage.max_cars)return res.status(400).json({error:'Garáž je plná.'});if(Number(row.cash||0)<car.price)return res.status(400).json({error:'Nemáš dosť hotovosti.'});
-  const {data:created,error}=await supabase.from('garage_cars').insert({owner_username:req.username,model:car.model,car_name:car.name,condition:100}).select('*').single();if(error)throw error;
-  const {data:updated,error:cashError}=await supabase.from('players').update({cash:Number(row.cash)-car.price}).eq('username',req.username).select('*').single();if(cashError)throw cashError;
-  await writeAudit(req.username,'garage_car_bought',null,{model:car.model,price:car.price});res.json({player:publicPlayer(updated),car:garageCarView(created),result:'Kúpil si '+car.name+' za '+car.price.toLocaleString('sk-SK')+' €.'});
- }catch(e){console.error('Nákup auta:',e.message);res.status(400).json({error:e.message||'Auto sa nepodarilo kúpiť.'});}
+  const requestId=String(req.body.request_id||'');
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))return res.status(400).json({error:'Nákup auta nemá platný identifikátor požiadavky. Obnov stránku a skús to znova.'});
+  const settings=await getGameSettings(),car=settings.garage.cars.find(c=>c.model===String(req.body.model||''));
+  if(!car)return res.status(400).json({error:'Tento model auta nie je v ponuke.'});
+  const result=await supabase.rpc('perform_garage_catalog_purchase',{
+   p_request_id:requestId,p_username:req.username,p_model:car.model,p_car_name:car.name,
+   p_price:car.price,p_max_cars:Number(settings.garage.max_cars||5)
+  });
+  if(result.error)throw result.error;
+  const outcome=result.data||{};
+  if(!outcome.ok){
+   const failures={invalid_operation:[400,'Neplatná požiadavka na nákup.'],player_not_found:[404,'Hráč sa nenašiel.'],insufficient_cash:[400,'Nemáš dosť hotovosti.'],garage_full:[400,'Garáž je plná.'],request_id_conflict:[409,'Identifikátor nákupu už bol použitý. Obnov stránku a skús to znova.']};
+   const [status,message]=failures[outcome.code]||[400,'Auto sa nepodarilo kúpiť.'];
+   return res.status(status).json({error:message});
+  }
+  if(!outcome.duplicate)await writeAudit(req.username,'garage_car_bought',null,{model:car.model,price:car.price,requestId});
+  res.json({player:publicPlayer(outcome.player),car:garageCarView(outcome.car),result:outcome.duplicate?'Tento nákup už bol spracovaný. Peniaze neboli odpočítané druhýkrát.':'Kúpil si '+car.name+' za '+car.price.toLocaleString('sk-SK')+' €.',duplicate:outcome.duplicate===true});
+ }catch(e){console.error('Nákup auta:',e.message);res.status(500).json({error:'Auto sa nepodarilo kúpiť.'});}
 });
 app.post('/api/garage/list',auth,async(req,res)=>{
  try{
