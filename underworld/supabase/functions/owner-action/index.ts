@@ -22,6 +22,7 @@ const allowed = new Set([
   "upsert_vehicle",
   "upsert_property",
   "upsert_item",
+  "update_player_profile",
 ]);
 
 Deno.serve(withSupabase(
