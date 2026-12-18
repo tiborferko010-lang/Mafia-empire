@@ -5,7 +5,8 @@
   "description": "Mafia Empire - online mafianska browser hra",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test"
   },
   "engines": {
     "node": ">=20"
