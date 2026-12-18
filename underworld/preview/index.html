@@ -169,6 +169,43 @@ body{background:radial-gradient(ellipse at 75% 0%,#28110f 0,transparent 35%),rad
 <aside class="panel side"><div class="profile"><div class="avatar">MF</div><div><b>Marco Ferraro</b><small>Capo · úroveň 12</small></div></div><div class="eyebrow">Hlavné menu</div><nav class="nav"><button class="active" data-page="Mesto"><span>⌂</span>Mesto</button><button data-page="Misie"><span>◆</span>Misie</button><button data-page="Podniky"><span>▤</span>Podniky</button><button data-page="Garáž"><span>▰</span>Garáž</button><button data-page="Trh"><span>⇄</span>Čierny trh</button><button data-page="Rodina"><span>♟</span>Rodina</button><button data-page="Chat"><span>✉</span>Chat</button><button data-page="Rebríček"><span>♛</span>Rebríček</button><button data-page="Profil"><span>◉</span>Profil</button><button data-page="Panel majiteľa"><span>⚙</span>Panel majiteľa</button></nav><section class="panel list task-sidebar"><div class="sectionhead"><h2>Aktuálne úlohy</h2><small>Príbeh · Kapitola I</small></div><div class="item"><div><b>Starý dlh</b><small>Navštív Dona v Malej Itálii</small></div><span class="gold">1 200 €</span></div><div class="item"><div><b>Nočná zásielka</b><small>Vyzdvihni balík v prístave</small></div><span class="gold">850 €</span></div><div class="item"><div><b>Nové kontakty</b><small>Porozprávaj sa s miestnymi</small></div><span class="gold">Rešpekt</span></div></section><div class="notice">Toto je interaktívny vizuálny prototyp. Herné dáta a akcie sú zatiaľ ukážkové.</div></aside>
 <main class="main"><section class="panel welcome"><div><div class="eyebrow gold">Lost Heaven · 21:40</div><h1 id="pageTitle">Mesto nikdy nespí.</h1><p id="pageDesc">Každá ulica má svoje pravidlá. Každé meno svoju cenu.</p></div><div class="weather"><strong>☾ 16°</strong>Jasná noc<br>Vplyv: vysoký</div></section>
 <div class="stats"><div class="panel stat"><small>Hotovosť</small><strong>€ 24 850</strong><em>+ €1 250 dnes</em></div><div class="panel stat"><small>Rešpekt</small><strong>8 420</strong><em>Top 8 % mesta</em></div><div class="panel stat"><small>Vplyv</small><strong>Úroveň 12</strong><em>Capo</em></div></div>
+
+<section class="city-map panel" aria-label="Mapa mesta Lost Heaven">
+  <div class="city-map-head"><div><div class="eyebrow gold">LOST HEAVEN · NOČNÁ MAPA</div><h2>Mesto je tvoje ihrisko</h2><p>Vyber štvrť priamo na mape.</p></div><span class="map-live"><i></i> MESTO ŽIJE</span></div>
+  <div class="city-map-canvas">
+    <svg class="city-map-art" viewBox="0 0 900 440" role="img" aria-label="Ilustrovaná mapa mesta s riekou, cestami a mestskými štvrťami">
+      <defs>
+        <linearGradient id="mapLand" x2="0" y2="1"><stop stop-color="#29372f"/><stop offset="1" stop-color="#17251f"/></linearGradient>
+        <linearGradient id="mapWater" x2="1" y2="1"><stop stop-color="#172c35"/><stop offset="1" stop-color="#0b1821"/></linearGradient>
+        <pattern id="mapGrid" width="48" height="42" patternUnits="userSpaceOnUse"><path d="M48 0H0V42" fill="none" stroke="#71806b" stroke-opacity=".16" stroke-width="1"/></pattern>
+        <filter id="mapGlow"><feGaussianBlur stdDeviation="5"/></filter>
+      </defs>
+      <rect width="900" height="440" fill="url(#mapLand)"/><rect width="900" height="440" fill="url(#mapGrid)"/>
+      <path d="M0 315 C130 270 175 350 280 300 S430 250 510 290 S690 390 900 300 L900 440H0Z" fill="url(#mapWater)" stroke="#54717a" stroke-width="3"/>
+      <path d="M0 315 C130 270 175 350 280 300 S430 250 510 290 S690 390 900 300" fill="none" stroke="#8ba5a0" stroke-opacity=".45" stroke-width="2" stroke-dasharray="8 8"/>
+      <g fill="none" stroke="#b49b70" stroke-opacity=".55" stroke-width="8"><path d="M-20 90L900 170"/><path d="M120 -20L300 330"/><path d="M480 -20L420 300"/><path d="M760 -20L650 340"/><path d="M-20 220L900 55"/><path d="M-20 390L900 220"/></g>
+      <g fill="none" stroke="#ead5a6" stroke-opacity=".7" stroke-width="2"><path d="M-20 90L900 170"/><path d="M120 -20L300 330"/><path d="M480 -20L420 300"/><path d="M760 -20L650 340"/><path d="M-20 220L900 55"/><path d="M-20 390L900 220"/></g>
+      <g fill="#a58d68" fill-opacity=".26" stroke="#c6a86e" stroke-opacity=".38" stroke-width="2">
+        <path d="M50 35L235 20 270 125 90 155Z"/><path d="M300 20L455 30 460 135 285 145Z"/><path d="M540 25L710 35 735 140 525 125Z"/><path d="M760 35L890 25 890 145 755 135Z"/>
+        <path d="M30 175L180 150 245 260 40 285Z"/><path d="M270 160L430 150 410 265 255 280Z"/><path d="M470 150L650 150 620 270 445 265Z"/><path d="M690 160L875 155 850 280 665 275Z"/>
+      </g>
+      <g fill="#e2c58a" opacity=".8" font-family="Georgia,serif" font-size="15" letter-spacing="2"><text x="75" y="65">STARÉ MESTO</text><text x="335" y="65">CENTRUM</text><text x="570" y="70">KASÍNO</text><text x="745" y="70">PREDMESTIE</text><text x="65" y="205">MALÁ ITÁLIA</text><text x="480" y="205">PRIEMYSEL</text><text x="90" y="365" fill="#7fa3a8">PRÍSTAVNÝ KANÁL</text></g>
+      <g fill="#f3c66e" opacity=".25" filter="url(#mapGlow)"><circle cx="370" cy="115" r="32"/><circle cx="120" cy="220" r="28"/><circle cx="600" cy="100" r="30"/></g>
+      <g fill="#f4d28d" stroke="#241a12" stroke-width="4"><circle cx="370" cy="115" r="8"/><circle cx="120" cy="220" r="8"/><circle cx="600" cy="100" r="8"/><circle cx="520" cy="215" r="8"/><circle cx="795" cy="220" r="8"/><circle cx="260" cy="315" r="8"/></g>
+      <g fill="none" stroke="#e8c783" stroke-width="2" opacity=".65"><path d="M370 115L120 220L260 315"/><path d="M370 115L600 100L795 220"/><path d="M370 115L520 215"/></g>
+      <g fill="#f2dba9" font-family="Arial,sans-serif" font-size="12" letter-spacing="2"><text x="22" y="25">LH / 01</text><text x="780" y="420">N 40° 42' · E 74° 00'</text></g>
+    </svg>
+    <button class="map-pin pin-center" data-action="Centrum"><b>♜</b><span>Centrum</span></button>
+    <button class="map-pin pin-port" data-action="Prístav"><b>⚓</b><span>Prístav</span></button>
+    <button class="map-pin pin-italy" data-action="Malá Itália"><b>♠</b><span>Malá Itália</span></button>
+    <button class="map-pin pin-industry" data-action="Priemyselná zóna"><b>▥</b><span>Priemysel</span></button>
+    <button class="map-pin pin-casino" data-action="Kasíno"><b>♣</b><span>Kasíno</span></button>
+    <button class="map-pin pin-suburb" data-action="Predmestie"><b>✦</b><span>Predmestie</span></button>
+    <div class="map-compass">N<br>✥</div>
+  </div>
+  <div class="city-map-foot"><span>✦ 6 mestských štvrtí</span><span>◈ Nočná služba</span><span>● Mapa Lost Heaven</span></div>
+</section>
+
 <div class="sectionhead"><h2 id="sectionTitle">Štvrte mesta</h2><small>Vyber si, kam vyrazíš</small></div>
 <div class="districts" id="districts">
 <article class="panel district"><div class="symbol">♜</div><b>Centrum</b><small>Obchod, luxus a politika</small><br><button data-action="Centrum">Vstúpiť do štvrte</button></article>
@@ -453,6 +490,24 @@ document.addEventListener("click",event=>{
     overflow:visible!important;
   }
 }
+</style>
+
+
+<style id="lost-heaven-city-map">
+.city-map{margin:14px 0 18px;padding:15px;overflow:hidden;background:linear-gradient(145deg,#171b17,#0e1514);border:1px solid #55432b;box-shadow:0 12px 35px #0007}
+.city-map-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 12px}
+.city-map-head h2{font:22px Georgia,serif;color:#f0dfc0;margin:3px 0}
+.city-map-head p{margin:0;color:#a89c87;font-size:12px}
+.map-live{font-size:9px;letter-spacing:1.5px;color:#a8c58d;border:1px solid #465b3c;padding:7px 9px;border-radius:20px;white-space:nowrap}
+.map-live i{display:inline-block;width:6px;height:6px;background:#8ecb77;border-radius:50%;margin-right:6px;box-shadow:0 0 9px #8ecb77}
+.city-map-canvas{position:relative;overflow:hidden;border:1px solid #6c5735;border-radius:8px;background:#15241f;isolation:isolate}
+.city-map-art{display:block;width:100%;height:auto;min-height:220px}
+.map-pin{position:absolute;z-index:2;display:flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid #d5b16b;border-radius:20px;background:#17130fe8;color:#f6dfb0;font-size:11px;box-shadow:0 3px 14px #0009;cursor:pointer;transform:translate(-50%,-50%);transition:transform .18s,background .18s}
+.map-pin b{font-size:14px;color:#e5bc70}.map-pin:hover{background:#5b321e;transform:translate(-50%,-50%) scale(1.07)}
+.pin-center{left:41%;top:27%}.pin-port{left:29%;top:76%}.pin-italy{left:14%;top:51%}.pin-industry{left:59%;top:51%}.pin-casino{left:67%;top:23%}.pin-suburb{left:86%;top:51%}
+.map-compass{position:absolute;right:13px;top:12px;color:#e4c88f;text-align:center;font:11px Georgia,serif;opacity:.8}
+.city-map-foot{display:flex;justify-content:space-between;gap:10px;padding:10px 3px 0;color:#a99a7e;font-size:10px;letter-spacing:.6px}
+@media(max-width:720px){.city-map{padding:10px}.city-map-head h2{font-size:18px}.city-map-art{min-height:185px}.map-pin{font-size:9px;padding:4px 6px;gap:3px}.map-pin b{font-size:11px}.pin-center{left:41%;top:27%}.pin-port{left:28%;top:76%}.pin-italy{left:14%;top:51%}.pin-industry{left:59%;top:51%}.pin-casino{left:67%;top:23%}.pin-suburb{left:86%;top:51%}.city-map-foot{font-size:8px;flex-wrap:wrap}}
 </style>
 
 </body></html>
