@@ -1470,27 +1470,27 @@ async function renderOwnerPanel() {
       ["Chat a spoločenské funkcie","Miestnosti, identita odosielateľa a vzťahy hráčov.","Serverový chat; nemeníme jeho správanie"],
       ["Svetové udalosti a oznámenia","Koncepty, publikovanie, ukončenie a oznamy.","Majiteľ spravuje v tomto paneli"]
     ]},
-    {title:"Nové moduly – návrh na rozšírenie",items:[
-      ["Denné a týždenné kontrakty","Serverové denné a týždenné ciele, progres z dokončených prác a jednorazové odmeny.","Aktívny serverový modul · majiteľské nastavenia a audit"],
-      ["Podzemné preteky","Serverové checkpointové časovky s minimálnym časom, limitom pokusu a rebríčkom najlepších časov.","Aktívny serverový modul · majiteľ nastavuje trate a odmeny"],
-      ["Zberateľský trezor","Serverový album, náhodné nálezy pri mestských prácach a evidencia duplikátov.","Aktívny serverový modul · majiteľ nastavuje šancu a katalóg"],
-      ["Mestská burza a aukcie","Pevné ponuky a aukcie zberateľských predmetov s rezerváciou hotovosti, vysporiadaním a poplatkom.","Aktívny serverový modul · majiteľ nastavuje poplatky a limity"],
-      ["Vplyv nad štvrťami","Sezónny rebríček rodín; body pribúdajú serverovo po dokončení práce v aktuálnej štvrti člena.","Aktívny serverový modul · majiteľ nastavuje sezónu a body"],
-      ["Klubové večery a živé udalosti","Serverový kalendár, registrácia počas udalosti a jednorazové odmeny po skončení.","Aktívny serverový modul · majiteľ nastavuje termín a odmeny"]
+    {title:"Nové moduly – aktívne v testovacej verzii",items:[
+      ["Denné a týždenné kontrakty","Serverové denné a týždenné ciele, progres z dokončených prác a jednorazové odmeny.","Aktívny serverový modul · majiteľské nastavenia a audit","https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/01-kontrakty.md"],
+      ["Podzemné preteky","Serverové checkpointové časovky s minimálnym časom, limitom pokusu a rebríčkom najlepších časov.","Aktívny serverový modul · majiteľ nastavuje trate a odmeny","https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/05-podzemne-preteky.md"],
+      ["Zberateľský trezor","Serverový album, náhodné nálezy pri mestských prácach a evidencia duplikátov.","Aktívny serverový modul · majiteľ nastavuje šancu a katalóg","https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/03-zberatelsky-trezor.md"],
+      ["Mestská burza a aukcie","Pevné ponuky a aukcie zberateľských predmetov s rezerváciou hotovosti, vysporiadaním a poplatkom.","Aktívny serverový modul · majiteľ nastavuje poplatky a limity","https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/06-mestska-burza.md"],
+      ["Vplyv nad štvrťami","Sezónny rebríček rodín; body pribúdajú serverovo po dokončení práce v aktuálnej štvrti člena.","Aktívny serverový modul · majiteľ nastavuje sezónu a body","https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/04-vplyv-stvrtí.md"],
+      ["Klubové večery a živé udalosti","Serverový kalendár, registrácia počas udalosti a jednorazové odmeny po skončení.","Aktívny serverový modul · majiteľ nastavuje termín a odmeny","https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/02-zive-udalosti.md"]
     ]}
   ];
   for(const group of moduleGroups){
     const sub=document.createElement("h3");sub.textContent=group.title;sub.style.cssText="color:#d8aa58;margin:14px 0 6px";moduleCard.append(sub);
-    for(const [name,description,state] of group.items){
+    for(const [name,description,state,manualUrl] of group.items){
       const row=document.createElement("div");row.style.cssText="padding:9px 0;border-bottom:1px solid #30251e";
       const title=document.createElement("strong");title.textContent=name;title.style.cssText="display:block;color:#eee;font-size:13px";
       const desc=document.createElement("p");desc.textContent=description;desc.style.cssText="margin:3px 0;color:#aaa;font-size:11px";
       const meta=document.createElement("small");meta.textContent=state;meta.style.cssText="color:#d0a45b;font-size:10px";
-      row.append(title,desc,meta);moduleCard.append(row);
+      row.append(title,desc,meta);if(manualUrl){const guide=document.createElement("a");guide.href=manualUrl;guide.target="_blank";guide.rel="noopener noreferrer";guide.textContent="Otvoriť manuál modulu ↗";guide.style.cssText="display:block;margin-top:5px;color:#e0b35e;font-size:11px";row.append(guide);}moduleCard.append(row);
     }
   }
   const ownerNote=document.createElement("p");ownerNote.className="feature-meta";
-  ownerNote.textContent="Majiteľské ovládanie: tím a oprávnenia, moderovanie, ekonomika, cooldown/energia, kontrakty, oznámenia, publikovanie udalostí a audit. Ďalších päť nových modulov je stále v návrhu a nebude označených za aktívne, kým nebudú mať serverové pravidlá a testy.";
+  ownerNote.textContent="Majiteľské ovládanie: tím a individuálne oprávnenia, moderovanie, ekonomika, cooldown/energia, kontrakty, živé udalosti, zberateľský trezor, vplyv štvrtí, preteky, burza, oznámenia a audit. Každý nový modul má vlastné serverové pravidlá, nastavenia majiteľa a samostatný manuál.";
   moduleCard.append(ownerNote);
 
   const auditCard=card("Posledné záznamy auditu","Citlivé operácie sa ukladajú s aktérom, cieľom a časom.");
