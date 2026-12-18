@@ -24,7 +24,7 @@ style.textContent = `
 #chatPage .game-chat-compose input::placeholder{color:#93877c!important;-webkit-text-fill-color:#93877c!important;opacity:1}
 #chatPage .chat-msg p{color:#fff!important;font-size:14px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
 #chatPage .chat-msg .meta{color:#e0b35e!important}
-#chatPage .game-chat-feed{scroll-behavior:smooth;overscroll-behavior:contain}
+#chatPage .game-chat-feed{scroll-behavior:smooth;overscroll-behavior:contain}\n.nav button[hidden]{display:none!important}
 `;
 document.head.append(style);
 
