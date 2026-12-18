@@ -3,6 +3,7 @@ let shootingSessionUntil=0,shootingScore=0,shootingTimerHandle=null,shootingMove
 let mode = "login";
 let player = null;
 let selectedPlayer = "";
+let playerActionPending = false;
 
 const $ = id => document.getElementById(id);
 
@@ -825,17 +826,21 @@ async function openPlayerProfile(username) {
   } catch(e) { $("modalPlayerDetails").textContent = e.message; }
 }
 async function runPlayerAction(action) {
-  if (!selectedPlayer) return;
+  if (!selectedPlayer || playerActionPending) return;
   const amount = Number($("playerActionAmount").value);
   if (!["attack","steal_cash","steal_car"].includes(action) && (!Number.isSafeInteger(amount) || amount < 1)) return toast("Zadaj platnú sumu.");
+  playerActionPending = true;
   try {
-    const data = await api("/api/player/action",{username:selectedPlayer,action,amount});
+    const payload = {username:selectedPlayer,action,amount};
+    if (action === "cash") payload.request_id = crypto.randomUUID();
+    const data = await api("/api/player/action",payload);
     if (data.player) render(data.player);
     $("playerActionNotice").textContent = data.result;
     toast(data.result);
     await openPlayerProfile(selectedPlayer);
     loadBoard();
   } catch(e) { $("playerActionNotice").textContent = e.message; toast(e.message); }
+  finally { playerActionPending = false; }
 }
 if ($("leaderboard")) $("leaderboard").addEventListener("click",event=>{
   const username=event.target.closest("[data-player-profile]")?.dataset.playerProfile;
