@@ -734,13 +734,17 @@ async function loadCrimes() {
     box.innerHTML = (data.crimes || []).map(crime => {
       const locked = !crime.unlocked, inJail = !!crime.in_jail, waiting = cooldown > 0;
       const disabled = locked || inJail || waiting;
-      return `<article class="crime-card ${locked ? "locked" : ""}">
-        <div class="crime-top"><span class="crime-symbol">♠</span><span class="crime-risk">ÚSPECH ${esc(crime.success_chance ?? 0)}%</span></div>
-        <span class="eyebrow">OD ÚROVNE ${esc(crime.level)}</span>
-        <h4>${esc(crime.name)}</h4><p>${esc(crime.description)}</p>
-        <div class="crime-reward"><span>MOŽNÁ ODMENA</span><b>${esc(crime.reward)} €</b></div>
-        <div class="crime-reward"><span>ODOMKNUTIE</span><b>Úroveň ${esc(crime.level)}</b></div>
-        <button class="primary small" data-crime="${esc(crime.key)}" ${disabled ? "disabled" : ""}>${inJail ? "VO VÄZENÍ" : locked ? "ZAMKNUTÉ" : waiting ? "ČAKAJ " + formatCountdown(cooldown) : "SPÁCHAŤ ZLOČIN →"}</button>
+      return `<article class="crime-list-row ${locked ? "locked" : ""}">
+        <div class="crime-list-symbol" aria-hidden="true">♠</div>
+        <div class="crime-list-main">
+          <div class="crime-list-heading"><h4>${esc(crime.name)}</h4><span class="crime-risk">ÚSPECH ${esc(crime.success_chance ?? 0)}%</span></div>
+          <p>${esc(crime.description)}</p>
+          <div class="crime-list-details">
+            <span>OD ÚROVNE <b>${esc(crime.level)}</b></span>
+            <span>MOŽNÁ ODMENA <b>${esc(crime.reward)} €</b></span>
+          </div>
+        </div>
+        <button class="primary small crime-list-action" data-crime="${esc(crime.key)}" ${disabled ? "disabled" : ""}>${inJail ? "VO VÄZENÍ" : locked ? "ZAMKNUTÉ" : waiting ? "ČAKAJ " + formatCountdown(cooldown) : "SPÁCHAŤ ZLOČIN →"}</button>
       </article>`;
     }).join("");
   } catch (error) { box.textContent = error.message; }
