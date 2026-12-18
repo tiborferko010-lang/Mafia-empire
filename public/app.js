@@ -822,13 +822,20 @@ if ($("crimeGrid")) $("crimeGrid").addEventListener("click", async event => {
     const data = await api("/api/crimes/commit", { crime_key: key });
     render(data.player);
     const resultBox = $("crimeActionResult");
+    const resultText = data.success
+      ? "✅ ZLOČIN SA PODARIL — " + data.result
+      : "🚨 NEÚSPECH — " + data.result;
     if (resultBox) {
-      resultBox.textContent = data.success
-        ? "✅ ZLOČIN SE PODAŘIL — " + data.result
-        : "🚨 " + data.result;
+      resultBox.textContent = resultText;
       resultBox.classList.toggle("crime-failed", !data.success);
       resultBox.classList.toggle("crime-succeeded", !!data.success);
       resultBox.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    const timerResultBox = $("crimeTimerResult");
+    if (timerResultBox) {
+      timerResultBox.textContent = resultText;
+      timerResultBox.classList.toggle("crime-failed", !data.success);
+      timerResultBox.classList.toggle("crime-succeeded", !!data.success);
     }
     toast(data.result);
     loadCrimes();
