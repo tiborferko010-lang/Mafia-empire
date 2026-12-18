@@ -1474,7 +1474,7 @@ async function renderOwnerPanel() {
     }
     const fill=()=>{
       const row=rows.find(item=>item.id===chooser.value);
-      id.value=row?.id||"";name.value=row?.title||"";details.value=row?.description||"";enabled.value=String(row?.enabled??true);
+      id.value=row?.id||"";id.readOnly=!!row;name.value=row?.title||"";details.value=row?.description||"";enabled.value=String(row?.enabled??true);
       for(const field of fields) controls[field.key].value=String(row?.[field.key]??field.defaultValue??(field.options?field.options[0]:""));
     };
     chooser.addEventListener("change",fill);fill();
@@ -1501,7 +1501,7 @@ async function renderOwnerPanel() {
   addCatalogEditor("Editor vozidiel","Majiteľ spravuje dostupnosť, cenu, triedu a maximálnu rýchlosť katalógu garáže.",vehiclesR.data||[],"upsert_vehicle",[
     {key:"cost_cash",label:"Cena vozidla",defaultValue:1200,min:0,max:10000000},
     {key:"top_speed",label:"Maximálna rýchlosť",defaultValue:100,min:1,max:500},
-    {key:"vehicle_class",label:"Trieda vozidla",options:["Mestské","Športové","Luxusné","Terénne"]}
+    {key:"vehicle_class",label:"Trieda vozidla",options:["Klasické","Mestské","Športové","Luxusné","Terénne"]}
   ]);
   addCatalogEditor("Editor nehnuteľností","Majiteľ nastavuje štvrť, cenu, výšku nájmu a interval vyplácania.",propertiesR.data||[],"upsert_property",[
     {key:"district",label:"Štvrť",options:["Centrum","Prístav","Malá Itália","Priemyselná zóna","Kasíno","Predmestie"]},
