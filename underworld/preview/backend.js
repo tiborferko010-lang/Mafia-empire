@@ -405,7 +405,7 @@ async function renderFamilyPage() {
 
 async function renderInventoryPage() {
   const main=$(".main");if(!main||!currentUser)return;
-  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam","underworldProperties","underworldInventory"].forEach(id=>document.getElementById(id)?.remove());
+  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam","underworldProperties","underworldInventory","underworldContracts"].forEach(id=>document.getElementById(id)?.remove());
   const districts=$("#districts"),lower=$(".lower");if(districts)districts.style.display="none";if(lower)lower.style.display="none";
   const box=document.createElement("section");box.id="underworldInventory";box.className="feature-page";
   const head=document.createElement("div");head.className="sectionhead";
@@ -598,6 +598,52 @@ async function renderLeaderboardPage() {
     card.append(rank,name,user,statsLine);list.append(card);
   });
   if(!(data||[]).length){const empty=document.createElement("p");empty.textContent="Rebríček sa naplní, keď sa hráči zapoja do hry.";box.append(empty);}
+}
+
+
+async function renderContractsPage() {
+  const main=$(".main");if(!main||!currentUser)return;
+  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam","underworldProperties","underworldInventory","underworldContracts"].forEach(id=>document.getElementById(id)?.remove());
+  const districts=$("#districts"),lower=$(".lower");if(districts)districts.style.display="none";if(lower)lower.style.display="none";
+  const box=document.createElement("section");box.id="underworldContracts";box.className="feature-page";
+  const head=document.createElement("div");head.className="sectionhead";
+  const title=document.createElement("h2");title.textContent="Denné a týždenné kontrakty";
+  const subtitle=document.createElement("small");subtitle.textContent="Pokrok sa počíta zo skutočne dokončených mestských prác na serveri. Obnova prebieha podľa UTC.";
+  head.append(title,subtitle);box.append(head);
+  const stats=$(".stats");if(stats)stats.after(box);else main.append(box);
+  const status=document.createElement("p");status.className="feature-meta";status.textContent="Načítavam kontrakty zo servera…";box.append(status);
+  let board;
+  try{board=await gameAction("get_contracts");}catch(error){status.textContent="Kontrakty sa nepodarilo načítať: "+(error?.message||"chyba servera");return;}
+  if(!board?.enabled){status.textContent="Kontrakty sú momentálne vypnuté majiteľom.";return;}
+  const contracts=Array.isArray(board.contracts)?board.contracts:[];
+  status.textContent=contracts.length?"Splnené mestské práce sa započítavajú automaticky. Každú odmenu možno vyzdvihnúť iba raz za obdobie.":"Momentálne nie sú publikované žiadne kontrakty.";
+  for(const [period,label] of [["daily","Denné kontrakty"],["weekly","Týždenné kontrakty"]]){
+    const section=document.createElement("section");section.style.cssText="margin:18px 0";
+    const h=document.createElement("h3");h.textContent=label;h.style.cssText="color:#e0b35e;margin:0 0 10px";section.append(h);
+    const list=document.createElement("div");list.className="feature-grid";section.append(list);
+    const entries=contracts.filter(c=>c.period===period);
+    for(const item of entries){
+      const card=document.createElement("article");card.className="panel feature-card";
+      const name=document.createElement("h3");name.textContent=item.title;
+      const desc=document.createElement("p");desc.textContent=item.description||"Dokonči mestské práce a získaj odmenu.";
+      const progress=Math.max(0,Number(item.progress)||0),target=Math.max(1,Number(item.target_count)||1);
+      const meta=document.createElement("small");meta.className="feature-meta";
+      meta.textContent="Postup: "+Math.min(progress,target)+" / "+target+" · Odmena: €"+formatGrouped(item.reward_cash)+" · "+formatGrouped(item.reward_xp)+" XP · "+formatGrouped(item.reward_respect)+" rešpektu";
+      const bar=document.createElement("div");bar.style.cssText="height:7px;background:#30251e;border-radius:8px;overflow:hidden;margin:10px 0";
+      const fill=document.createElement("div");fill.style.cssText="height:100%;width:"+Math.min(100,progress/target*100)+"%;background:linear-gradient(90deg,#9b6330,#e0b35e);border-radius:8px";bar.append(fill);
+      card.append(name,desc,meta,bar);
+      const action=document.createElement("button");action.type="button";action.className="action";
+      if(item.claimed){action.textContent="Odmena vyzdvihnutá";action.disabled=true;}
+      else if(progress>=target){action.textContent="Vyzdvihnúť odmenu";action.addEventListener("click",async()=>{
+        action.disabled=true;try{await gameAction("claim_contract",{contract_id:item.id});showToast("Odmena za kontrakt bola pripísaná.");await loadAccountStats();await renderContractsPage();}
+        catch(error){showToast(error?.message||"Odmenu sa nepodarilo vyzdvihnúť.");action.disabled=false;}
+      });}
+      else{action.textContent="Pokračovať v práci";action.disabled=true;}
+      card.append(action);list.append(card);
+    }
+    if(!entries.length){const empty=document.createElement("p");empty.className="feature-meta";empty.textContent="Žiadne aktívne kontrakty.";section.append(empty);}
+    box.append(section);
+  }
 }
 
 async function renderWorkPage() {
@@ -1009,6 +1055,14 @@ document.addEventListener("click", async event => {
     if(description)description.textContent="Najúspešnejší hráči Lost Heaven.";
     renderLeaderboardPage();return;
   }
+  if (pageButton.dataset.page === "Kontrakty") {
+    event.preventDefault();event.stopImmediatePropagation();
+    document.querySelectorAll("[data-page]").forEach(item=>item.classList.toggle("active",item===pageButton));
+    const title=$("#pageTitle"),description=$("#pageDesc");
+    if(title)title.textContent="Kontrakty";
+    if(description)description.textContent="Denné a týždenné ciele s odmenami overenými serverom.";
+    renderContractsPage();return;
+  }
   if (pageButton.dataset.page === "Práce") {
     event.preventDefault();event.stopImmediatePropagation();
     document.querySelectorAll("[data-page]").forEach(item=>item.classList.toggle("active",item===pageButton));
@@ -1163,6 +1217,10 @@ if(primaryNav&&!primaryNav.querySelector('[data-page="Moduly a manuály"]')){
   modulesButton.innerHTML="<span>✧</span>Moduly a manuály";
   const ownerButton=primaryNav.querySelector('[data-page="Panel majiteľa"]');
   if(ownerButton)ownerButton.after(modulesButton);else primaryNav.append(modulesButton);
+}
+if(primaryNav&&!primaryNav.querySelector('[data-page="Kontrakty"]')){
+  const contractButton=document.createElement("button");contractButton.type="button";contractButton.dataset.page="Kontrakty";contractButton.innerHTML="<span>✧</span>Kontrakty";
+  const workButton=primaryNav.querySelector('[data-page="Práce"]');if(workButton)workButton.after(contractButton);else primaryNav.append(contractButton);
 }
 if(primaryNav&&!primaryNav.querySelector('[data-page="Práce"]')){
   const workButton=document.createElement("button");
