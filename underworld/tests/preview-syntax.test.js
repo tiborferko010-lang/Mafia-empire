@@ -181,3 +181,25 @@ test("paused racing still exposes active runs for finish or cancellation", async
   assert.match(migration, /status='active'/);
   assert.match(migration, /p_action='start'/);
 });
+
+test("market listings and auctions use escrowed items and server-side money", async () => {
+  const backend = await readFile(new URL("../preview/backend.js", import.meta.url), "utf8");
+  const edge = await readFile(new URL("../supabase/functions/market-action/index.ts", import.meta.url), "utf8");
+  const ownerAction = await readFile(new URL("../supabase/functions/owner-action/index.ts", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261218234629_server_backed_collectible_market_and_auctions.sql", import.meta.url), "utf8");
+  const hardening = await readFile(new URL("../supabase/migrations/20261218234643_harden_market_inventory_and_seller_wallet.sql", import.meta.url), "utf8");
+  const manual = await readFile(new URL("../MANUAL_SK.md", import.meta.url), "utf8");
+  assert.match(backend, /async function renderMarketPage/);
+  assert.match(backend, /marketAction\("create_listing"/);
+  assert.match(backend, /marketAction\("bid"/);
+  assert.match(backend, /marketAction\("settle"/);
+  assert.match(backend, /marketSettingsCard/);
+  assert.match(edge, /underworld_market_action/);
+  assert.match(ownerAction, /underworld_market_admin_action/);
+  assert.match(migration, /player_collectibles/);
+  assert.match(migration, /market_bids/);
+  assert.match(migration, /currency_ledger/);
+  assert.match(migration, /highest_bidder/);
+  assert.match(hardening, /Peňaženka predávajúceho sa nenašla/);
+  assert.match(manual, /serverový trh s pevnou cenou a časovanými aukciami/i);
+});
