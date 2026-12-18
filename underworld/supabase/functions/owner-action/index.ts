@@ -79,11 +79,10 @@ Deno.serve(withSupabase(
       : isMarketAdminAction
       ? "underworld_market_admin_action"
       : "underworld_owner_action";
-    const { data, error } = await ctx.supabaseAdmin.rpc(rpcName, {
-      p_actor_id: actorId,
-      p_action: body.action,
-      p_payload: body.payload || {},
-    });
+    const rpcArgs = isDistrictInfluenceAdminAction || isMarketAdminAction
+      ? { p_actor_id: actorId, p_payload: body.payload || {} }
+      : { p_actor_id: actorId, p_action: body.action, p_payload: body.payload || {} };
+    const { data, error } = await ctx.supabaseAdmin.rpc(rpcName, rpcArgs);
     if (error) {
       return Response.json({ error: error.message || "Operáciu majiteľa sa nepodarilo vykonať." }, { status: 400 });
     }
