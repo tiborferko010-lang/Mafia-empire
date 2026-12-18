@@ -6,6 +6,9 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 window.underworldSupabase = supabase;
+// Display whole-number game values with dot thousand separators (e.g. 10.000).
+function formatGrouped(value){return new Intl.NumberFormat("en-US",{maximumFractionDigits:0}).format(Number(value)||0).replace(/,/g,".");}
+
 
 async function gameAction(action, payload = {}) {
   const { data, error } = await supabase.functions.invoke("game-action", { body: { action, payload } });
@@ -83,17 +86,17 @@ async function loadAccountStats() {
   if (walletResult.data) {
     const cashValue = Number(walletResult.data.cash);
     const cash = $("#playerCash"), credits = $("#playerCredits");
-    if (cash) cash.textContent = "€ " + cashValue.toLocaleString("sk-SK");
-    if (credits) credits.textContent = Number(walletResult.data.credits).toLocaleString("sk-SK") + " CR";
-    if (statValues[0]) statValues[0].textContent = "€ " + cashValue.toLocaleString("sk-SK");
+    if (cash) cash.textContent = "€ " + formatGrouped(cashValue);
+    if (credits) credits.textContent = formatGrouped(Number(walletResult.data.credits)) + " CR";
+    if (statValues[0]) statValues[0].textContent = "€ " + formatGrouped(cashValue);
   }
   if (stateResult.data) {
     const respectValue = Number(stateResult.data.respect);
     const levelValue = Number(stateResult.data.level);
     const respect = $("#playerRespect"), level = $("#playerLevel");
-    if (respect) respect.textContent = respectValue.toLocaleString("sk-SK");
+    if (respect) respect.textContent = formatGrouped(respectValue);
     if (level) level.textContent = levelValue + " · " + (levelValue >= 12 ? "Capo" : "Rastúca hodnosť");
-    if (statValues[1]) statValues[1].textContent = respectValue.toLocaleString("sk-SK");
+    if (statValues[1]) statValues[1].textContent = formatGrouped(respectValue);
     if (statValues[2]) statValues[2].textContent = "Úroveň " + levelValue;
     window.underworldPlayerState = stateResult.data;
   }
@@ -216,7 +219,7 @@ async function renderBusinesses() {
   if (error) { status.textContent = "Podniky sa nepodarilo načítať: " + error.message; return; }
   const owned = new Map((ownedResult.data || []).map(item => [item.business_id,item]));
   const cash = Number(walletResult.data?.cash || 0);
-  status.textContent = "Hotovosť: € " + cash.toLocaleString("sk-SK") + " · výnosy sa pripisujú po uplynutí intervalu.";
+  status.textContent = "Hotovosť: € " + formatGrouped(cash) + " · výnosy sa pripisujú po uplynutí intervalu.";
   for (const business of catalogResult.data || []) {
     const card = document.createElement("article");
     card.className = "panel feature-card";
@@ -230,11 +233,11 @@ async function renderBusinesses() {
       const readyAt = new Date(ownership.last_collected_at).getTime() + Number(business.income_interval_seconds) * 1000;
       const remaining = readyAt - Date.now();
       ready = remaining <= 0;
-      meta.textContent = "VLASTNÍŠ · " + Number(business.income_cash).toLocaleString("sk-SK") + " € / " + Math.round(business.income_interval_seconds/60) + " min";
+      meta.textContent = "VLASTNÍŠ · " + formatGrouped(Number(business.income_cash)) + " € / " + Math.round(business.income_interval_seconds/60) + " min";
       button.textContent = ready ? "Vybrať výnos" : "Výnos o " + Math.ceil(remaining/60000) + " min";
       button.disabled = !ready;
     } else {
-      meta.textContent = "CENA · " + Number(business.cost_cash).toLocaleString("sk-SK") + " € · VÝNOS · " + Number(business.income_cash).toLocaleString("sk-SK") + " € / " + Math.round(business.income_interval_seconds/60) + " min";
+      meta.textContent = "CENA · " + formatGrouped(Number(business.cost_cash)) + " € · VÝNOS · " + formatGrouped(Number(business.income_cash)) + " € / " + Math.round(business.income_interval_seconds/60) + " min";
       button.textContent = "Kúpiť podnik";
       button.disabled = cash < Number(business.cost_cash);
     }
@@ -423,7 +426,7 @@ async function renderInventoryPage() {
     const desc=document.createElement("p");desc.textContent=item.description;
     const quantity=Number(quantities.get(item.id)||0);
     const meta=document.createElement("small");meta.className="feature-meta";
-    meta.textContent="V inventári: "+quantity+" · Cena €"+Number(item.cost_cash).toLocaleString("sk-SK")+" · Energia +"+item.energy_restore;
+    meta.textContent="V inventári: "+quantity+" · Cena €"+formatGrouped(Number(item.cost_cash))+" · Energia +"+item.energy_restore;
     card.append(h,desc,meta);
     const act=(label,fn)=>{const b=document.createElement("button");b.type="button";b.className="action";b.textContent=label;b.addEventListener("click",async()=>{b.disabled=true;try{await fn();await loadAccountStats();await renderInventoryPage();}catch(e){showToast(e?.message||"Operácia inventára sa nepodarila.");b.disabled=false;}});card.append(b);};
     act("Kúpiť 1 ks",()=>inventoryAction("buy_item",{item_id:item.id,quantity:1}));
@@ -456,7 +459,7 @@ async function renderPropertiesPage() {
     const desc=document.createElement("p");desc.textContent=property.description+" · "+property.district;
     const interval=Math.round(property.rent_interval_seconds/60);
     const meta=document.createElement("small");meta.className="feature-meta";
-    meta.textContent="Cena €"+Number(property.cost_cash).toLocaleString("sk-SK")+" · Nájom €"+Number(property.rent_cash).toLocaleString("sk-SK")+" každých "+interval+" min";
+    meta.textContent="Cena €"+formatGrouped(Number(property.cost_cash))+" · Nájom €"+formatGrouped(Number(property.rent_cash))+" každých "+interval+" min";
     card.append(h,desc,meta);
     const playerProperty=owned.get(property.id);
     const action=(label,fn)=>{const b=document.createElement("button");b.type="button";b.className="action";b.textContent=label;b.addEventListener("click",async()=>{b.disabled=true;try{await fn();await loadAccountStats();await renderPropertiesPage();}catch(e){showToast(e?.message||"Operácia nehnuteľnosti sa nepodarila.");b.disabled=false;}});card.append(b);return b;};
@@ -551,7 +554,7 @@ async function renderGaragePage() {
     const h=document.createElement("h3");h.textContent=vehicle.title;
     const desc=document.createElement("p");desc.textContent=vehicle.description;
     const meta=document.createElement("small");meta.className="feature-meta";
-    meta.textContent=vehicle.vehicle_class+" · "+vehicle.top_speed+" km/h · €"+Number(vehicle.cost_cash).toLocaleString("sk-SK");
+    meta.textContent=vehicle.vehicle_class+" · "+vehicle.top_speed+" km/h · €"+formatGrouped(Number(vehicle.cost_cash));
     card.append(h,desc,meta);
     const playerVehicle=owned.get(vehicle.id);
     const act=(label,fn)=>{const b=document.createElement("button");b.type="button";b.className="action";b.textContent=label;b.addEventListener("click",async()=>{b.disabled=true;try{await fn();await loadAccountStats();await renderGaragePage();}catch(e){showToast(e?.message||"Operácia garáže sa nepodarila.");b.disabled=false;}});card.append(b);};
@@ -591,7 +594,7 @@ async function renderLeaderboardPage() {
     const name=document.createElement("h3");name.textContent=player.display_name||player.username;
     const user=document.createElement("p");user.textContent="@"+player.username;
     const statsLine=document.createElement("small");statsLine.className="feature-meta";
-    statsLine.textContent="Úroveň "+player.level+" · "+Number(player.respect).toLocaleString("sk-SK")+" rešpektu · "+Number(player.xp).toLocaleString("sk-SK")+" XP";
+    statsLine.textContent="Úroveň "+player.level+" · "+formatGrouped(Number(player.respect))+" rešpektu · "+formatGrouped(Number(player.xp))+" XP";
     card.append(rank,name,user,statsLine);list.append(card);
   });
   if(!(data||[]).length){const empty=document.createElement("p");empty.textContent="Rebríček sa naplní, keď sa hráči zapoja do hry.";box.append(empty);}
@@ -624,7 +627,7 @@ async function renderWorkPage() {
     const h=document.createElement("h3");h.textContent=mission.title;
     const desc=document.createElement("p");desc.textContent=mission.description;
     const details=document.createElement("small");details.className="feature-meta";
-    details.textContent="Energia "+mission.energy_cost+" · "+Math.ceil(mission.duration_seconds/60)+" min · €"+Number(mission.reward_cash).toLocaleString("sk-SK")+" · "+mission.reward_xp+" XP · "+mission.reward_respect+" rešpektu";
+    details.textContent="Energia "+mission.energy_cost+" · "+Math.ceil(mission.duration_seconds/60)+" min · €"+formatGrouped(Number(mission.reward_cash))+" · "+mission.reward_xp+" XP · "+mission.reward_respect+" rešpektu";
     card.append(h,desc,details);
     const own=(missions||[]).filter(m=>m.mission_id===mission.id);
     const active=own.find(m=>m.status==="active");
