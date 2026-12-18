@@ -548,14 +548,16 @@ function renderGroupRobberyResult(result){
   const box=$("groupRobberyLastResult");if(!box)return;
   if(!result){box.innerHTML="";return;}
   const members=Array.isArray(result.participants)?result.participants:[];
+  const allocations=Array.isArray(result.allocations)?result.allocations:[];
+  const own=allocations.find(item=>item.username===player?.username);
   const success=!!result.success;
   box.innerHTML='<div class="group-result-timeline">'
     +'<div class="group-result-step"><span class="group-result-icon">✓</span><b>Všetci účastníci sú pripravení</b></div>'
     +'<div class="group-result-step"><span class="group-result-icon">🚨</span><b>Skupinová lúpež začína</b></div>'
     +'<div class="group-result-step"><span class="group-result-icon">🎯</span><span>Cieľ… <strong>'+esc(result.target||"Neznámy cieľ")+'</strong></span></div>'
     +'<div class="group-result-step '+(success?"is-success":"is-failed")+'"><span class="group-result-icon">'+(success?"✓":"✕")+'</span><b>'+(success?"Skupinová lúpež sa vydarila!":"Skupinová lúpež sa nepodarila!")+'</b></div>'
-    +'<div class="group-result-reward">'+(success?'Tvoj podiel z koristi: <strong>'+Number(result.share||0).toLocaleString("sk-SK")+' €</strong>. <strong>+'+Number(result.xp||40)+' XP</strong>':'Polícia skupinu zatkla. Trest odňatia slobody.')+'</div>'
-    +'<div class="group-result-meta">Šanca skupiny na úspech bola <strong>'+Number(result.chance||0)+' %</strong>. Členovia: '+members.map(esc).join(", ")+'.</div>'
+    +'<div class="group-result-reward">'+(success?'Tvoja úloha: <strong>'+esc(own?.role||'pridelená posádke')+'</strong> ('+Number(own?.percent||0)+' %). Tvoj podiel do banky: <strong>'+Number(own?.share||0).toLocaleString("sk-SK")+' €</strong>. <strong>+'+Number(own?.xp??result.xp??40)+' XP</strong>':'Polícia skupinu zatkla. Trest odňatia slobody.')+'</div>'
+    +'<div class="group-result-meta">Šanca skupiny na úspech bola <strong>'+Number(result.chance||0)+' %</strong>. '+(allocations.length?'Úlohy: '+allocations.map(item=>esc(item.username)+' – '+esc(item.role)+' ('+Number(item.percent||0)+' %)').join(' · '):'')+' Členovia: '+members.map(esc).join(", ")+'.</div>'
     +'</div>';
 }
 async function loadGroupRobbery(){
@@ -565,7 +567,7 @@ async function loadGroupRobbery(){
     const remaining=Math.max(0,Number(d.limit||5)-Number(d.used||0));
     setText("groupRobberyDaily",Number(d.used||0)+" / "+Number(d.limit||5));
     setText("groupRobberyRemaining",remaining);
-    setText("groupRobberyMinPlayers",Number(d.minPlayers||3)+"+");
+    setText("groupRobberyMinPlayers","3");
     $("groupRobberyRooms").innerHTML=(d.rooms||[]).map(r=>{
       const count=Array.isArray(r.participants)?r.participants.length:0;
       const pct=Math.min(100,Math.round(count/Math.max(1,Number(d.minPlayers||3))*100));
@@ -1212,6 +1214,31 @@ if($("ownerSaveTimers"))$("ownerSaveTimers").onclick=async()=>{
  finally{button.disabled=false;}
 };
 
+async function loadOwnerGroupRobbery(){
+ const notice=$("ownerGroupNotice");if(notice)notice.textContent="Načítavam nastavenia…";
+ try{
+  const {settings:s}=await api("/api/owner/settings"),g=s.group_robbery||{},roles=Array.isArray(g.roles)?g.roles:[{name:"Veliteľ",percent:40},{name:"Šofér",percent:35},{name:"Technik",percent:25}];
+  $("ownerGroupEnabled").checked=g.enabled!==false;
+  for(const [id,value] of [["ownerGroupDaily",g.daily_limit??5],["ownerGroupExtra",g.extra_attempts??5],["ownerGroupPrice",s.exchange_prices?.groupRobbery5??35],["ownerGroupMin",g.reward_min??3000],["ownerGroupMax",g.reward_max??12000],["ownerGroupChance",g.success_base_chance??35],["ownerGroupRankBonus",g.rank_bonus??3],["ownerGroupJail",g.fail_jail_seconds??300],["ownerGroupXp",g.xp_reward??40]])$(id).value=value;
+  for(let i=0;i<3;i++){const role=roles[i]||{};$("ownerGroupRole"+(i+1)+"Name").value=role.name||"";$("ownerGroupRole"+(i+1)+"Percent").value=role.percent??0;}
+  if(notice)notice.textContent="Nastavenia načítané. Posádka zostáva pevne trojčlenná.";
+ }catch(error){if(notice)notice.textContent=error.message;}
+}
+if($("ownerGroupReload"))$("ownerGroupReload").onclick=loadOwnerGroupRobbery;
+if($("ownerGroupSave"))$("ownerGroupSave").onclick=async()=>{
+ const button=$("ownerGroupSave"),notice=$("ownerGroupNotice");
+ try{
+  const number=id=>{const n=Number($(id).value);if(!Number.isSafeInteger(n)||n<0)throw new Error("Skontroluj číselné nastavenia skupinovej lúpeže.");return n;};
+  const roles=[1,2,3].map(i=>({key:["leader","driver","hacker"][i-1],name:$("ownerGroupRole"+i+"Name").value.trim(),percent:number("ownerGroupRole"+i+"Percent")}));
+  if(roles.some(role=>!role.name)||roles.reduce((sum,role)=>sum+role.percent,0)!==100)throw new Error("Vyplň tri názvy úloh a nastav percentá tak, aby spolu tvorili presne 100 %.");
+  const daily=number("ownerGroupDaily"),extra=number("ownerGroupExtra"),price=number("ownerGroupPrice"),min=number("ownerGroupMin"),max=number("ownerGroupMax"),chance=number("ownerGroupChance"),rank=number("ownerGroupRankBonus"),jail=number("ownerGroupJail"),xp=number("ownerGroupXp");
+  if(daily>100||extra>100||price>1000000||max<min||chance>95||rank>100||jail>86400||xp>100000)throw new Error("Niektorá hodnota je mimo povoleného rozsahu.");
+  button.disabled=true;if(notice)notice.textContent="Ukladám nastavenia skupinovej lúpeže…";
+  const data=await api("/api/owner/settings",{settings:{group_robbery:{enabled:$("ownerGroupEnabled").checked,daily_limit:daily,extra_attempts:extra,min_players:3,reward_min:min,reward_max:max,success_base_chance:chance,rank_bonus:rank,fail_jail_seconds:jail,xp_reward:xp,roles},exchange_prices:{groupRobbery5:price}}});
+  if(notice)notice.textContent=data.result||"Nastavenia uložené.";toast("Nastavenia skupinovej lúpeže boli uložené.");
+ }catch(error){if(notice)notice.textContent=error.message;}
+ finally{button.disabled=false;}
+};
 const ownerTabButtons = document.querySelectorAll("[data-owner-tab]");
 ownerTabButtons.forEach(button => button.onclick = () => {
   const tab = button.dataset.ownerTab;
@@ -1219,6 +1246,7 @@ ownerTabButtons.forEach(button => button.onclick = () => {
   const target = $("owner" + tab[0].toUpperCase() + tab.slice(1) + "Tab");
   if (target) target.hidden = false;
   if (tab === "settings") loadOwnerSettings();
+  if (tab === "group-robbery") loadOwnerGroupRobbery();
   if (tab === "crimes") loadOwnerCrimes();
   if (tab === "timers") loadOwnerTimers();
   if (tab === "team") loadOwnerTeam();
@@ -1304,7 +1332,7 @@ function activatePage(page) {
   if(page==="advent"&&adventNavButton?.hidden)return;
   document.querySelectorAll("[data-page]").forEach(item => item.classList.toggle("active", item.dataset.page === page));
   document.querySelectorAll("[data-page-panel]").forEach(panel => panel.classList.toggle("active", panel.dataset.pagePanel === page));
-  if (page === "timers") loadTimers();
+  if (page === "timers") { loadTimers(); loadGroupRobbery(); }
   if (["public-team","public-rules","public-info"].includes(page)) loadPublicSiteContent();
   if (page === "crimes") loadCrimes();
   if (page === "drugs") loadDrugs();
@@ -1343,6 +1371,7 @@ if ($("timerGrid")) $("timerGrid").addEventListener("click", event => {
   const key = event.target.closest("[data-timer-action]")?.dataset.timerAction;
   if (key === "jail") activatePage("profile");
   else if (key === "crime") activatePage("crimes");
+  else if (key === "group-robbery") activatePage("group-robbery");
   else if (key === "car") activatePage("car-thefts");
   else if (key === "attack") activatePage("profile");
   else if (key === "shooting") activatePage("shooting");
