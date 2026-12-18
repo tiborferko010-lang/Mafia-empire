@@ -52,10 +52,10 @@ jobs:
         working-directory: underworld
         run: |
           deno cache --lock=deno.lock supabase/functions/game-action/index.ts
-          if ! git diff --quiet -- deno.lock; then
+          git add deno.lock
+          if ! git diff --cached --quiet -- deno.lock; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add deno.lock
             git commit -m "chore: pin Underworld Edge Function dependencies"
             git push
           fi
