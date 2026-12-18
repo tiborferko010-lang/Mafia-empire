@@ -984,7 +984,7 @@ async function renderOwnerPanel() {
   const [playersR,teamR,settingsR,eventsR,auditR,contractsR,collectiblesR] = await Promise.all([
     supabase.from("profiles").select("id,username,display_name").order("created_at",{ascending:false}).limit(100),
     supabase.from("team_members").select("user_id,role,permission_grants,permission_denies,updated_at"),
-    supabase.from("world_settings").select("max_energy,energy_regen_seconds,action_cooldown_seconds,contracts_enabled,daily_contracts_enabled,weekly_contracts_enabled,collectibles_enabled,collectible_drop_chance").eq("id",1).single(),
+    supabase.from("world_settings").select("max_energy,energy_regen_seconds,action_cooldown_seconds,contracts_enabled,daily_contracts_enabled,weekly_contracts_enabled,collectibles_enabled,collectible_drop_chance,district_influence_enabled,influence_points_per_mission,influence_season_starts_at,influence_season_ends_at").eq("id",1).single(),
     supabase.from("world_events").select("id,title,status,starts_at,ends_at").order("created_at",{ascending:false}).limit(10),
     supabase.from("audit_log").select("id,action,reason,created_at,target_id").order("created_at",{ascending:false}).limit(12),
     supabase.from("contract_catalog").select("id,period,title,description,target_count,reward_cash,reward_xp,reward_respect,enabled,sort_order").order("period").order("sort_order"),
@@ -1089,6 +1089,24 @@ async function renderOwnerPanel() {
   });
 
 
+
+
+  const influenceSettingsCard=card("Vplyv štvrtí – nastavenie sezóny","Majiteľ zapína súťaž, nastavuje body za mestskú prácu a dĺžku sezóny. Nový začiatok sezóny vytvorí nový rebríček bez mazania histórie.");
+  const influenceEnabled=select(influenceSettingsCard,[["true","Súťaž zapnutá"],["false","Súťaž vypnutá"]]);influenceEnabled.value=String(settings.district_influence_enabled);
+  const influencePoints=input(influenceSettingsCard,"Body za dokončenú mestskú prácu","number",String(settings.influence_points_per_mission),4);influencePoints.min="1";influencePoints.max="1000";
+  const localDateTime=value=>{const d=new Date(value),p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"T"+p(d.getHours())+":"+p(d.getMinutes());};
+  const influenceStart=input(influenceSettingsCard,"Začiatok sezóny","datetime-local",localDateTime(settings.influence_season_starts_at));
+  const influenceEnd=input(influenceSettingsCard,"Koniec sezóny","datetime-local",localDateTime(settings.influence_season_ends_at));
+  button(influenceSettingsCard,"Uložiť sezónu a bodovanie",async()=>{
+    if(!influenceStart.value||!influenceEnd.value||new Date(influenceEnd.value)<=new Date(influenceStart.value))throw new Error("Koniec sezóny musí byť po jej začiatku.");
+    const {data,error}=await supabase.functions.invoke("owner-action",{body:{action:"set_district_influence_settings",payload:{
+      enabled:influenceEnabled.value==="true",points_per_mission:Number(influencePoints.value),
+      season_starts_at:new Date(influenceStart.value).toISOString(),season_ends_at:new Date(influenceEnd.value).toISOString(),
+      reason:"Nastavenie sezóny vplyvu štvrtí"
+    }}});
+    if(error)throw error;if(data?.error)throw new Error(data.error);
+    showToast("Sezóna vplyvu štvrtí bola uložená.");await renderOwnerPanel();
+  });
 
   const collectibleSettingsCard=card("Zberateľský trezor – nastavenia","Zapni alebo vypni zbieranie a nastav percentuálnu šancu na nález pri dokončení mestskej práce.");
   const collectibleModule=select(collectibleSettingsCard,[["true","Trezor zapnutý"],["false","Trezor vypnutý"]]);collectibleModule.value=String(settings.collectibles_enabled);
@@ -1220,7 +1238,7 @@ async function renderOwnerPanel() {
       ["Podzemné preteky","Časovky, trate, kontrolné body a sezónny rebríček.","Návrh – vyžaduje jazdný engine a anti-cheat"],
       ["Zberateľský trezor","Serverový album, náhodné nálezy pri mestských prácach a evidencia duplikátov.","Aktívny serverový modul · majiteľ nastavuje šancu a katalóg"],
       ["Mestská burza a aukcie","Hráčsky trh s kozmetickými a zberateľskými predmetmi.","Návrh – vyžaduje atómové obchodovanie"],
-      ["Vplyv nad štvrťami","Rodinné sezónne výzvy o symbolický vplyv v šiestich štvrtiach.","Návrh – vyžaduje bodovanie a sezóny"],
+      ["Vplyv nad štvrťami","Sezónny rebríček rodín; body pribúdajú serverovo po dokončení práce v aktuálnej štvrti člena.","Aktívny serverový modul · majiteľ nastavuje sezónu a body"],
       ["Klubové večery a živé udalosti","Serverový kalendár, registrácia počas udalosti a jednorazové odmeny po skončení.","Aktívny serverový modul · majiteľ nastavuje termín a odmeny"]
     ]}
   ];
