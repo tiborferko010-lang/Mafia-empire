@@ -39,6 +39,14 @@ async function garageAction(action,payload={}) {
 }
 window.underworldGarageAction=garageAction;
 
+async function teamAction(action,payload={}) {
+  const {data,error}=await supabase.functions.invoke("team-action",{body:{action,payload}});
+  if(error)throw error;
+  if(data?.error)throw new Error(data.error);
+  return data?.result;
+}
+window.underworldTeamAction=teamAction;
+
 function showToast(message) {
   const toast = $("#toast");
   if (!toast) return;
@@ -158,7 +166,7 @@ function attachWorldRealtime() {
 async function renderBusinesses() {
   const main = $(".main");
   if (!main || !currentUser) return;
-  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage"].forEach(id => document.getElementById(id)?.remove());
+  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam"].forEach(id => document.getElementById(id)?.remove());
   const districts = $("#districts"), lower = $(".lower");
   if (districts) districts.style.display = "none";
   if (lower) lower.style.display = "none";
@@ -236,7 +244,7 @@ async function renderBusinesses() {
 async function renderFamilyPage() {
   const main = $(".main");
   if (!main || !currentUser) return;
-  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage"].forEach(id => document.getElementById(id)?.remove());
+  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam"].forEach(id => document.getElementById(id)?.remove());
   const districts = $("#districts"), lower = $(".lower");
   if (districts) districts.style.display = "none";
   if (lower) lower.style.display = "none";
@@ -361,9 +369,64 @@ async function renderFamilyPage() {
   }
 }
 
+async function renderTeamPanel() {
+  const main=$(".main");if(!main||!currentUser)return;
+  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam","underworldTeam"].forEach(id=>document.getElementById(id)?.remove());
+  const districts=$("#districts"),lower=$(".lower");if(districts)districts.style.display="none";if(lower)lower.style.display="none";
+  const box=document.createElement("section");box.id="underworldTeam";box.className="feature-page";
+  const head=document.createElement("div");head.className="sectionhead";
+  const title=document.createElement("h2");title.textContent="Tímový panel";
+  const sub=document.createElement("small");sub.textContent="Oprávnenia sa kontrolujú na serveri pri každej operácii.";
+  head.append(title,sub);box.append(head);
+  const stats=$(".stats");if(stats)stats.after(box);else main.append(box);
+  const {data:member,error}=await supabase.from("team_members")
+    .select("role,permission_grants,permission_denies").eq("user_id",currentUser.id).maybeSingle();
+  if(error){const p=document.createElement("p");p.textContent="Tímové oprávnenia sa nepodarilo načítať.";box.append(p);return;}
+  if(!member){const p=document.createElement("p");p.textContent="Nemáš pridelenú tímovú rolu. Prístup nastavuje majiteľ hry.";box.append(p);return;}
+  const defaults={
+    deputy_owner:["players:manage","chat:moderate"],
+    administrator:["players:manage","chat:moderate"],
+    moderator:["chat:moderate"]
+  };
+  const effective=new Set(defaults[member.role]||[]);
+  for(const key of member.permission_grants||[])effective.add(key);
+  for(const key of member.permission_denies||[])effective.delete(key);
+  const roleNames={deputy_owner:"Zástupca majiteľa",administrator:"Administrátor",moderator:"Moderátor"};
+  const role=document.createElement("p");role.className="feature-meta";role.textContent="Tvoja rola: "+(roleNames[member.role]||member.role);box.append(role);
+  if(!effective.has("players:manage")&&!effective.has("chat:moderate")){
+    const p=document.createElement("p");p.textContent="Majiteľ ti zatiaľ nepridelil moderátorské oprávnenia.";box.append(p);return;
+  }
+  const card=document.createElement("article");card.className="panel feature-card";box.append(card);
+  const h=document.createElement("h3");h.textContent="Moderovanie hráčov";card.append(h);
+  const {data:players,error:playersError}=await supabase.from("profiles").select("id,username")
+    .neq("id",currentUser.id).order("username").limit(100);
+  if(playersError){const p=document.createElement("p");p.textContent="Zoznam hráčov sa nepodarilo načítať.";card.append(p);return;}
+  const select=document.createElement("select");select.style.cssText="width:100%;margin:8px 0;padding:10px;background:#090909;color:#fff;border:1px solid #59422a";
+  for(const player of players||[]){const o=document.createElement("option");o.value=player.id;o.textContent=player.username;select.append(o);}
+  card.append(select);
+  const mode=document.createElement("select");mode.style.cssText=select.style.cssText;
+  if(effective.has("chat:moderate")){const o=document.createElement("option");o.value="mute";o.textContent="Stíšiť chat";mode.append(o);}
+  if(effective.has("players:manage"))for(const [v,t] of [["ban","Dočasne zablokovať"],["clear","Zrušiť obmedzenia"]]){const o=document.createElement("option");o.value=v;o.textContent=t;mode.append(o);}
+  card.append(mode);
+  const duration=document.createElement("input");duration.type="number";duration.min="1";duration.max=mode.value==="ban"?"525600":"43200";duration.value="60";duration.placeholder="Trvanie v minútach";
+  duration.style.cssText="width:100%;margin:8px 0;padding:10px;background:#090909;color:#fff;border:1px solid #59422a";card.append(duration);
+  mode.addEventListener("change",()=>{duration.disabled=mode.value==="clear";duration.max=mode.value==="ban"?"525600":"43200";});
+  const reason=document.createElement("input");reason.type="text";reason.maxLength=300;reason.placeholder="Dôvod zásahu";
+  reason.style.cssText=duration.style.cssText;card.append(reason);
+  const submit=document.createElement("button");submit.type="button";submit.className="action";submit.textContent="Vykonať zásah";card.append(submit);
+  submit.addEventListener("click",async()=>{
+    if(!select.value){showToast("Nie je vybraný hráč.");return;}
+    submit.disabled=true;
+    try{
+      await teamAction("moderate_player",{target_id:select.value,mode:mode.value,duration_seconds:(Number(duration.value)||0)*60,reason:reason.value});
+      showToast("Moderátorský zásah bol uložený.");await renderTeamPanel();
+    }catch(e){showToast(e?.message||"Nemáš oprávnenie na túto operáciu.");submit.disabled=false;}
+  });
+}
+
 async function renderGaragePage() {
   const main=$(".main");if(!main||!currentUser)return;
-  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldGarage"].forEach(id=>document.getElementById(id)?.remove());
+  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam","underworldGarage"].forEach(id=>document.getElementById(id)?.remove());
   const districts=$("#districts"),lower=$(".lower");if(districts)districts.style.display="none";if(lower)lower.style.display="none";
   const box=document.createElement("section");box.id="underworldGarage";box.className="feature-page";
   const head=document.createElement("div");head.className="sectionhead";
@@ -403,7 +466,7 @@ async function renderGaragePage() {
 
 async function renderLeaderboardPage() {
   const main=$(".main");if(!main||!currentUser)return;
-  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldLeaderboard"].forEach(id=>document.getElementById(id)?.remove());
+  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam","underworldLeaderboard"].forEach(id=>document.getElementById(id)?.remove());
   const districts=$("#districts"),lower=$(".lower");if(districts)districts.style.display="none";if(lower)lower.style.display="none";
   const box=document.createElement("section");box.id="underworldLeaderboard";box.className="feature-page";
   const head=document.createElement("div");head.className="sectionhead";
@@ -431,7 +494,7 @@ async function renderLeaderboardPage() {
 
 async function renderWorkPage() {
   const main=$(".main");if(!main||!currentUser)return;
-  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldWork"].forEach(id=>document.getElementById(id)?.remove());
+  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam","underworldWork"].forEach(id=>document.getElementById(id)?.remove());
   const districts=$("#districts"),lower=$(".lower");if(districts)districts.style.display="none";if(lower)lower.style.display="none";
   const box=document.createElement("section");box.id="underworldWork";box.className="feature-page";
   const head=document.createElement("div");head.className="sectionhead";
@@ -489,7 +552,7 @@ async function renderWorkPage() {
 
 async function renderProfilePage() {
   const main=$(".main");if(!main||!currentUser)return;
-  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage"].forEach(id=>document.getElementById(id)?.remove());
+  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam"].forEach(id=>document.getElementById(id)?.remove());
   const districts=$("#districts"),lower=$(".lower");if(districts)districts.style.display="none";if(lower)lower.style.display="none";
   const box=document.createElement("section");box.id="underworldProfile";box.className="feature-page";
   const head=document.createElement("div");head.className="sectionhead";
@@ -594,7 +657,7 @@ async function renderProfilePage() {
 async function renderOwnerPanel() {
   const main = $(".main");
   if (!main || currentUser?.app_metadata?.role !== "owner") return;
-  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage"].forEach(id => document.getElementById(id)?.remove());
+  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam"].forEach(id => document.getElementById(id)?.remove());
   const districts = $("#districts"), lower = $(".lower");
   if (districts) districts.style.display = "none";
   if (lower) lower.style.display = "none";
@@ -758,6 +821,14 @@ async function renderOwnerPanel() {
 document.addEventListener("click", event => {
   const pageButton = event.target.closest("[data-page]");
   if (!pageButton) return;
+  if (pageButton.dataset.page === "Tímový panel") {
+    event.preventDefault();event.stopImmediatePropagation();
+    document.querySelectorAll("[data-page]").forEach(item=>item.classList.toggle("active",item===pageButton));
+    const title=$("#pageTitle"),description=$("#pageDesc");
+    if(title)title.textContent="Tímový panel";
+    if(description)description.textContent="Nástroje tímu podľa pridelených oprávnení.";
+    renderTeamPanel();return;
+  }
   if (pageButton.dataset.page === "Garáž") {
     event.preventDefault();event.stopImmediatePropagation();
     document.querySelectorAll("[data-page]").forEach(item=>item.classList.toggle("active",item===pageButton));
@@ -816,6 +887,7 @@ document.addEventListener("click", event => {
     document.getElementById("underworldWork")?.remove();
     document.getElementById("underworldLeaderboard")?.remove();
     document.getElementById("underworldGarage")?.remove();
+    document.getElementById("underworldTeam")?.remove();
     return;
   }
   const button = pageButton;
@@ -882,6 +954,12 @@ let renderedIds = new Set();
 
 const $ = (selector, root=document) => root.querySelector(selector);
 const primaryNav=$(".nav");
+if(primaryNav&&!primaryNav.querySelector('[data-page="Tímový panel"]')){
+  const teamButton=document.createElement("button");teamButton.type="button";teamButton.dataset.page="Tímový panel";
+  teamButton.innerHTML="<span>♛</span>Tímový panel";
+  const familyButton=primaryNav.querySelector('[data-page="Rodina"]');
+  if(familyButton)familyButton.after(teamButton);else primaryNav.append(teamButton);
+}
 if(primaryNav&&!primaryNav.querySelector('[data-page="Práce"]')){
   const workButton=document.createElement("button");
   workButton.type="button";workButton.dataset.page="Práce";
