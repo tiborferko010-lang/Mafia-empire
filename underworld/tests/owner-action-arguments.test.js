@@ -9,4 +9,8 @@ test("owner action sends exact arguments for every RPC signature", async () => {
   assert.match(edge, /: \{ p_actor_id: actorId, p_action: body\.action, p_payload: body\.payload \|\| \{\} \}/);
   assert.match(edge, /underworld_district_influence_admin_action/);
   assert.match(edge, /underworld_market_admin_action/);
+  const district = await readFile(new URL("../supabase/migrations/20261218233940_server_backed_district_influence.sql", import.meta.url), "utf8");
+  const market = await readFile(new URL("../supabase/migrations/20261218234629_server_backed_collectible_market_and_auctions.sql", import.meta.url), "utf8");
+  assert.match(district, /underworld_district_influence_admin_action\(p_actor_id uuid, p_payload jsonb/);
+  assert.match(market, /underworld_market_admin_action\(p_actor_id uuid, p_payload jsonb/);
 });
