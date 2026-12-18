@@ -828,14 +828,15 @@ async function renderOwnerPanel() {
   box.append(head,status,grid);
   const stats = $(".stats"); if (stats) stats.after(box); else main.append(box);
 
-  const [playersR,teamR,settingsR,eventsR,auditR] = await Promise.all([
+  const [playersR,teamR,settingsR,eventsR,auditR,contractsR] = await Promise.all([
     supabase.from("profiles").select("id,username,display_name").order("created_at",{ascending:false}).limit(100),
     supabase.from("team_members").select("user_id,role,permission_grants,permission_denies,updated_at"),
-    supabase.from("world_settings").select("max_energy,energy_regen_seconds,action_cooldown_seconds").eq("id",1).single(),
+    supabase.from("world_settings").select("max_energy,energy_regen_seconds,action_cooldown_seconds,contracts_enabled,daily_contracts_enabled,weekly_contracts_enabled").eq("id",1).single(),
     supabase.from("world_events").select("id,title,status,starts_at,ends_at").order("created_at",{ascending:false}).limit(10),
-    supabase.from("audit_log").select("id,action,reason,created_at,target_id").order("created_at",{ascending:false}).limit(12)
+    supabase.from("audit_log").select("id,action,reason,created_at,target_id").order("created_at",{ascending:false}).limit(12),
+    supabase.from("contract_catalog").select("id,period,title,description,target_count,reward_cash,reward_xp,reward_respect,enabled,sort_order").order("period").order("sort_order")
   ]);
-  const failed = [playersR,teamR,settingsR,eventsR,auditR].find(x=>x.error);
+  const failed = [playersR,teamR,settingsR,eventsR,auditR,contractsR].find(x=>x.error);
   if (failed) { status.textContent = "Panel sa nepodarilo načítať: " + failed.error.message; return; }
   const players = playersR.data || [], team = teamR.data || [];
   const settings = settingsR.data;
@@ -931,6 +932,47 @@ async function renderOwnerPanel() {
   button(settingsCard,"Uložiť nastavenia sveta",async()=>{
     const result=await ownerAction("set_world_settings",{action_cooldown_seconds:Number(cooldown.value),energy_regen_seconds:Number(regen.value),max_energy:Number(maxEnergy.value),reason:"Nastavenie sveta majiteľom"});
     window.underworldWorldSettings=result.settings;showToast("Nastavenia sveta boli uložené.");await renderOwnerPanel();
+  });
+
+
+  const contractSettingsCard=card("Kontrakty – hlavné prepínače","Majiteľ môže vypnúť celý modul alebo samostatne denné a týždenné kontrakty.");
+  const allContracts=select(contractSettingsCard,[["true","Modul zapnutý"],["false","Modul vypnutý"]]);allContracts.value=String(settings.contracts_enabled);
+  const dailyContracts=select(contractSettingsCard,[["true","Denné kontrakty zapnuté"],["false","Denné kontrakty vypnuté"]]);dailyContracts.value=String(settings.daily_contracts_enabled);
+  const weeklyContracts=select(contractSettingsCard,[["true","Týždenné kontrakty zapnuté"],["false","Týždenné kontrakty vypnuté"]]);weeklyContracts.value=String(settings.weekly_contracts_enabled);
+  button(contractSettingsCard,"Uložiť prepínače kontraktov",async()=>{
+    const {data,error}=await supabase.functions.invoke("owner-action",{body:{action:"set_contract_module_settings",payload:{contracts_enabled:allContracts.value==="true",daily_contracts_enabled:dailyContracts.value==="true",weekly_contracts_enabled:weeklyContracts.value==="true",reason:"Nastavenie kontraktov majiteľom"}}});
+    if(error)throw error;if(data?.error)throw new Error(data.error);
+    showToast("Nastavenia kontraktov boli uložené.");await renderOwnerPanel();
+  });
+  const contractEditor=card("Editor kontraktov","Uprav názov, cieľ, odmeny a dostupnosť. Zmeny sa vykonávajú výhradne cez majiteľský serverový endpoint.");
+  const contractRows=contractsR.data||[];
+  const contractSelect=select(contractEditor,[["__new__","＋ Nový kontrakt"],...contractRows.map(c=>[c.id,c.title+" ("+(c.period==="daily"?"denný":"týždenný")+")"])]);
+  const contractId=input(contractEditor,"ID kontraktu (malé písmená, čísla a _)","text","",48);
+  const contractPeriod=select(contractEditor,[["daily","Denný"],["weekly","Týždenný"]]);
+  const contractTitle=input(contractEditor,"Názov","text","",90);
+  const contractDescription=input(contractEditor,"Popis","text","",300);
+  const contractTarget=input(contractEditor,"Počet dokončených prác","number","1",3);contractTarget.min="1";contractTarget.max="100";
+  const contractCash=input(contractEditor,"Odmena – hotovosť","number","100",10);contractCash.min="0";contractCash.max="1000000";
+  const contractXp=input(contractEditor,"Odmena – XP","number","40",8);contractXp.min="0";contractXp.max="100000";
+  const contractRespect=input(contractEditor,"Odmena – rešpekt","number","10",8);contractRespect.min="0";contractRespect.max="100000";
+  const contractEnabled=select(contractEditor,[["true","Aktívny"],["false","Vypnutý"]]);
+  const fillContract=()=>{
+    const c=contractRows.find(x=>x.id===contractSelect.value);
+    contractId.value=c?.id||"";contractPeriod.value=c?.period||"daily";contractTitle.value=c?.title||"";
+    contractDescription.value=c?.description||"";contractTarget.value=String(c?.target_count??1);
+    contractCash.value=String(c?.reward_cash??100);contractXp.value=String(c?.reward_xp??40);
+    contractRespect.value=String(c?.reward_respect??10);contractEnabled.value=String(c?.enabled??true);
+  };
+  contractSelect.addEventListener("change",fillContract);fillContract();
+  button(contractEditor,"Uložiť kontrakt",async()=>{
+    if(!/^[a-z0-9_]{3,48}$/.test(contractId.value))throw new Error("ID musí mať 3–48 znakov: malé písmená, čísla alebo _.");
+    const {data,error}=await supabase.functions.invoke("owner-action",{body:{action:"upsert_contract",payload:{
+      id:contractId.value,period:contractPeriod.value,title:contractTitle.value,description:contractDescription.value,
+      target_count:Number(contractTarget.value),reward_cash:Number(contractCash.value),reward_xp:Number(contractXp.value),
+      reward_respect:Number(contractRespect.value),enabled:contractEnabled.value==="true",reason:"Úprava kontraktu majiteľom"
+    }}});
+    if(error)throw error;if(data?.error)throw new Error(data.error);
+    showToast("Kontrakt bol uložený a zapísaný do auditu.");await renderOwnerPanel();
   });
 
   const announcementCard=card("Oznámenie pre hráčov","Publikované oznámenie sa zobrazí všetkým prihláseným hráčom.");
