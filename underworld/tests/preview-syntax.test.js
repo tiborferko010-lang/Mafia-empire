@@ -227,7 +227,7 @@ test("each of the six new modules has a dedicated manual linked from the owner c
 test("owner panel edits all core game catalogs through the trusted server endpoint", async () => {
   const backend = await readFile(new URL("../preview/backend.js", import.meta.url), "utf8");
   const ownerAction = await readFile(new URL("../supabase/functions/owner-action/index.ts", import.meta.url), "utf8");
-  const migration = await readFile(new URL("../supabase/migrations/20261219100000_owner_managed_core_catalogs.sql", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261218235024_owner_managed_core_catalogs.sql", import.meta.url), "utf8");
   for (const action of ["upsert_mission", "upsert_business", "upsert_vehicle", "upsert_property", "upsert_item"]) {
     assert.ok(backend.includes(action), "owner UI should expose " + action);
     assert.ok(ownerAction.includes(action), "owner endpoint should allow " + action);
@@ -262,7 +262,7 @@ test("each new gameplay module is connected to its dedicated server action and m
 test("owner can manage core mission, business, vehicle, property and item catalogs", async () => {
   const backend = await readFile(new URL("../preview/backend.js", import.meta.url), "utf8");
   const edge = await readFile(new URL("../supabase/functions/owner-action/index.ts", import.meta.url), "utf8");
-  const migration = await readFile(new URL("../supabase/migrations/20261219100000_owner_managed_core_catalogs.sql", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261218235024_owner_managed_core_catalogs.sql", import.meta.url), "utf8");
   for (const label of ["Editor mestských prác","Editor podnikov","Editor vozidiel","Editor nehnuteľností","Editor predmetov inventára"]) {
     assert.ok(backend.includes(label), label + " must exist in the owner panel");
   }
