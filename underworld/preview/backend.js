@@ -225,7 +225,7 @@ async function renderBusinesses() {
 async function renderFamilyPage() {
   const main = $(".main");
   if (!main || !currentUser) return;
-  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily"].forEach(id => document.getElementById(id)?.remove());
+  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile"].forEach(id => document.getElementById(id)?.remove());
   const districts = $("#districts"), lower = $(".lower");
   if (districts) districts.style.display = "none";
   if (lower) lower.style.display = "none";
@@ -402,7 +402,7 @@ async function renderProfilePage() {
 async function renderOwnerPanel() {
   const main = $(".main");
   if (!main || currentUser?.app_metadata?.role !== "owner") return;
-  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner"].forEach(id => document.getElementById(id)?.remove());
+  ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile"].forEach(id => document.getElementById(id)?.remove());
   const districts = $("#districts"), lower = $(".lower");
   if (districts) districts.style.display = "none";
   if (lower) lower.style.display = "none";
