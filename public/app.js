@@ -3,6 +3,8 @@ let shootingSessionUntil=0,shootingScore=0,shootingTimerHandle=null,shootingMove
 let mode = "login";
 let player = null;
 let selectedPlayer = "";
+let crimeReadyAt = 0;
+let crimeCooldownTick = null;
 
 const $ = id => document.getElementById(id);
 
@@ -762,11 +764,32 @@ async function loadDrugs(){
 }
 if($("drugsDeal"))$("drugsDeal").onclick=async()=>{const b=$("drugsDeal");b.disabled=true;setText("drugsResult","Prebieha vyhodnotenie akcie…");try{const d=await api("/api/drugs/deal",{});render(d.player);setText("drugsResult",(d.success?"✅ ÚSPECH — ":"🚨 NEÚSPECH — ")+d.result);toast(d.result);await loadDrugs();loadTimers();}catch(e){setText("drugsResult",e.message);toast(e.message);loadDrugs();}};
 
+function updateCrimeCooldownButtons() {
+  const box = $("crimeGrid");
+  if (!box) return;
+  const remaining = Math.max(0, Math.ceil((crimeReadyAt - Date.now()) / 1000));
+  box.querySelectorAll("[data-crime]").forEach(button => {
+    const locked = button.dataset.locked === "true";
+    const jailed = button.dataset.jailed === "true";
+    if (remaining > 0) {
+      button.disabled = true;
+      button.textContent = "ČAKAJ " + formatCountdown(remaining);
+    } else {
+      button.disabled = locked || jailed;
+      button.textContent = jailed ? "VO VÄZENÍ" : locked ? "ZAMKNUTÉ" : "SPÁCHAŤ ZLOČIN →";
+    }
+  });
+}
+
 async function loadCrimes() {
   const box = $("crimeGrid");
   if (!box || !player) return;
   try {
     const data = await api("/api/crimes");
+    crimeReadyAt = Date.now() + Number(data.crimeRemaining || 0) * 1000;
+    if (crimeCooldownTick) clearInterval(crimeCooldownTick);
+    updateCrimeCooldownButtons();
+    crimeCooldownTick = setInterval(updateCrimeCooldownButtons, 250);
     playerRobberyReadyAt = Number(data.playerRobberyReadyAt || 0);
     updatePlayerRobberyButton();updatePlayerCarTheftButton();
     loadGroupRobbery();
@@ -784,7 +807,7 @@ async function loadCrimes() {
             <span>MOŽNÁ ODMENA <b>${esc(crime.reward)} €</b></span>
           </div>
         </div>
-        <button class="primary small crime-list-action" data-crime="${esc(crime.key)}" ${crime.unlocked && !crime.in_jail ? "" : "disabled"}>${crime.in_jail ? "VO VÄZENÍ" : crime.unlocked ? "SPÁCHAŤ ZLOČIN →" : "ZAMKNUTÉ"}</button>
+        <button class="primary small crime-list-action" data-crime="${esc(crime.key)}" data-locked="${!crime.unlocked}" data-jailed="${!!crime.in_jail}" ${crime.unlocked && !crime.in_jail && Number(data.crimeRemaining || 0) <= 0 ? "" : "disabled"}>${Number(data.crimeRemaining || 0) > 0 ? "ČAKAJ " + formatCountdown(Number(data.crimeRemaining)) : crime.in_jail ? "VO VÄZENÍ" : crime.unlocked ? "SPÁCHAŤ ZLOČIN →" : "ZAMKNUTÉ"}</button>
       </article>
     `).join("");
   } catch (error) { box.textContent = error.message; }
