@@ -59,11 +59,35 @@ function setText(id, value) {
   if (element) element.textContent = value;
 }
 
+const RANK_XP_THRESHOLDS = [0,100,350,1000,2500,5000,9000,15000,25000,40000,65000,95000,150000,220000,300000,400000,520000,650000,800000,1000000];
+
+function renderGameStatus(p) {
+  const xp = Math.max(0, Number(p.xp || 0));
+  const index = RANK_XP_THRESHOLDS.reduce((current, threshold, i) => xp >= threshold ? i : current, 0);
+  const currentXp = RANK_XP_THRESHOLDS[index] || 0;
+  const nextXp = RANK_XP_THRESHOLDS[index + 1];
+  const progress = nextXp ? Math.max(0, Math.min(100, (xp - currentXp) / (nextXp - currentXp) * 100)) : 100;
+  const health = Math.max(0, Math.min(100, Number(p.health ?? 100)));
+  setText("statusStrength", p.strength ?? 1);
+  setText("statusCredits", Number(p.credits || 0).toLocaleString("sk-SK"));
+  setText("statusRank", p.rank || "Nováčik");
+  setText("statusHealth", health + " %");
+  setText("statusBank", money(p.bank));
+  setText("statusCountry", p.country || "Nezaradený");
+  setText("statusXpText", nextXp ? xp.toLocaleString("sk-SK") + " / " + nextXp.toLocaleString("sk-SK") + " XP" : xp.toLocaleString("sk-SK") + " XP · MAX");
+  setText("statusXpPercent", Math.round(progress) + " %");
+  const healthBar = $("statusHealthBar");
+  const xpBar = $("statusXpBar");
+  if (healthBar) healthBar.style.width = health + "%";
+  if (xpBar) xpBar.style.width = progress + "%";
+}
+
 function render(p) {
   if (!p) return;
   const firstRender = $("game").hidden;
 
   player = p;
+  renderGameStatus(p);
 
   $("auth").hidden = true;
   $("game").hidden = false;
