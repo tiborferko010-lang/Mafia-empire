@@ -785,7 +785,7 @@ $("#uwAuthForm").addEventListener("submit", async event => {
     authError(error?.message || "Prihlásenie sa nepodarilo. Skús to znova.");
   } finally {
     submit.disabled = false;
-    submit.textContent = mode === "signup" ? "Vytvoriť účet" : "Prihlásiť sa";
+    submit.textContent = mode === "signup" ? "Vytvoriť účet" : mode === "recovery" ? "Uložiť nové heslo" : "Prihlásiť sa";
   }
 });
 
