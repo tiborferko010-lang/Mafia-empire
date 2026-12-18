@@ -11,7 +11,7 @@ Implemented:
 - PostgreSQL tables for profiles, player state, wallets, chat, organizations, missions, businesses, team membership and audit records.
 - Row Level Security enabled on every exposed public table.
 - Server-backed chat history with Supabase Realtime updates.
-- Family chat restricted to organization membership; players without a family cannot read or send family-room messages.
+- Family creation, one-use invites, joining/leaving and leadership transfer are server-authoritative; family chat is restricted to organization membership.
 - Server-authoritative game action endpoint for starting/completing safe missions, buying businesses and collecting business income.
 - New accounts receive a €1,000 starter wallet and a ledger entry.
 - Server-side action cooldown and energy regeneration are checked transactionally.
@@ -21,7 +21,7 @@ Still prototype-only:
 - Mission page presentation and mission buttons are still local demo UI; the server mission action primitives are not yet wired to that page.
 - Energy timers, much of progression, inventory, vehicles, property, moderation and most owner-panel controls.
 - Placeholder online counts and sample player cards are not real users.
-- Family creation/joining UI and organization management.
+- Family member directory, role permissions inside families and richer organization management.
 - Owner identity bootstrap is intentionally last.
 
 ## Architecture and release gates
@@ -29,7 +29,7 @@ Still prototype-only:
 1. **Foundation:** isolated application, game domain, permission rules and UI prototype.
 2. **Server foundation:** separate Supabase project, email/password Auth, core PostgreSQL schema, RLS, persisted chat and server action endpoint are in place. Remaining: email delivery/redirect configuration review and full browser registration/chat/business-action E2E.
 3. **Core gameplay:** server-backed business purchases/income and mission transaction primitives are present; mission UI wiring, additional progression, inventory, properties and other game actions remain.
-4. **Multiplayer:** chat foundation is connected; family creation, organization management, presence, notifications, events and leaderboards remain.
+4. **Multiplayer:** chat foundation is connected; family member directory, presence, notifications, events and leaderboards remain.
 5. **Owner operations:** server-side role assignment, persistent settings, moderation, broadcasts, gifts, event/content management, audit writes and tested backups remain. Owner identity is configured last.
 6. **Quality and launch:** automated tests, browser/device checks, abuse/security review, load checks, recovery drill and closed beta.
 
