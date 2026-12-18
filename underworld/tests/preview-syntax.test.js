@@ -258,3 +258,19 @@ test("each new gameplay module is connected to its dedicated server action and m
     assert.ok(backend.includes(action), "preview should call " + action);
   }
 });
+
+test("owner can manage core mission, business, vehicle, property and item catalogs", async () => {
+  const backend = await readFile(new URL("../preview/backend.js", import.meta.url), "utf8");
+  const edge = await readFile(new URL("../supabase/functions/owner-action/index.ts", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261219100000_owner_managed_core_catalogs.sql", import.meta.url), "utf8");
+  for (const label of ["Editor mestských prác","Editor podnikov","Editor vozidiel","Editor nehnuteľností","Editor predmetov inventára"]) {
+    assert.ok(backend.includes(label), label + " must exist in the owner panel");
+  }
+  for (const action of ["upsert_mission","upsert_business","upsert_vehicle","upsert_property","upsert_item"]) {
+    assert.ok(edge.includes(action), action + " must be allow-listed by owner-action");
+    assert.ok(migration.includes(action), action + " must be validated by the server RPC");
+  }
+  assert.match(edge, /underworld_catalog_admin_action/);
+  assert.match(migration, /Túto operáciu môže vykonať iba majiteľ|Katalógy môže meniť iba majiteľ/);
+  assert.match(migration, /audit_log/);
+});
