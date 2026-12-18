@@ -237,6 +237,8 @@ test("owner panel edits all core game catalogs through the trusted server endpoi
     assert.ok(backend.includes('from("' + table + '")'), "owner UI should load " + table);
     assert.match(migration, new RegExp("owner reads disabled"));
   }
+  assert.match(backend, /Klasické/);
+  assert.match(backend, /id\.readOnly=!!row/);
   assert.match(ownerAction, /underworld_catalog_admin_action/);
   assert.match(migration, /raw_app_meta_data->>'role'/);
   assert.match(migration, /revoke all on function public\.underworld_catalog_admin_action/);
