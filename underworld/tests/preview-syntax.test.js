@@ -218,7 +218,7 @@ test("each of the six new modules has a dedicated manual linked from the owner c
   for (const path of paths) {
     const manual = await readFile(new URL(path, import.meta.url), "utf8");
     assert.ok(manual.startsWith("# Manuál:"), path + " must be a standalone Slovak manual");
-    assert.ok(mainManual.includes(path.replace("../", "manuals/")), path + " must be linked from the main manual");
+    assert.ok(mainManual.includes(path.replace("../", "")), path + " must be linked from the main manual");
     assert.ok(backend.includes(path.split("/").pop()), path + " must be linked from the owner catalogue");
   }
 });
