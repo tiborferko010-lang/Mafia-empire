@@ -134,9 +134,16 @@ Majiteľské práva nikdy nevkladaj do používateľských metadát, lokálneho 
 - Majiteľ: nastaví dĺžku sezóny, ciele, limity bodov, odmeny a pravidlá resetu.
 
 ### F. Klubové večery a živé udalosti
-- Kalendár víkendových udalostí: zraz vozidiel, aukčný deň, fotografická výzva, rodinný turnaj.
-- Hráči sa registrujú, plnia úlohy a získajú odznaky.
-- Majiteľ: vytvára udalosti, harmonogram, kapacitu, pravidlá a odmeny; oznamuje ich v hre.
+**Stav: serverový kalendár, registrácia a jednorazové odmeny sú implementované v testovacej verzii.**
+
+- Hra má položku **Udalosti**, ktorá zobrazuje publikované udalosti a tvoju registráciu.
+- Registrácia je otvorená počas časového okna udalosti. Pred začiatkom a po skončení sa už nemožno registrovať.
+- Odmenu možno vyzdvihnúť až po skončení udalosti a iba vtedy, ak sa hráč počas nej registroval.
+- Odmeny sú hotovosť, XP a rešpekt; server kontroluje povolené limity a vyplatí ich len raz.
+- Majiteľ vytvára koncept, nastavuje začiatok, koniec a odmeny, následne udalosť publikuje alebo ukončí.
+- Registrácie a vyzdvihnutia sú uložené v databáze; zostatok hotovosti sa zapisuje aj do účtovnej knihy.
+- Zatiaľ nejde o hlasový/video klub ani automatické turnajové minihry. Tie budú samostatné rozšírenia.
+
 
 ## 16. Bezpečnosť a férovosť
 - Nikdy nezdieľaj heslo ani prihlasovacie odkazy.
