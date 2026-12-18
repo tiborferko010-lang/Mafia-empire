@@ -29,7 +29,8 @@ Majiteľská rola sa overuje z dôveryhodných `app_metadata` na serveri. Majite
 
 Majiteľský panel v testovacej verzii poskytuje:
 - roly tímu a individuálne povolenia/zákazy;
-- moderovanie hráčov, darovanie meny a nastavenia energie/cooldownu;
+- opravy profilov hráčov, moderovanie, darovanie meny, nastavenia energie/cooldownu a XP krivky/limitu úrovne;
+- serverové pravidlá chatu: identita odosielateľa, zapnutie/vypnutie odosielania, slow mode a limit dĺžky správy;
 - editory katalógov misií, podnikov, vozidiel, nehnuteľností a predmetov;
 - prepínače a editory kontraktov, trezora, pretekárskych tratí, vplyvu štvrtí a burzy;
 - tvorbu/publikovanie/ukončenie udalostí, oznámenia a audit.
