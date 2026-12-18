@@ -435,3 +435,154 @@ button:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.5)}
 
 /* Priama streľba: väčšia hracia plocha a lepšia čitateľnosť terčov. */
 .shooting-range-large{height:clamp(440px,62vh,680px);min-height:440px;margin:20px 0;border-width:3px}.shooting-range-large .range-target{width:76px;height:76px}.shooting-range-large .range-target:nth-of-type(3n){width:66px;height:66px}.shooting-range-large .range-target:nth-of-type(4n){width:88px;height:88px}.shooting-layout{grid-template-columns:minmax(220px,.72fr) minmax(0,2fr)}.shooting-card{min-width:0}@media(max-width:760px){.shooting-layout{grid-template-columns:1fr}.shooting-range-large{height:56vh;min-height:380px}.shooting-range-large .range-target{width:62px;height:62px}.shooting-range-large .range-target:nth-of-type(4n){width:72px;height:72px}}
+
+
+/* =========================================================
+   MAFIA EMPIRE — refined underworld design system
+   Visual-only layer: preserves existing markup and behavior.
+   ========================================================= */
+:root{
+  color-scheme:dark;
+  --bg:#0b0909;
+  --panel:#171313;
+  --panel2:#201817;
+  --line:#49302c;
+  --red:#b72b2b;
+  --red-bright:#dc4540;
+  --gold:#d4b477;
+  --muted:#a69a91;
+  --text:#f4eee8;
+  --surface-shadow:0 18px 48px rgba(0,0,0,.38);
+}
+html{scroll-behavior:smooth;scroll-padding-top:18px}
+body{
+  background:
+    radial-gradient(ellipse at 50% -12%,rgba(153,39,35,.22),transparent 42%),
+    radial-gradient(ellipse at 100% 42%,rgba(123,83,44,.08),transparent 35%),
+    linear-gradient(180deg,#100c0c 0%,#0a0909 58%,#100c0b 100%);
+  color:var(--text);
+  letter-spacing:.01em;
+}
+body:before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
+  background-image:linear-gradient(rgba(255,255,255,.012) 1px,transparent 1px);
+  background-size:100% 4px;opacity:.22;
+}
+.shell{max-width:1380px;padding:26px clamp(14px,3vw,38px)}
+header{
+  padding:0 0 20px;margin-bottom:24px;
+  border-bottom:1px solid rgba(212,180,119,.24);
+}
+.sigil{
+  border-radius:12px;background:linear-gradient(145deg,#2c1715,#100d0c);
+  box-shadow:0 0 0 5px rgba(212,180,119,.035),0 10px 28px #0008;
+}
+.eyebrow{color:#d2ae70;letter-spacing:2.1px}
+h1{font-size:clamp(20px,2vw,25px);letter-spacing:2.5px}
+h1 span{color:#d34a43}
+.welcome{margin:28px 0 20px}
+.welcome h2{font-size:clamp(25px,3vw,36px);letter-spacing:.3px}
+.card,.stat,.profile-card,.owner-panel,.garage-section,.chat,.tip{
+  border-color:rgba(185,139,92,.24);
+  box-shadow:var(--surface-shadow);
+}
+.card{
+  background:linear-gradient(145deg,rgba(33,25,23,.97),rgba(17,14,14,.98));
+  border-radius:12px;
+}
+.empire-topnav,.game-nav{
+  background:linear-gradient(110deg,rgba(49,23,22,.94),rgba(20,16,16,.96));
+  border:1px solid rgba(191,63,56,.42);
+  border-radius:10px;padding:8px;gap:7px;
+  box-shadow:0 12px 30px #0005;
+}
+.empire-topnav button,.game-nav a{
+  border:1px solid transparent;border-radius:7px;
+  color:#e7ddd4;letter-spacing:1px;font-weight:800;
+  transition:background .18s,border-color .18s,color .18s,transform .18s;
+}
+.empire-topnav button{padding:12px 15px;background:transparent}
+.empire-topnav button.active,.empire-topnav button:hover,
+.game-nav a:hover,.game-nav a:focus{
+  color:#f4d79e;background:linear-gradient(135deg,#682522,#321918);
+  border-color:rgba(222,164,103,.38);
+}
+.section-head{margin-bottom:16px}
+.section-head h3{font-size:clamp(18px,2vw,22px);letter-spacing:1.2px}
+.tag{
+  border-radius:5px;border-color:rgba(212,180,119,.3);
+  color:#d4b477;background:rgba(212,180,119,.055)
+}
+.stat{
+  background:linear-gradient(145deg,#211918,#141111);
+  border-radius:10px;padding:18px 20px;
+}
+.stat span{letter-spacing:1.35px}
+.stat strong{color:#e1c18a}
+.action-card,.car-card,.leaderboard,.profile-card{
+  background:linear-gradient(145deg,#211918,#131010);
+  border-color:rgba(185,139,92,.23);border-radius:10px;
+}
+.action-card.featured{border-left-color:#d44740}
+.action-icon{border-radius:9px;background:linear-gradient(145deg,#38231d,#171110);color:#e2c18a}
+.action-copy h4{color:#f0e5d9}
+.primary,.gold-btn,.ghost,.danger-btn,.secondary-btn,.send,
+button:not(.tab):not(.empire-topnav button){
+  font-family:inherit;transition:filter .18s,transform .18s,box-shadow .18s;
+}
+.primary,.danger-btn{
+  border:1px solid rgba(255,255,255,.08);border-radius:7px;
+  background:linear-gradient(135deg,#d0443b,#8e211f);
+  box-shadow:inset 0 1px rgba(255,255,255,.16),0 7px 18px rgba(116,23,22,.22);
+  letter-spacing:1px;
+}
+.gold-btn{
+  border:1px solid #e1c48b;border-radius:7px;
+  background:linear-gradient(135deg,#e1c58d,#ad8549);
+  color:#21170f;box-shadow:inset 0 1px rgba(255,255,255,.35),0 7px 18px #0003;
+}
+.ghost{
+  border:1px solid rgba(212,180,119,.38);border-radius:7px;
+  background:rgba(212,180,119,.045);color:#e0c18c;
+}
+.primary:hover,.gold-btn:hover,.ghost:hover,.danger-btn:hover,.secondary-btn:hover{
+  filter:brightness(1.12);box-shadow:0 9px 24px #0005
+}
+.primary:focus-visible,.gold-btn:focus-visible,.ghost:focus-visible,
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:2px solid #e0bd7d;outline-offset:3px
+}
+input,select,textarea{
+  border:1px solid #493733;border-radius:7px;
+  background:#100d0d;color:#f4eee8;
+}
+input::placeholder,textarea::placeholder{color:#81756e}
+input:focus,select:focus,textarea:focus{
+  border-color:#c49b60;box-shadow:0 0 0 3px rgba(196,155,96,.12)
+}
+table{border-collapse:separate;border-spacing:0}
+th{background:linear-gradient(110deg,#5b211f,#2b1716);color:#f1d7ad}
+td,th{border-color:rgba(185,139,92,.19)}
+tr:hover td{background-color:rgba(212,180,119,.035)}
+.profile-meta{border-color:rgba(185,139,92,.2)}
+.chat,.tip{background:linear-gradient(145deg,#201817,#121010)}
+.messages{scrollbar-color:#77523b #171211;scrollbar-width:thin}
+.toast{border-radius:9px;box-shadow:0 12px 35px #0009}
+a{transition:color .18s}
+@media(max-width:760px){
+  .shell{padding:15px 12px}
+  header{padding-bottom:15px;margin-bottom:18px}
+  .brand{gap:11px}.sigil{width:42px;height:42px;font-size:26px}
+  .empire-topnav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:7px}
+  .empire-topnav button{min-width:0;padding:11px 7px;font-size:10px;line-height:1.35}
+  .empire-topnav .nav-logout{grid-column:1/-1}
+  .stats{gap:9px}.stat{padding:14px;min-height:100px}
+  .stat strong{font-size:25px}
+  .action-card{padding:15px;gap:13px}
+  .action-icon{width:42px;height:42px}
+  .primary,.gold-btn,.ghost,.danger-btn,.secondary-btn{min-height:42px}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
