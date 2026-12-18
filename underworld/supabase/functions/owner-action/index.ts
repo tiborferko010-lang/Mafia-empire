@@ -13,6 +13,7 @@ const allowed = new Set([
   "upsert_contract",
   "set_collectible_settings",
   "upsert_collectible",
+  "set_district_influence_settings",
 ]);
 
 Deno.serve(withSupabase(
@@ -52,10 +53,13 @@ Deno.serve(withSupabase(
 
     const isContractAdminAction = body.action === "set_contract_module_settings" || body.action === "upsert_contract";
     const isCollectibleAdminAction = body.action === "set_collectible_settings" || body.action === "upsert_collectible";
+    const isDistrictInfluenceAdminAction = body.action === "set_district_influence_settings";
     const rpcName = isContractAdminAction
       ? "underworld_contract_admin_action"
       : isCollectibleAdminAction
       ? "underworld_collectible_admin_action"
+      : isDistrictInfluenceAdminAction
+      ? "underworld_district_influence_admin_action"
       : "underworld_owner_action";
     const { data, error } = await ctx.supabaseAdmin.rpc(rpcName, {
       p_actor_id: actorId,
