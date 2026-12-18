@@ -1098,6 +1098,15 @@ style.textContent = `
 `;
 document.head.append(style);
 
+const chatReadabilityStyle = document.createElement("style");
+chatReadabilityStyle.id = "underworld-chat-readability";
+chatReadabilityStyle.textContent = `
+#chatPage #chatForm #chatInput{display:block!important;visibility:visible!important;opacity:1!important;color:#fff!important;-webkit-text-fill-color:#fff!important;background:#090909!important;caret-color:#e0b35e!important;font:500 15px/1.5 system-ui,sans-serif!important;text-shadow:0 0 0 #fff!important;min-height:46px}
+#chatPage #chatForm #chatInput::placeholder{color:#93877c!important;-webkit-text-fill-color:#93877c!important;opacity:1!important}
+#chatPage .chat-msg p{color:#fff!important;-webkit-text-fill-color:#fff!important;opacity:1!important}
+`;
+document.head.append(chatReadabilityStyle);
+
 const gate = document.createElement("div");
 gate.className = "uw-auth-gate";
 gate.innerHTML = `
@@ -1391,13 +1400,33 @@ async function sendServerMessage(event) {
 }
 
 function attachChat() {
-  const form = $("#chatPage #chatForm");
+  const page = $("#chatPage");
+  if (!page) return;
+  const input = $("#chatInput", page);
+  const form = $("#chatForm", page);
+  if (input) {
+    // Force readable text in every browser theme; keep typed text visible while composing.
+    input.type = "text";
+    input.autocomplete = "off";
+    input.spellcheck = true;
+    input.style.setProperty("color", "#fff", "important");
+    input.style.setProperty("-webkit-text-fill-color", "#fff", "important");
+    input.style.setProperty("background-color", "#090909", "important");
+    input.style.setProperty("caret-color", "#e0b35e", "important");
+    input.style.setProperty("opacity", "1", "important");
+    input.style.setProperty("visibility", "visible", "important");
+    if (!input.dataset.readableChatInput) {
+      input.dataset.readableChatInput = "1";
+      input.addEventListener("input", () => {
+        input.dataset.hasText = input.value.length ? "true" : "false";
+      });
+    }
+  }
   if (form && !form.dataset.serverChat) {
     form.dataset.serverChat = "1";
     form.addEventListener("submit", sendServerMessage, true);
   }
-  const page = $("#chatPage");
-  if (page && !page.dataset.serverRooms) {
+  if (!page.dataset.serverRooms) {
     page.dataset.serverRooms = "1";
     page.querySelectorAll("[data-room]").forEach(button => {
       button.addEventListener("click", event => {
