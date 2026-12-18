@@ -172,3 +172,12 @@ test("checkpoint racing is server-timed and owner-configurable", async () => {
   assert.match(protection, /Trať nemožno meniť/);
   assert.match(manual, /checkpointové časovky sú implementované/i);
 });
+
+test("paused racing still exposes active runs for finish or cancellation", async () => {
+  const backend = await readFile(new URL("../preview/backend.js", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261218234451_keep_active_races_visible_when_module_paused.sql", import.meta.url), "utf8");
+  assert.match(backend, /hasActiveRun/);
+  assert.match(backend, /Rozbehnutý pokus môžeš ešte dokončiť alebo zrušiť/);
+  assert.match(migration, /status='active'/);
+  assert.match(migration, /p_action='start'/);
+});
