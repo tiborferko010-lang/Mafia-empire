@@ -8,14 +8,14 @@ Panel je určený iba účtu s dôveryhodnou rolou `owner`. Skrytie tlačidla v 
 - **Hráči a ekonomika:** oprava zobrazovaných profilových údajov, dočasný mute/ban, zrušenie obmedzení a pripísanie hotovosti/kreditov s dôvodom, účtovnou položkou a auditom.
 - **Hlásenia:** súkromný zoznam posledných nahlásení, zmena stavu a riešenia s auditom; autor vidí iba vlastné hlásenia.
 - **Úspechy:** editor podmienok, cieľov, poradia a jednorazových odmien v hotovosti, XP a rešpekte; vyzdvihnutie je serverové a auditované.
-- **Svet a postup:** maximálna energia, interval regenerácie, klikací cooldown, XP krivka a limit úrovne.
+- **Svet a postup:** maximálna energia, interval regenerácie, klikací cooldown, XP krivka a limit úrovne; globálne zapnutie/vypnutie bonusov schopností a nastavenie rastu/stropu Jazdy a Vyjednávania.
 - **Chat:** vypnutie odosielania, slow mode 0–60 sekúnd a maximálna dĺžka správy 1–300 znakov; trigger viaže odosielateľa na autentifikovaného používateľa a serializuje kontrolu slow mode.
 - **Katalógy:** vytváranie a úprava misií, podnikov, vozidiel, nehnuteľností, predmetov a schopností vrátane cien, odmien, XP, cooldownov, rýchlosti a intervalov príjmu/nájmu. Položky sa vypínajú, nie mažú.
 - **Kontrakty:** globálny, denný a týždenný prepínač a editor cieľov, odmien a dostupnosti.
 - **Trezor:** prepínač, percentuálna šanca nálezu a editor predmetov, vzácnosti, váhy a dostupnosti.
 - **Vplyv štvrtí:** prepínač súťaže, body za prácu a hranice sezóny.
-- **Preteky:** prepínač, editor tratí, checkpointov, časových limitov a odmien.
-- **Burza:** prepínač, poplatok, limit aktívnych ponúk a minimálny príhoz.
+- **Preteky:** prepínač, editor tratí, checkpointov, časových limitov a odmien; bonus Jazdy sa vypočíta podľa majiteľských pravidiel.
+- **Burza:** prepínač, poplatok, limit aktívnych ponúk a minimálny príhoz; Vyjednávanie znižuje poplatok predávajúceho podľa majiteľských pravidiel.
 - **Udalosti a komunikácia:** vytvorenie udalosti, publikovanie/ukončenie, globálne pozastavenie nových registrácií bez zablokovania platných odmien a publikovanie oznámení.
 - **Audit:** posledné citlivé operácie s dôvodom, cieľom a časom.
 
