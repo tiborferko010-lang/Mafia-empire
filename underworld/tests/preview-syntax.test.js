@@ -448,3 +448,13 @@ test("published world information and rules are rendered from server settings", 
   assert.match(migration, /char_length\(world_info_text\)<=5000/);
   assert.match(migration, /char_length\(rules_text\)<=5000/);
 });
+
+test("owner controls are excluded from gameplay cooldown and owner panel modules are searchable", async () => {
+  const systems = await readFile(new URL("../preview/systems.js", import.meta.url), "utf8");
+  const backend = await readFile(new URL("../preview/backend.js", import.meta.url), "utf8");
+  assert.match(systems, /button\.closest\("#underworldOwner,#underworldTeamPanel"\)/);
+  assert.match(backend, /ownerSearch\.type="search"/);
+  assert.match(backend, /Vyhľadať modul alebo nastavenie/);
+  assert.match(backend, /el\.dataset\.ownerCardTitle=title/);
+  assert.match(backend, /item\.hidden=!match/);
+});
