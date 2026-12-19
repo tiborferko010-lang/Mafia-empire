@@ -2,6 +2,12 @@ import { withSupabase } from "npm:@supabase/server@1.10.0";
 
 const allowed = new Set([
   "assign_team_role",
+  "organization_list",
+  "organization_update",
+  "organization_suspend",
+  "organization_restore",
+  "organization_remove_member",
+  "organization_transfer_leadership",
   "set_member_permissions",
   "set_world_settings",
   "grant_wallet",
