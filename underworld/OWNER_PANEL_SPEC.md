@@ -6,6 +6,8 @@ Panel je určený iba účtu s dôveryhodnou rolou `owner`. Skrytie tlačidla v 
 
 - **Tím a oprávnenia:** pridelenie roly zástupcu/administrátora/moderátora a individuálne povolenia/zákazy. Owner-only práva sa nedajú delegovať; zákaz má prednosť.
 - **Hráči a ekonomika:** oprava zobrazovaných profilových údajov, dočasný mute/ban, zrušenie obmedzení a pripísanie hotovosti/kreditov s dôvodom, účtovnou položkou a auditom.
+- **Hlásenia:** súkromný zoznam posledných nahlásení, zmena stavu a riešenia s auditom; autor vidí iba vlastné hlásenia.
+- **Úspechy:** editor podmienok, cieľov, poradia a jednorazových odmien v hotovosti, XP a rešpekte; vyzdvihnutie je serverové a auditované.
 - **Svet a postup:** maximálna energia, interval regenerácie, klikací cooldown, XP krivka a limit úrovne.
 - **Chat:** vypnutie odosielania, slow mode 0–60 sekúnd a maximálna dĺžka správy 1–300 znakov; trigger viaže odosielateľa na autentifikovaného používateľa a serializuje kontrolu slow mode.
 - **Katalógy:** vytváranie a úprava misií, podnikov, vozidiel, nehnuteľností, predmetov a schopností vrátane cien, odmien, XP, cooldownov, rýchlosti a intervalov príjmu/nájmu. Položky sa vypínajú, nie mažú.
@@ -36,7 +38,7 @@ Zákazy majú prednosť pred grantmi a predvolenou rolou. Zástupca a administr�
 
 ## Ešte nie je dokončené
 
-- Kompletný prehľad a história jednotlivého hráča, hlásenia a plný prípadový systém podpory.
+- Kompletná história jednotlivého hráča, priraďovanie nahlásení moderátorom, SLA a pokročilý prípadový systém podpory.
 - Hromadné operácie s náhľadom, idempotenciou a potvrdením.
 - Plánované a cielené oznámenia s históriou doručenia.
 - Rozšírená konfigurácia NPC, území, príbehových vetiev, skill stromu a sezón.
