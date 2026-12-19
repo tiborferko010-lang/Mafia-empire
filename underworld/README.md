@@ -12,7 +12,7 @@ Samostatná vývojová verzia novej Mafia Empire. Všetok kód, databáza a nasa
 
 ## Serverové systémy
 
-- Účty, profil, postup postavy, peňaženka, účtovná kniha, serverové herné akcie a samostatný tréning schopností.
+- Účty, profil, postup postavy, peňaženka, účtovná kniha, serverové herné akcie a samostatný tréning schopností a serverové úspechy s jednorazovými odmenami.
 - Mestské práce/misie, podniky a príjmy, garáž a vozidlá, nehnuteľnosti a inventár.
 - Organizácie, členstvo, pozvánky, rodinný chat, globálny chat s Realtime.
 - Priateľstvá, súkromie profilu, rebríček, oznámenia a moderovanie.
