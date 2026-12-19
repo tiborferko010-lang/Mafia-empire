@@ -5,6 +5,7 @@
 - Po pridelení roly sa odhlás a znovu prihlás, aby sa obnovili session claims.
 - Len majiteľ môže meniť roly, individuálne oprávnenia a owner-only nastavenia.
 - Delegovateľné oprávnenia sú zatiaľ správa hráčov (mute/ban) a moderovanie chatu (mute); ostatné citlivé akcie zostávajú iba majiteľské.
+- V karte **Schopnosti – bonusy a vyváženie** majiteľ globálne zapína/vypína bonusy Jazdy a Vyjednávania a nastavuje rast aj strop.
 
 ## Hlavné nástroje
 - Tím, roly a individuálne povolenia/zákazy.
