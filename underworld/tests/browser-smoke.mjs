@@ -8,6 +8,12 @@ try {
     await page.goto(process.env.UNDERWORLD_BASE_URL || "http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
     await page.locator("#underworld-chat-readability").waitFor({ state: "attached", timeout: 15000 });
     await page.evaluate(() => document.querySelector(".uw-auth-gate")?.remove());
+    const map = page.locator(".city-map-art");
+    await map.waitFor({ state: "visible", timeout: 5000 });
+    assert.match(await map.getAttribute("aria-label"), /Izometrická ilustrácia/);
+    assert.equal(await page.locator(".city-map-canvas .map-pin").count(), 6);
+    const mapBox = await map.boundingBox();
+    assert.ok(mapBox && mapBox.width <= viewport.width, "isometric map must fit the viewport");
     const input = page.locator("#chatInput");
     await input.waitFor({ state: "visible", timeout: 15000 });
     const typed = "Skúšobná správa Underworld";
