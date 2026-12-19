@@ -1756,7 +1756,7 @@ async function renderOwnerPanel() {
     ["Kontrakty","01-kontrakty.md"],["Živé udalosti","02-zive-udalosti.md"],
     ["Zberateľský trezor","03-zberatelsky-trezor.md"],["Vplyv štvrtí","04-vplyv-stvrtí.md"],
     ["Podzemné preteky","05-podzemne-preteky.md"],["Mestská burza a aukcie","06-mestska-burza.md"],
-    ["Podpora a nahlásenia","07-podpora-a-nahlasenia.md"],["Schopnosti a tréning","08-schopnosti-a-trening.md"]
+    ["Podpora a nahlásenia","07-podpora-a-nahlasenia.md"],["Schopnosti a tréning","08-schopnosti-a-trening.md"],["Úspechy a odmeny","09-uspechy-a-odmeny.md"]
   ];
   const manualsNav=document.createElement("div");manualsNav.style.cssText="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px";
   for(const [label,file] of individualManuals){
