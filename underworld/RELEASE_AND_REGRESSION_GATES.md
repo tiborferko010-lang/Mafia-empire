@@ -68,11 +68,13 @@ The purpose of these gates is to prevent a feature change from breaking another 
 - [ ] Sign in and sign out.
 - [ ] Open every navigation item on desktop and mobile.
 - [ ] Move between City, Chat, Profile and Owner Console; verify no screen disappears or duplicates.
-- [ ] Verify chat stays in the central game area and typed text is visible in the actual browser.\n- [ ] Verify chat sender identity, server timestamp, slow mode and maximum length are enforced.
+- [ ] Verify chat stays in the central game area and typed text is visible in the actual browser.
+- [ ] Verify chat sender identity, server timestamp, slow mode and maximum length are enforced.
 - [ ] Verify district cards remain responsive at desktop, tablet and mobile widths.
 - [ ] Verify profile visibility and friend/enemy lists.
 - [ ] Verify wallet display agrees with the ledger.
-- [ ] Verify timer displays do not grant rewards by themselves.\n- [ ] Verify contracts, events, collectibles, district influence, checkpoint races and market/auction settlement end-to-end.
+- [ ] Verify timer displays do not grant rewards by themselves.
+- [ ] Verify contracts, events, collectibles, district influence, checkpoint races and market/auction settlement end-to-end.
 - [ ] Verify owner-only controls are hidden for non-owners and rejected by the server.
 - [ ] Verify role colors are consistent in profile, chat, online list and team list.
 - [ ] Verify an error in one screen does not break navigation to another screen.
