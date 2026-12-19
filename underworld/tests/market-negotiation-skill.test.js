@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 test("negotiation skill reduces seller market fees and self-trading is blocked", async () => {
-  const migration = await readFile(new URL("../supabase/migrations/20261219001823_apply_negotiation_skill_to_market_fees.sql", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261219002430_owner_configurable_skill_bonus_rules_market_action.sql", import.meta.url), "utf8");
   const backend = await readFile(new URL("../preview/backend.js", import.meta.url), "utf8");
   const marketManual = await readFile(new URL("../manuals/06-mestska-burza.md", import.meta.url), "utf8");
   const skillManual = await readFile(new URL("../manuals/08-schopnosti-a-trening.md", import.meta.url), "utf8");
