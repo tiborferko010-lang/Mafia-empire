@@ -389,7 +389,7 @@ test("achievements use live server progress, one-time rewards and owner-managed 
   const migration = await readFile(new URL("../supabase/migrations/20261219000845_server_backed_achievements_and_owner_editor.sql", import.meta.url), "utf8");
   const fix = await readFile(new URL("../supabase/migrations/20261219001247_add_live_unlock_flag_to_achievement_board.sql", import.meta.url), "utf8");
   const claimLock = await readFile(new URL("../supabase/migrations/20261219001214_serialize_achievement_reward_claims.sql", import.meta.url), "utf8");
-  const optimized = await readFile(new URL("../supabase/migrations/20261219000944_remove_duplicate_achievement_board_query.sql", import.meta.url), "utf8");
+  const optimized = await readFile(new URL("../supabase/migrations/20261219001406_remove_duplicate_achievement_board_query.sql", import.meta.url), "utf8");
   const manual = await readFile(new URL("../manuals/09-uspechy-a-odmeny.md", import.meta.url), "utf8");
   assert.match(backend, /renderAchievementsPage/);
   assert.match(backend, /Editor úspechov/);
