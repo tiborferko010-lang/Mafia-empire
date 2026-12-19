@@ -17,6 +17,14 @@ Panel je určený iba účtu s dôveryhodnou rolou `owner`. Skrytie tlačidla v 
 - **Udalosti a komunikácia:** vytvorenie udalosti, publikovanie/ukončenie, globálne pozastavenie nových registrácií bez zablokovania platných odmien a publikovanie oznámení.
 - **Audit:** posledné citlivé operácie s dôvodom, cieľom a časom.
 
+## Delegované oprávnenia
+
+Serverovo vynútené individuálne granty/zákazy sú momentálne:
+- `players:manage` – mute/ban/clear bežných hráčov;
+- `chat:moderate` – mute bežných hráčov v chate.
+
+Zákazy majú prednosť pred grantmi a predvolenou rolou. Zástupca a administrátor majú tieto dve oprávnenia predvolene; moderátor má predvolene iba `chat:moderate`. Majiteľa ani člena tímu nemožno moderovať cez tímovú operáciu. Ostatné citlivé akcie ostávajú výhradne majiteľské, kým pre ne nebude dokončená samostatná serverová delegácia a používateľské rozhranie.
+
 ## Bezpečnostné pravidlá
 
 - Identita majiteľa pochádza z `auth.users.raw_app_meta_data`, nie z používateľských metadát ani klientského payloadu.
