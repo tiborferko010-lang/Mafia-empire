@@ -6,8 +6,10 @@
 - Rodinný chat je oddelený od globálnych miestností a vyžaduje členstvo v organizácii.
 
 ## Majiteľ
-- Majiteľský panel spravuje tím hry a jeho oprávnenia; to nie je to isté ako vedenie hráčskej rodiny.
-- Rozšírená administrácia organizácií a územných pravidiel je zatiaľ čiastočná.
+- V karte **Rodiny a organizácie** majiteľ vidí všetky rodiny a ich členov.
+- Môže upraviť názov, opis a limit členov (2–100), pozastaviť alebo obnoviť rodinu, odobrať bežného člena a previesť vedenie na iného člena.
+- Každá zmena vyžaduje dôvod a zapisuje sa do auditu. Vodcu nemožno odobrať; najprv treba previesť vedenie.
+- Pozastavená rodina nemôže vytvárať pozvánky ani prijímať nových členov. Existujúci členovia môžu odísť.
 
 ## Stav
-Členstvo a základné organizačné akcie sú serverové. Majiteľ zatiaľ nemá plný nástroj na hromadnú správu každej rodiny.
+Členstvo, pozvánky, limity a majiteľská správa rodín sú serverové. Hromadné operácie nad viacerými rodinami naraz zostávajú samostatnou budúcou funkciou.
