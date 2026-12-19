@@ -1366,9 +1366,11 @@ async function renderOwnerPanel() {
     ["chat:moderate","Moderovať chat (mute)"]
   ];
 
-  const organizationData=await ownerAction("organization_list",{});
+  let organizationData={organizations:[]};let organizationLoadError=null;
+  try{organizationData=await ownerAction("organization_list",{});}catch(error){organizationLoadError=error;console.error("Owner organization list failed",error);}
   const organizationCard=card("Rodiny a organizácie","Majiteľ môže upraviť názov, opis a limit členov, pozastaviť alebo obnoviť rodinu, odobrať člena a previesť vedenie.");
   const organizations=organizationData.organizations||[];
+  if(organizationLoadError){const errorText=document.createElement("p");errorText.textContent="Správa rodín je dočasne nedostupná. Ostatné časti panela majiteľa zostávajú použiteľné.";organizationCard.append(errorText);}
   if(!organizations.length){const empty=document.createElement("p");empty.textContent="Zatiaľ neexistuje žiadna rodina.";organizationCard.append(empty);}
   for(const org of organizations){
     const box=document.createElement("section");box.style.cssText="margin:12px 0;padding:12px;border:1px solid #55432b;border-radius:6px;background:#0d0b0a";
