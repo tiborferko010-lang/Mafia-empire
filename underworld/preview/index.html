@@ -173,27 +173,68 @@ body{background:radial-gradient(ellipse at 75% 0%,#28110f 0,transparent 35%),rad
 <section class="city-map panel" aria-label="Mapa mesta Lost Heaven">
   <div class="city-map-head"><div><div class="eyebrow gold">LOST HEAVEN · NOČNÁ MAPA</div><h2>Mesto je tvoje ihrisko</h2><p>Vyber štvrť priamo na mape.</p></div><span class="map-live"><i></i> MESTO ŽIJE</span></div>
   <div class="city-map-canvas">
-    <svg class="city-map-art" viewBox="0 0 900 440" role="img" aria-label="Ilustrovaná mapa mesta s riekou, cestami a mestskými štvrťami">
+    <svg class="city-map-art" viewBox="0 0 900 440" role="img" aria-label="Izometrická ilustrácia mesta Lost Heaven so šiestimi štvrťami">
       <defs>
-        <linearGradient id="mapLand" x2="0" y2="1"><stop stop-color="#29372f"/><stop offset="1" stop-color="#17251f"/></linearGradient>
-        <linearGradient id="mapWater" x2="1" y2="1"><stop stop-color="#172c35"/><stop offset="1" stop-color="#0b1821"/></linearGradient>
-        <pattern id="mapGrid" width="48" height="42" patternUnits="userSpaceOnUse"><path d="M48 0H0V42" fill="none" stroke="#71806b" stroke-opacity=".16" stroke-width="1"/></pattern>
-        <filter id="mapGlow"><feGaussianBlur stdDeviation="5"/></filter>
+        <linearGradient id="mapLand" x2="0" y2="1"><stop stop-color="#293b32"/><stop offset="1" stop-color="#111e1b"/></linearGradient>
+        <linearGradient id="mapWater" x2="1" y2="1"><stop stop-color="#24424b"/><stop offset="1" stop-color="#0b1821"/></linearGradient>
+        <linearGradient id="isoRoof" x2="0" y2="1"><stop stop-color="#d0ae70"/><stop offset="1" stop-color="#806044"/></linearGradient>
+        <linearGradient id="isoFront" x2="0" y2="1"><stop stop-color="#73563c"/><stop offset="1" stop-color="#382b23"/></linearGradient>
+        <linearGradient id="isoSide" x2="1" y2="0"><stop stop-color="#47352a"/><stop offset="1" stop-color="#211c19"/></linearGradient>
+        <pattern id="isoGrid" width="70" height="42" patternUnits="userSpaceOnUse"><path d="M0 21L35 0 70 21 35 42Z" fill="none" stroke="#91a18a" stroke-opacity=".16" stroke-width="1"/></pattern>
+        <filter id="isoGlow"><feGaussianBlur stdDeviation="7"/></filter>
       </defs>
-      <rect width="900" height="440" fill="url(#mapLand)"/><rect width="900" height="440" fill="url(#mapGrid)"/>
-      <path d="M0 315 C130 270 175 350 280 300 S430 250 510 290 S690 390 900 300 L900 440H0Z" fill="url(#mapWater)" stroke="#54717a" stroke-width="3"/>
-      <path d="M0 315 C130 270 175 350 280 300 S430 250 510 290 S690 390 900 300" fill="none" stroke="#8ba5a0" stroke-opacity=".45" stroke-width="2" stroke-dasharray="8 8"/>
-      <g fill="none" stroke="#b49b70" stroke-opacity=".55" stroke-width="8"><path d="M-20 90L900 170"/><path d="M120 -20L300 330"/><path d="M480 -20L420 300"/><path d="M760 -20L650 340"/><path d="M-20 220L900 55"/><path d="M-20 390L900 220"/></g>
-      <g fill="none" stroke="#ead5a6" stroke-opacity=".7" stroke-width="2"><path d="M-20 90L900 170"/><path d="M120 -20L300 330"/><path d="M480 -20L420 300"/><path d="M760 -20L650 340"/><path d="M-20 220L900 55"/><path d="M-20 390L900 220"/></g>
-      <g fill="#a58d68" fill-opacity=".26" stroke="#c6a86e" stroke-opacity=".38" stroke-width="2">
-        <path d="M50 35L235 20 270 125 90 155Z"/><path d="M300 20L455 30 460 135 285 145Z"/><path d="M540 25L710 35 735 140 525 125Z"/><path d="M760 35L890 25 890 145 755 135Z"/>
-        <path d="M30 175L180 150 245 260 40 285Z"/><path d="M270 160L430 150 410 265 255 280Z"/><path d="M470 150L650 150 620 270 445 265Z"/><path d="M690 160L875 155 850 280 665 275Z"/>
+      <rect width="900" height="440" fill="url(#mapLand)"/>
+      <rect width="900" height="440" fill="url(#isoGrid)"/>
+      <path d="M0 330L145 285 270 320 410 290 555 345 700 315 900 350V440H0Z" fill="url(#mapWater)" stroke="#66858a" stroke-width="3"/>
+      <path d="M0 330L145 285 270 320 410 290 555 345 700 315 900 350" fill="none" stroke="#a4c0b7" stroke-opacity=".45" stroke-width="2" stroke-dasharray="9 9"/>
+      <g fill="none" stroke-linecap="round">
+        <path d="M-50 100L930 325" stroke="#ad956b" stroke-opacity=".5" stroke-width="34"/>
+        <path d="M65 465L705 -25" stroke="#ad956b" stroke-opacity=".5" stroke-width="34"/>
+        <path d="M-50 100L930 325M65 465L705 -25" stroke="#ead6a8" stroke-opacity=".68" stroke-width="2" stroke-dasharray="13 12"/>
+        <path d="M190 -30L535 460M810 -20L480 440" stroke="#9e8a65" stroke-opacity=".38" stroke-width="18"/>
       </g>
-      <g fill="#e2c58a" opacity=".8" font-family="Georgia,serif" font-size="15" letter-spacing="2"><text x="75" y="65">STARÉ MESTO</text><text x="335" y="65">CENTRUM</text><text x="570" y="70">KASÍNO</text><text x="745" y="70">PREDMESTIE</text><text x="65" y="205">MALÁ ITÁLIA</text><text x="480" y="205">PRIEMYSEL</text><text x="90" y="365" fill="#7fa3a8">PRÍSTAVNÝ KANÁL</text></g>
-      <g fill="#f3c66e" opacity=".25" filter="url(#mapGlow)"><circle cx="370" cy="115" r="32"/><circle cx="120" cy="220" r="28"/><circle cx="600" cy="100" r="30"/></g>
-      <g fill="#f4d28d" stroke="#241a12" stroke-width="4"><circle cx="370" cy="115" r="8"/><circle cx="120" cy="220" r="8"/><circle cx="600" cy="100" r="8"/><circle cx="520" cy="215" r="8"/><circle cx="795" cy="220" r="8"/><circle cx="260" cy="315" r="8"/></g>
-      <g fill="none" stroke="#e8c783" stroke-width="2" opacity=".65"><path d="M370 115L120 220L260 315"/><path d="M370 115L600 100L795 220"/><path d="M370 115L520 215"/></g>
-      <g fill="#f2dba9" font-family="Arial,sans-serif" font-size="12" letter-spacing="2"><text x="22" y="25">LH / 01</text><text x="780" y="420">N 40° 42' · E 74° 00'</text></g>
+      <g opacity=".95">
+        <g transform="translate(125 215)">
+          <polygon points="0,-62 100,-12 0,38 -100,-12" fill="#334b3c" stroke="#9d9169" stroke-width="2"/>
+          <polygon points="-48,-28 -20,-43 7,-29 -20,-14" fill="#a27b53"/><polygon points="-20,-14 -20,15 7,1 7,-29" fill="url(#isoSide)"/><polygon points="-48,-28 -48,1 -20,15 -20,-14" fill="url(#isoFront)"/>
+          <polygon points="16,-42 48,-58 78,-43 47,-27" fill="url(#isoRoof)"/><polygon points="47,-27 47,8 78,-8 78,-43" fill="url(#isoSide)"/><polygon points="16,-42 16,-8 47,8 47,-27" fill="url(#isoFront)"/>
+          <polygon points="-5,-6 17,-18 38,-7 16,5" fill="#b18c60"/><polygon points="16,5 16,29 38,17 38,-7" fill="url(#isoSide)"/><polygon points="-5,-6 -5,18 16,29 16,5" fill="url(#isoFront)"/>
+          <text x="0" y="58" fill="#f1d59b" font-size="12" text-anchor="middle" letter-spacing="2">MALÁ ITÁLIA</text>
+        </g>
+        <g transform="translate(370 115)">
+          <polygon points="0,-66 112,-10 0,46 -112,-10" fill="#46503b" stroke="#d1ad70" stroke-width="2"/>
+          <polygon points="-56,-34 -25,-50 7,-34 -25,-18" fill="url(#isoRoof)"/><polygon points="-25,-18 -25,27 7,11 7,-34" fill="url(#isoSide)"/><polygon points="-56,-34 -56,10 -25,27 -25,-18" fill="url(#isoFront)"/>
+          <polygon points="17,-46 51,-63 86,-46 51,-28" fill="#c6a06a"/><polygon points="51,-28 51,17 86,0 86,-46" fill="url(#isoSide)"/><polygon points="17,-46 17,-2 51,17 51,-28" fill="url(#isoFront)"/>
+          <polygon points="-4,-4 22,-17 48,-4 22,9" fill="#dfbd7e"/><polygon points="22,9 22,39 48,26 48,-4" fill="url(#isoSide)"/><polygon points="-4,-4 -4,26 22,39 22,9" fill="url(#isoFront)"/>
+          <text x="0" y="67" fill="#f5dba5" font-size="13" text-anchor="middle" letter-spacing="2">CENTRUM</text>
+        </g>
+        <g transform="translate(605 95)">
+          <polygon points="0,-56 95,-9 0,38 -95,-9" fill="#493e32" stroke="#c6a36a" stroke-width="2"/>
+          <polygon points="-43,-28 -12,-44 18,-29 -12,-13" fill="#b68e59"/><polygon points="-12,-13 -12,22 18,7 18,-29" fill="url(#isoSide)"/><polygon points="-43,-28 -43,7 -12,22 -12,-13" fill="url(#isoFront)"/>
+          <polygon points="22,-34 47,-47 71,-35 47,-22" fill="url(#isoRoof)"/><polygon points="47,-22 47,9 71,-3 71,-35" fill="url(#isoSide)"/><polygon points="22,-34 22,-3 47,9 47,-22" fill="url(#isoFront)"/>
+          <text x="0" y="59" fill="#f1d59b" font-size="12" text-anchor="middle" letter-spacing="2">KASÍNO</text>
+        </g>
+        <g transform="translate(530 225)">
+          <polygon points="0,-56 104,-4 0,48 -104,-4" fill="#3a4339" stroke="#9c8b65" stroke-width="2"/>
+          <polygon points="-56,-25 -26,-41 5,-25 -26,-9" fill="#8d7655"/><polygon points="-26,-9 -26,27 5,11 5,-25" fill="url(#isoSide)"/><polygon points="-56,-25 -56,11 -26,27 -26,-9" fill="url(#isoFront)"/>
+          <polygon points="17,-31 49,-48 80,-32 49,-16" fill="#9d815b"/><polygon points="49,-16 49,19 80,3 80,-32" fill="url(#isoSide)"/><polygon points="17,-31 17,4 49,19 49,-16" fill="url(#isoFront)"/>
+          <text x="0" y="68" fill="#f1d59b" font-size="11" text-anchor="middle" letter-spacing="1.5">PRIEMYSEL</text>
+        </g>
+        <g transform="translate(775 220)">
+          <polygon points="0,-58 100,-8 0,42 -100,-8" fill="#354a3c" stroke="#9e946f" stroke-width="2"/>
+          <polygon points="-47,-27 -20,-41 8,-27 -20,-13" fill="#b18a5e"/><polygon points="-20,-13 -20,18 8,4 8,-27" fill="url(#isoSide)"/><polygon points="-47,-27 -47,4 -20,18 -20,-13" fill="url(#isoFront)"/>
+          <polygon points="20,-34 47,-48 74,-34 47,-20" fill="#c4a06c"/><polygon points="47,-20 47,12 74,-2 74,-34" fill="url(#isoSide)"/><polygon points="20,-34 20,-2 47,12 47,-20" fill="url(#isoFront)"/>
+          <text x="0" y="64" fill="#f1d59b" font-size="12" text-anchor="middle" letter-spacing="2">PREDMESTIE</text>
+        </g>
+        <g transform="translate(250 335)">
+          <polygon points="0,-48 92,-2 0,44 -92,-2" fill="#30443f" stroke="#78989a" stroke-width="2"/>
+          <polygon points="-48,-22 -18,-38 12,-23 -18,-7" fill="#967a56"/><polygon points="-18,-7 -18,26 12,10 12,-23" fill="url(#isoSide)"/><polygon points="-48,-22 -48,11 -18,26 -18,-7" fill="url(#isoFront)"/>
+          <polygon points="22,-29 47,-42 72,-29 47,-16" fill="#c0a16c"/><polygon points="47,-16 47,13 72,0 72,-29" fill="url(#isoSide)"/><polygon points="22,-29 22,0 47,13 47,-16" fill="url(#isoFront)"/>
+          <text x="0" y="61" fill="#a8c8c2" font-size="12" text-anchor="middle" letter-spacing="2">PRÍSTAV</text>
+        </g>
+      </g>
+      <g fill="#f4d28d" opacity=".22" filter="url(#isoGlow)"><circle cx="370" cy="115" r="36"/><circle cx="125" cy="215" r="30"/><circle cx="605" cy="95" r="32"/></g>
+      <g fill="#f2dba9" font-family="Arial,sans-serif" font-size="12" letter-spacing="2"><text x="24" y="28">LOST HEAVEN / ISOMETRIC CITY</text><text x="770" y="420">NORTH DISTRICT</text></g>
     </svg>
     <button class="map-pin pin-center" data-action="Centrum"><b>♜</b><span>Centrum</span></button>
     <button class="map-pin pin-port" data-action="Prístav"><b>⚓</b><span>Prístav</span></button>
