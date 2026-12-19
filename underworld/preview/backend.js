@@ -139,7 +139,7 @@ async function loadAccountStats() {
   if (!currentUser) return;
   const [walletResult, stateResult, settingsResult] = await Promise.all([
     supabase.from("player_wallets").select("cash,credits").eq("user_id", currentUser.id).single(),
-    supabase.from("player_state").select("level,xp,energy,respect,energy_updated_at").eq("user_id", currentUser.id).single(),
+    supabase.from("player_state").select("level,xp,energy,respect,energy_updated_at,district").eq("user_id", currentUser.id).single(),
     supabase.from("world_settings").select("max_energy,energy_regen_seconds,action_cooldown_seconds").eq("id",1).single()
   ]);
   const statValues = document.querySelectorAll(".stats .stat strong");
@@ -151,6 +151,20 @@ async function loadAccountStats() {
     if (statValues[0]) statValues[0].textContent = "€ " + formatGrouped(cashValue);
   }
   if (stateResult.data) {
+    const currentDistrict = String(stateResult.data.district || "Centrum");
+    window.underworldCurrentDistrict = currentDistrict;
+    document.querySelectorAll(".map-pin").forEach(pin => pin.classList.toggle("active", pin.dataset.action === currentDistrict));
+    const playerSummary = document.querySelector(".player-summary");
+    if (playerSummary) {
+      let districtMarker = playerSummary.querySelector(".player-district-indicator");
+      if (!districtMarker) {
+        districtMarker = document.createElement("small");
+        districtMarker.className = "player-district-indicator";
+        districtMarker.style.cssText = "display:block;margin:6px 0;color:#d7b777;font-size:11px";
+        playerSummary.querySelector(".player-summary-head")?.after(districtMarker);
+      }
+      districtMarker.textContent = "Štvrť: " + currentDistrict;
+    }
     const respectValue = Number(stateResult.data.respect);
     const levelValue = Number(stateResult.data.level);
     const respect = $("#playerRespect"), level = $("#playerLevel");
