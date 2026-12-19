@@ -1767,15 +1767,19 @@ async function renderOwnerPanel() {
   moduleCard.append(manualsNav);
   const moduleGroups=[
     {title:"Aktívne serverové základy",items:[
-      ["Účet, profil a postup","Registrácia, profil, úroveň, XP, rešpekt, energia a peňaženka.","Serverové dáta"],
+      ["Účet, profil a postup","Registrácia, profil, úroveň, XP, rešpekt, energia a peňaženka.","Serverové dáta","https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/10-ucet-postava-a-profil.md"],
       ["Schopnosti a tréning","Serverový tréning, XP, úrovne a cooldowny; majiteľ spravuje cenu a limity.","Aktívny serverový systém · majiteľský editor","https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/08-schopnosti-a-trening.md"],
       ["Úspechy a odmeny","Serverový postup podľa misií, podnikov, predmetov, pretekov, udalostí a schopností.","Aktívny serverový systém · majiteľ spravuje ciele a odmeny","https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/09-uspechy-a-odmeny.md"],
-      ["Misie a mestské práce","Katalóg úloh, prijatie a serverové vyhodnotenie odmien.","Serverové jadro; UI treba E2E overiť"],
-      ["Podniky, majetok a inventár","Ekonomické systémy, vlastníctvo a predmety.","Serverové akcie podľa modulu"],
-      ["Rodiny a organizácie","Členstvo, pozvánky, roly a rodinné priestory.","Serverové jadro"],
-      ["Garáž a vozidlá","Vlastníctvo a výber vozidiel.","Serverové akcie; jazdný engine nie je hotový"],
-      ["Chat a spoločenské funkcie","Miestnosti, identita odosielateľa a vzťahy hráčov.","Serverový chat; nemeníme jeho správanie"],
-      ["Svetové udalosti a oznámenia","Koncepty, publikovanie, ukončenie a oznamy.","Majiteľ spravuje v tomto paneli"],
+      ["Misie a mestské práce","Katalóg úloh, prijatie a serverové vyhodnotenie odmien.","Serverové jadro; UI treba E2E overiť","https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/12-misie-a-postup.md"],
+      ["Podniky a ekonomika","Ekonomické systémy, vlastníctvo a účtovná kniha.","Serverové akcie","https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/13-podniky-a-ekonomika.md"],
+      ["Inventár a nehnuteľnosti","Predmety, použitie inventára a vlastníctvo nehnuteľností.","Serverové akcie","https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/15-inventar-a-nehnutelnosti.md"],
+      ["Rodiny a organizácie","Členstvo, pozvánky, roly a rodinné priestory.","Serverové jadro","https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/16-rodiny-a-organizacie.md"],
+      ["Garáž a vozidlá","Vlastníctvo a výber vozidiel.","Serverové akcie; jazdný engine nie je hotový","https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/14-garaz-a-vozidla.md"],
+      ["Chat a spoločenské funkcie","Miestnosti, identita odosielateľa a vzťahy hráčov.","Serverový chat","https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/17-chat-a-komunita.md"],
+      ["Svetové udalosti a oznámenia","Koncepty, publikovanie, ukončenie a oznamy.","Majiteľ spravuje v tomto paneli","https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/02-zive-udalosti.md"],
+      ["Rebríčky a sezóny","Serverové poradie, sezónne súťaže a výsledky.","Serverové dáta","https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/19-rebricky-a-sezony.md"],
+      ["Energia a časovače","Regenerácia energie, cooldowny a serverové časové limity.","Serverové nastavenia","https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/20-energia-a-casovace.md"],
+      ["Panel majiteľa a tím","Roly, individuálne oprávnenia, bezpečnostné hranice a audit.","Owner only","https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/18-panel-majitela-a-tim.md"],
       ["Podpora a nahlásenia","Súkromné nahlásenia hráčov, stav prípadu a odpoveď majiteľa.","Serverová fronta · owner only","https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/07-podpora-a-nahlasenia.md"]
     ]},
     {title:"Nové moduly – aktívne v testovacej verzii",items:[
