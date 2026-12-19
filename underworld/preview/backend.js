@@ -668,6 +668,7 @@ async function renderLeaderboardPage() {
 
 
 async function renderSkillsPage() {
+  if(window.__uwSkillTimers){window.__uwSkillTimers.forEach(timer=>clearInterval(timer));}window.__uwSkillTimers=[];
   const main=$(".main");if(!main||!currentUser)return;
   ["featurePage","ownerPreview","playerProfilePage","uwPage","underworldBusinesses","underworldFamily","underworldOwner","underworldProfile","underworldWork","underworldLeaderboard","underworldGarage","underworldTeam","underworldProperties","underworldInventory","underworldContracts","underworldEvents","underworldCollectibles","underworldDistrictInfluence","underworldRaces","underworldMarket","underworldSupport","underworldSkills"].forEach(id=>document.getElementById(id)?.remove());
   const districts=$("#districts"),lower=$(".lower");if(districts)districts.style.display="none";if(lower)lower.style.display="none";
@@ -692,8 +693,15 @@ async function renderSkillsPage() {
     const readyAt=skill.available_at?new Date(skill.available_at).getTime():0;
     const remaining=Math.ceil((readyAt-Date.now())/1000);
     if(skill.level>=skill.max_level){train.disabled=true;train.textContent="Maximálna úroveň";}
-    else if(remaining>0){train.disabled=true;train.textContent="Tréning o "+remaining+" s";}
-    else train.textContent="Trénovať";
+    else if(remaining>0){
+      train.disabled=true;train.textContent="Tréning o "+remaining+" s";
+      const timer=setInterval(()=>{
+        const left=Math.ceil((readyAt-Date.now())/1000);
+        if(left>0)train.textContent="Tréning o "+left+" s";
+        else{clearInterval(timer);train.disabled=false;train.textContent="Trénovať";}
+      },1000);
+      window.__uwSkillTimers.push(timer);
+    }else train.textContent="Trénovať";
     train.addEventListener("click",async()=>{train.disabled=true;try{const result=await skillAction("train",{skill_id:skill.id});showToast("Tréning úspešný · úroveň "+result.level+".");await loadAccountStats();await renderSkillsPage();}catch(error){showToast(error?.message||"Tréning sa nepodaril.");train.disabled=false;}});
     card.append(name,desc,level,cost,train);grid.append(card);
   }
