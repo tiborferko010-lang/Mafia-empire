@@ -1371,7 +1371,7 @@ async function renderOwnerPanel() {
   const organizationCard=card("Rodiny a organizácie","Majiteľ môže upraviť názov, opis a limit členov, pozastaviť alebo obnoviť rodinu, odobrať člena a previesť vedenie.");
   const organizations=organizationData.organizations||[];
   if(organizationLoadError){const errorText=document.createElement("p");errorText.textContent="Správa rodín je dočasne nedostupná. Ostatné časti panela majiteľa zostávajú použiteľné.";organizationCard.append(errorText);}
-  if(!organizations.length){const empty=document.createElement("p");empty.textContent="Zatiaľ neexistuje žiadna rodina.";organizationCard.append(empty);}
+  if(!organizationLoadError&&!organizations.length){const empty=document.createElement("p");empty.textContent="Zatiaľ neexistuje žiadna rodina.";organizationCard.append(empty);}
   for(const org of organizations){
     const box=document.createElement("section");box.style.cssText="margin:12px 0;padding:12px;border:1px solid #55432b;border-radius:6px;background:#0d0b0a";
     const head=document.createElement("strong");head.textContent=org.name+" · "+(org.status==="suspended"?"POZASTAVENÁ":"AKTÍVNA")+" · "+org.member_count+"/"+org.member_limit+" členov";box.append(head);
