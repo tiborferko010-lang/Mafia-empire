@@ -47,7 +47,7 @@ jobs:
           deno-version: v2.x
       - name: Type-check server game actions
         working-directory: underworld
-        run: deno check supabase/functions/game-action/index.ts supabase/functions/organization-action/index.ts supabase/functions/owner-action/index.ts supabase/functions/garage-action/index.ts supabase/functions/team-action/index.ts supabase/functions/property-action/index.ts supabase/functions/inventory-action/index.ts supabase/functions/event-action/index.ts supabase/functions/collectible-action/index.ts supabase/functions/district-influence-action/index.ts supabase/functions/race-action/index.ts supabase/functions/market-action/index.ts
+        run: deno check supabase/functions/game-action/index.ts supabase/functions/organization-action/index.ts supabase/functions/owner-action/index.ts supabase/functions/garage-action/index.ts supabase/functions/team-action/index.ts supabase/functions/property-action/index.ts supabase/functions/inventory-action/index.ts supabase/functions/event-action/index.ts supabase/functions/collectible-action/index.ts supabase/functions/district-influence-action/index.ts supabase/functions/race-action/index.ts supabase/functions/market-action/index.ts supabase/functions/report-action/index.ts
       - name: Run Underworld RBAC tests
         working-directory: underworld
         run: npm test
