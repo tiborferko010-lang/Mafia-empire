@@ -12,6 +12,7 @@
 - [Mestská burza a aukcie](manuals/06-mestska-burza.md)
 - [Podpora a nahlásenia hráčov](manuals/07-podpora-a-nahlasenia.md)
 - [Schopnosti a tréning](manuals/08-schopnosti-a-trening.md)
+- [Úspechy a odmeny](manuals/09-uspechy-a-odmeny.md)
 
 ## 1. Začiatok a účet
 1. Vytvor účet herným menom, e-mailom a heslom alebo sa prihlás.
