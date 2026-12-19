@@ -17,7 +17,8 @@ V paneli majiteľa otvor **Vytvoriť udalosť** a **Udalosti**.
 - Zadaj názov, opis, začiatok a koniec.
 - Nastav hotovosť, XP a rešpekt. Server povoľuje iba celé nezáporné hodnoty v stanovených limitoch.
 - Udalosť najprv vytvor ako koncept, potom ju publikuj.
-- Po skončení ju môžeš označiť ako ukončenú.\n- Globálnym prepínačom môžeš pozastaviť nové registrácie. Už registrovaní hráči si však môžu vyzdvihnúť platnú odmenu.
+- Po skončení ju môžeš označiť ako ukončenú.
+- Globálnym prepínačom môžeš pozastaviť nové registrácie. Už registrovaní hráči si však môžu vyzdvihnúť platnú odmenu.
 - Vytvorenie, publikovanie a ukončenie sa zapisujú do auditu.
 
 ## Serverové pravidlá
