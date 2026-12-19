@@ -48,6 +48,7 @@ Vypnutie katalógovej položky je preferované pred vymazaním, aby sa zachovali
 - [Mestská burza a aukcie](./manuals/06-mestska-burza.md)
 - [Podpora a nahlásenia](./manuals/07-podpora-a-nahlasenia.md)
 - [Schopnosti a tréning](./manuals/08-schopnosti-a-trening.md)
+- [Úspechy a odmeny](./manuals/09-uspechy-a-odmeny.md)
 - [Architektúra backendu](./BACKEND_ARCHITECTURE.md)
 - [Matica práv majiteľa](./OWNER_CONTROL_MATRIX.md)
 - [Brány vydania a regresné testy](./RELEASE_AND_REGRESSION_GATES.md)
