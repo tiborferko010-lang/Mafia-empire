@@ -2,8 +2,19 @@
 
 > Stav: pracovný manuál pre samostatný projekt Underworld. Rozlišuje serverové funkcie, lokálne prototypy a navrhnuté rozšírenia. Nič v tomto dokumente nemení produkčnú hru Mafia-empire.
 
-## Samostatné manuály šiestich nových modulov a podpory
+## Samostatné manuály všetkých hlavných systémov a modulov
 
+- [Účet, postava a profil](manuals/10-ucet-postava-a-profil.md)
+- [Mesto a štvrte](manuals/11-mesto-a-stvrte.md)
+- [Misie a postup](manuals/12-misie-a-postup.md)
+- [Podniky a ekonomika](manuals/13-podniky-a-ekonomika.md)
+- [Garáž a vozidlá](manuals/14-garaz-a-vozidla.md)
+- [Inventár a nehnuteľnosti](manuals/15-inventar-a-nehnutelnosti.md)
+- [Rodiny a organizácie](manuals/16-rodiny-a-organizacie.md)
+- [Chat a komunita](manuals/17-chat-a-komunita.md)
+- [Panel majiteľa a tím](manuals/18-panel-majitela-a-tim.md)
+- [Rebríčky a sezóny](manuals/19-rebricky-a-sezony.md)
+- [Energia a časovače](manuals/20-energia-a-casovace.md)
 - [Denné a týždenné kontrakty](manuals/01-kontrakty.md)
 - [Živé udalosti a klubové večery](manuals/02-zive-udalosti.md)
 - [Zberateľský trezor](manuals/03-zberatelsky-trezor.md)
