@@ -172,7 +172,7 @@ async function loadAccountStats() {
   const [walletResult, stateResult, settingsResult] = await Promise.all([
     supabase.from("player_wallets").select("cash,credits").eq("user_id", currentUser.id).single(),
     supabase.from("player_state").select("level,xp,energy,respect,energy_updated_at,district").eq("user_id", currentUser.id).single(),
-    supabase.from("world_settings").select("max_energy,energy_regen_seconds,action_cooldown_seconds").eq("id",1).single()
+    supabase.from("world_settings").select("max_energy,energy_regen_seconds,action_cooldown_seconds,world_info_text,rules_text").eq("id",1).single()
   ]);
   const statValues = document.querySelectorAll(".stats .stat strong");
   if (walletResult.data) {
@@ -1345,7 +1345,7 @@ async function renderOwnerPanel() {
   const [playersR,teamR,settingsR,eventsR,auditR,contractsR,collectiblesR,raceTracksR,missionsR,businessesR,vehiclesR,propertiesR,itemsR,skillsR,achievementsR] = await Promise.all([
     supabase.from("profiles").select("id,username,display_name,bio,city,occupation,motto,visibility,created_at").order("created_at",{ascending:false}).limit(100),
     supabase.from("team_members").select("user_id,role,permission_grants,permission_denies,updated_at"),
-    supabase.from("world_settings").select("max_energy,energy_regen_seconds,action_cooldown_seconds,xp_per_level,max_player_level,skill_bonuses_enabled,driving_reward_bonus_percent_per_level,driving_reward_bonus_max_percent,negotiation_fee_discount_percent_per_level,negotiation_fee_discount_max_percent,chat_enabled,chat_slow_mode_seconds,chat_max_message_length,events_enabled,contracts_enabled,daily_contracts_enabled,weekly_contracts_enabled,collectibles_enabled,collectible_drop_chance,district_influence_enabled,influence_points_per_mission,influence_season_starts_at,influence_season_ends_at,races_enabled,market_enabled,market_fee_percent,market_max_active_listings,market_min_bid_increment").eq("id",1).single(),
+    supabase.from("world_settings").select("max_energy,energy_regen_seconds,action_cooldown_seconds,xp_per_level,max_player_level,skill_bonuses_enabled,driving_reward_bonus_percent_per_level,driving_reward_bonus_max_percent,negotiation_fee_discount_percent_per_level,negotiation_fee_discount_max_percent,world_info_text,rules_text,chat_enabled,chat_slow_mode_seconds,chat_max_message_length,events_enabled,contracts_enabled,daily_contracts_enabled,weekly_contracts_enabled,collectibles_enabled,collectible_drop_chance,district_influence_enabled,influence_points_per_mission,influence_season_starts_at,influence_season_ends_at,races_enabled,market_enabled,market_fee_percent,market_max_active_listings,market_min_bid_increment").eq("id",1).single(),
     supabase.from("world_events").select("id,title,status,starts_at,ends_at").order("created_at",{ascending:false}).limit(10),
     supabase.from("audit_log").select("id,action,reason,created_at,target_id").order("created_at",{ascending:false}).limit(12),
     supabase.from("contract_catalog").select("id,period,title,description,target_count,reward_cash,reward_xp,reward_respect,enabled,sort_order").order("period").order("sort_order"),
@@ -1554,6 +1554,18 @@ async function renderOwnerPanel() {
       reason:"Nastavenie bonusov schopností"
     });
     window.underworldWorldSettings=result.settings;showToast("Bonusy schopností boli uložené.");await renderOwnerPanel();
+  });
+
+  const worldTextCard=card("Informácie a pravidlá sveta","Texty sa ukladajú na server a zobrazujú sa všetkým prihláseným hráčom.");
+  const worldInfoLabel=document.createElement("label");worldInfoLabel.textContent="Informácie o hre";worldInfoLabel.style.cssText="display:block;margin:10px 0 5px;color:#d7b777";
+  const worldInfoArea=document.createElement("textarea");worldInfoArea.rows=5;worldInfoArea.maxLength=5000;worldInfoArea.value=settings.world_info_text||"";worldInfoArea.style.cssText="display:block;width:100%;min-height:110px;background:#090909;color:#fff;border:1px solid #49372a;padding:10px;border-radius:4px";
+  worldTextCard.append(worldInfoLabel,worldInfoArea);
+  const rulesLabel=document.createElement("label");rulesLabel.textContent="Pravidlá komunity";rulesLabel.style.cssText="display:block;margin:12px 0 5px;color:#d7b777";
+  const rulesArea=document.createElement("textarea");rulesArea.rows=6;rulesArea.maxLength=5000;rulesArea.value=settings.rules_text||"";rulesArea.style.cssText="display:block;width:100%;min-height:130px;background:#090909;color:#fff;border:1px solid #49372a;padding:10px;border-radius:4px";
+  worldTextCard.append(rulesLabel,rulesArea);
+  button(worldTextCard,"Publikovať informácie a pravidlá",async()=>{
+    const result=await ownerAction("set_world_settings",{world_info_text:worldInfoArea.value,rules_text:rulesArea.value,reason:"Publikovanie informácií a pravidiel"});
+    window.underworldWorldSettings=result.settings;showToast("Informácie a pravidlá boli publikované.");await renderOwnerPanel();
   });
 
   const chatSettingsCard=card("Chat – nastavenia a ochrana","Chat zostáva dostupný a čitateľný. Majiteľ môže vypnúť odosielanie, nastaviť krátky slow mode a maximálnu dĺžku správy.");
