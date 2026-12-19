@@ -14,7 +14,7 @@ Panel je určený iba účtu s dôveryhodnou rolou `owner`. Skrytie tlačidla v 
 - **Vplyv štvrtí:** prepínač súťaže, body za prácu a hranice sezóny.
 - **Preteky:** prepínač, editor tratí, checkpointov, časových limitov a odmien.
 - **Burza:** prepínač, poplatok, limit aktívnych ponúk a minimálny príhoz.
-- **Udalosti a komunikácia:** vytvorenie udalosti, publikovanie/ukončenie, publikovanie oznámení.
+- **Udalosti a komunikácia:** vytvorenie udalosti, publikovanie/ukončenie, globálne pozastavenie nových registrácií bez zablokovania platných odmien a publikovanie oznámení.
 - **Audit:** posledné citlivé operácie s dôvodom, cieľom a časom.
 
 ## Bezpečnostné pravidlá
