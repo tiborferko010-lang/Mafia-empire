@@ -69,7 +69,7 @@ The owner cannot be demoted or modified by another team member. No role or permi
 | Businesses and properties | Buy, operate, collect legitimate income | Catalog, ownership policy, costs, yields and suspensions | Ownership and economy changes |
 | Economy and wallets | Earn/spend through validated actions | Configure economy, issue/revoke cash or credits with reason and limits | Immutable ledger entries |
 | Market and trading | List, buy and sell permitted items | Fees, listing rules, market freezes and abuse resolution | Trade/market actions |
-| Families and organizations | Create/apply/join, manage permitted roles | Organization policy, territory rules, moderation | Membership/territory changes |
+| Families and organizations | Create/apply/join, manage permitted roles | Edit, suspend/restore, member limit, remove members, transfer leadership | Membership/organization changes |
 | Jail and penalties | View status, appeal where enabled | Set/release timeouts and penalties under policy | Actor, reason, duration, appeal |
 | Timers and cooldowns | View and complete eligible timers | Configure timer rules and controlled corrections | Manual timer overrides |
 | Events and seasons | Join events and claim earned rewards | Schedule, publish, pause, configure rewards and close events | Event lifecycle/reward changes |
