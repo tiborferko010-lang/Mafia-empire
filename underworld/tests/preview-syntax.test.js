@@ -337,3 +337,17 @@ test("owner can pause new event registrations without blocking existing claims",
   assert.match(migration, /claimed_at is null/);
   assert.match(migration, /can_claim/);
 });
+
+test("player reports are private, rate-limited and owner-resolved with an audit", async () => {
+  const backend = await readFile(new URL("../preview/backend.js", import.meta.url), "utf8");
+  const edge = await readFile(new URL("../supabase/functions/report-action/index.ts", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261219000207_server_backed_player_reports.sql", import.meta.url), "utf8");
+  const hardening = await readFile(new URL("../supabase/migrations/20261219000310_harden_player_report_rate_limits.sql", import.meta.url), "utf8");
+  assert.match(backend, /renderSupportPage/);
+  assert.match(backend, /Nahlásenia hráčov/);
+  assert.match(edge, /underworld_report_action/);
+  assert.match(migration, /reporter_id=\(select auth\.uid\(\)\)/);
+  assert.match(migration, /Nahlásenia môže spravovať iba majiteľ/);
+  assert.match(migration, /audit_log/);
+  assert.match(hardening, /Pred ďalším nahlásením chvíľu počkaj/);
+});
