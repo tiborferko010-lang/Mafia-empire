@@ -430,3 +430,21 @@ test("every core and new game system has its own manual linked in the owner cata
     assert.ok(backend.includes("manuals/" + file), file + " must be linked from owner catalogue");
   }
 });
+
+test("published world information and rules are rendered from server settings", async () => {
+  const systems = await readFile(new URL("../preview/systems.js", import.meta.url), "utf8");
+  const backend = await readFile(new URL("../preview/backend.js", import.meta.url), "utf8");
+  const ownerAction = await readFile(new URL("../supabase/functions/owner-action/index.ts", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261219003703_owner_managed_world_information_and_rules.sql", import.meta.url), "utf8");
+  assert.match(backend, /world_info_text,rules_text/);
+  assert.match(systems, /field=key==="info"\?"world_info_text":"rules_text"/);
+  assert.match(systems, /published\?String\(settings\[field\]\?\?""\):String\(state\[key\]\?\?""\)/);
+  assert.match(systems, /esc\(value\)/, "published text must be escaped before rendering");
+  assert.match(systems, /Obsah publikovaný majiteľom a načítaný zo servera/);
+  assert.match(backend, /worldInfoArea\.maxLength=5000/);
+  assert.match(backend, /rulesArea\.maxLength=5000/);
+  assert.match(backend, /ownerAction\("set_world_settings",\{world_info_text:worldInfoArea\.value,rules_text:rulesArea\.value/);
+  assert.match(ownerAction, /"set_world_settings"/);
+  assert.match(migration, /char_length\(world_info_text\)<=5000/);
+  assert.match(migration, /char_length\(rules_text\)<=5000/);
+});
