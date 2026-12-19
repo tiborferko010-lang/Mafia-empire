@@ -201,6 +201,29 @@ Majiteľské práva nikdy nevkladaj do používateľských metadát, lokálneho 
 - Každý nový modul potrebuje testy RLS, oprávnení, opakovaných požiadaviek, súbežných transakcií a hraničných hodnôt.
 - Zmeny nového Underworld projektu sa držia oddelene od produkčnej hry.
 
+## Podrobné manuály jednotlivých modulov
+
+- [01 – Kontrakty](manuals/01-kontrakty.md)
+- [02 – Živé udalosti](manuals/02-zive-udalosti.md)
+- [03 – Zberateľský trezor](manuals/03-zberatelsky-trezor.md)
+- [04 – Vplyv štvrtí a cestovanie](manuals/04-vplyv-stvrtí.md)
+- [05 – Podzemné preteky](manuals/05-podzemne-preteky.md)
+- [06 – Mestská burza a aukcie](manuals/06-mestska-burza.md)
+- [07 – Podpora a nahlásenia](manuals/07-podpora-a-nahlasenia.md)
+- [08 – Schopnosti a tréning](manuals/08-schopnosti-a-trening.md)
+- [09 – Úspechy a odmeny](manuals/09-uspechy-a-odmeny.md)
+- [10 – Účet, postava a profil](manuals/10-ucet-postava-a-profil.md)
+- [11 – Mesto a štvrte](manuals/11-mesto-a-stvrte.md)
+- [12 – Misie a postup](manuals/12-misie-a-postup.md)
+- [13 – Podniky a ekonomika](manuals/13-podniky-a-ekonomika.md)
+- [14 – Garáž a vozidlá](manuals/14-garaz-a-vozidla.md)
+- [15 – Inventár a nehnuteľnosti](manuals/15-inventar-a-nehnutelnosti.md)
+- [16 – Rodiny a organizácie](manuals/16-rodiny-a-organizacie.md)
+- [17 – Chat a komunita](manuals/17-chat-a-komunita.md)
+- [18 – Panel majiteľa a tím](manuals/18-panel-majitela-a-tim.md)
+- [19 – Rebríčky a sezóny](manuals/19-rebricky-a-sezony.md)
+- [20 – Energia a časovače](manuals/20-energia-a-casovace.md)
+
 ## 17. Stav implementácie
 - **Serverové základy:** autentifikácia, profily, peňaženka, stav hráča, misie/ekonomické akcie, organizácie, garážové/majetkové/inventárové akcie a majiteľské operácie – podľa konkrétneho modulu.
 - **Serverové moduly v testovacej verzii:** denné/týždenné kontrakty, živé udalosti, zberateľský trezor, mestská burza a aukcie, sezónny vplyv rodín, cestovanie medzi štvrťami, checkpointové preteky, hlásenia hráčov, tréning schopností a úspechy.
