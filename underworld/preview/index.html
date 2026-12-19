@@ -474,6 +474,7 @@ document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",(
 document.addEventListener("click",event=>{
  const nav=event.target.closest("[data-page]");
  if(!nav)return;
+ if(nav.dataset.page!=="Schopnosti"&&window.__uwSkillTimers){window.__uwSkillTimers.forEach(timer=>clearInterval(timer));window.__uwSkillTimers=[];}
  ["featurePage","ownerPreview","playerProfilePage","uwPage"].forEach(id=>{
    document.getElementById(id)?.remove();
  });
