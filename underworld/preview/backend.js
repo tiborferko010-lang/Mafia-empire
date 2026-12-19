@@ -854,7 +854,8 @@ async function renderMarketPage() {
     const amount=listing.mode==="auction"?"Aktuálny príhoz: €"+formatGrouped(listing.highest_bid||listing.starting_bid):"Cena: €"+formatGrouped(listing.price);
     const meta=document.createElement("small");meta.className="feature-meta";
     meta.textContent=modeLabel+" · "+listing.rarity+" · "+amount+" · Koniec: "+new Date(listing.expires_at).toLocaleString("sk-SK");
-    card.append(name,seller,meta);
+    const fee=document.createElement("small");fee.className="feature-meta";fee.textContent="Poplatok predajcu: "+Number(listing.seller_fee_percent??board.fee_percent??0).toLocaleString("sk-SK",{maximumFractionDigits:1})+" %";
+    card.append(name,seller,meta,fee);
     if(listing.mode==="auction"&&listing.highest_bidder){
       const high=document.createElement("p");high.className="feature-meta";high.textContent="Aukcia má aktuálny príhoz.";card.append(high);
     }
