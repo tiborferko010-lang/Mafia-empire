@@ -17,6 +17,7 @@ V paneli majiteľa otvor **Mestská burza – nastavenia**.
 - Nastav percentuálny poplatok (0–20 %).
 - Nastav limit aktívnych ponúk na hráča.
 - Nastav minimálny aukčný príhoz.
+- Schopnosť **Vyjednávanie** znižuje poplatok predávajúceho o 0,1 percentuálneho bodu za úroveň, najviac o 2 body; efektívny poplatok sa zobrazuje pri ponuke.
 - Zmeny sa zapisujú do auditu.
 
 ## Serverové pravidlá
