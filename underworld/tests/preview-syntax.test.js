@@ -395,7 +395,7 @@ test("achievements use live server progress, one-time rewards and owner-managed 
   assert.match(backend, /manuals\/09-uspechy-a-odmeny\.md/);
   assert.match(edge, /underworld_achievement_action/);
   assert.match(ownerAction, /upsert_achievement/);
-  assert.match(ownerAction, /isMarketAdminAction \\|\\| isSkillAdminAction \\|\\| isAchievementAdminAction/);
+  assert.ok(ownerAction.includes("isMarketAdminAction || isSkillAdminAction || isAchievementAdminAction"));
   assert.match(migration, /player_achievements/);
   assert.match(migration, /underworld_achievement_admin_action/);
   assert.ok(fix.includes("'unlocked'"));
