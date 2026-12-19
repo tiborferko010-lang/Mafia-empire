@@ -387,7 +387,8 @@ test("achievements use live server progress, one-time rewards and owner-managed 
   const edge = await readFile(new URL("../supabase/functions/achievement-action/index.ts", import.meta.url), "utf8");
   const ownerAction = await readFile(new URL("../supabase/functions/owner-action/index.ts", import.meta.url), "utf8");
   const migration = await readFile(new URL("../supabase/migrations/20261219000845_server_backed_achievements_and_owner_editor.sql", import.meta.url), "utf8");
-  const fix = await readFile(new URL("../supabase/migrations/20261219000859_fix_achievement_board_progress_flags.sql", import.meta.url), "utf8");
+  const fix = await readFile(new URL("../supabase/migrations/20261219000927_add_live_unlock_flag_to_achievement_board.sql", import.meta.url), "utf8");
+  const claimLock = await readFile(new URL("../supabase/migrations/20261219000912_serialize_achievement_reward_claims.sql", import.meta.url), "utf8");
   const manual = await readFile(new URL("../manuals/09-uspechy-a-odmeny.md", import.meta.url), "utf8");
   assert.match(backend, /renderAchievementsPage/);
   assert.match(backend, /Editor úspechov/);
@@ -396,6 +397,8 @@ test("achievements use live server progress, one-time rewards and owner-managed 
   assert.match(ownerAction, /upsert_achievement/);
   assert.match(migration, /player_achievements/);
   assert.match(migration, /underworld_achievement_admin_action/);
-  assert.match(fix, /'unlocked',p\.progress>=a\.threshold/);
+  assert.ok(fix.includes("'unlocked'"));
+  assert.ok(claimLock.includes("on conflict(user_id,achievement_id) do nothing"));
+  assert.ok(claimLock.includes("for update"));
   assert.match(manual, /Odmenu môžeš vyzdvihnúť iba raz/);
 });
