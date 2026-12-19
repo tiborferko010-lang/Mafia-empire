@@ -82,6 +82,7 @@ The owner cannot be demoted or modified by another team member. No role or permi
 ## Permission model
 
 - Capabilities are named constants, not free-form strings.
+- Currently delegable and server-enforced capabilities are `players:manage` and `chat:moderate`; all other high-impact controls remain owner-only until their separate team endpoints and UI are complete.
 - Every endpoint and background job uses the same policy function.
 - A permission check includes actor, capability, target and context.
 - Target ownership and self-service boundaries are checked separately from team permissions.
