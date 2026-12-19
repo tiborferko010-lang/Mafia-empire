@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 test("driving skill increases server-calculated race rewards with a hard cap", async () => {
-  const migration = await readFile(new URL("../supabase/migrations/20261219001638_apply_driving_skill_to_race_rewards.sql", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261219002413_owner_configurable_skill_bonus_rules_race_action.sql", import.meta.url), "utf8");
   const manual = await readFile(new URL("../manuals/08-schopnosti-a-trening.md", import.meta.url), "utf8");
   assert.match(migration, /skill_id='driving'/);
   assert.match(migration, /least\(v_driving_level,20\)/);
