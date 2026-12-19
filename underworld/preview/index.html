@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mafia Empire: Underworld — Preview</title>
+<style>
+:root{--bg:#090c12;--panel:#121923;--panel2:#182231;--line:#263447;--muted:#91a0b4;--text:#edf2f8;--gold:#d8aa58;--red:#e15b62;--green:#55bd8a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#26364b 0,#0b111a 48%,#070a0f 100%);color:var(--text);font:15px/1.5 Inter,system-ui,Segoe UI,sans-serif;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}.shell{max-width:1440px;margin:auto;padding:20px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);padding:8px 0 18px}.brand{display:flex;gap:12px;align-items:center}.crest{width:44px;height:44px;border:1px solid #80673e;border-radius:12px;display:grid;place-items:center;color:var(--gold);font-size:23px;background:linear-gradient(145deg,#29303a,#10151d)}.brand b{letter-spacing:.13em;font-size:14px}.brand small{display:block;color:var(--muted);letter-spacing:.2em;font-size:10px}.topright{display:flex;gap:10px;align-items:center;color:var(--muted);font-size:13px}.pill{border:1px solid var(--line);border-radius:99px;padding:7px 12px;background:#111a25}.gold{color:var(--gold)}.layout{display:grid;grid-template-columns:230px minmax(0,1fr) 270px;gap:18px;margin-top:18px}.panel{background:linear-gradient(155deg,#151e2a,#101721);border:1px solid var(--line);border-radius:15px;box-shadow:0 12px 35px #0005}.side{padding:16px;height:max-content}.eyebrow{font-size:10px;letter-spacing:.2em;color:var(--muted);text-transform:uppercase;margin:4px 0 12px}.nav{display:flex;flex-direction:column;gap:5px}.nav button{background:transparent;border:0;text-align:left;padding:11px 12px;border-radius:9px;color:#b5c1d0}.nav button.active,.nav button:hover{background:#263346;color:#fff}.nav button span{display:inline-block;width:25px;color:var(--gold)}.profile{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:16px}.avatar{width:38px;height:38px;border-radius:11px;background:linear-gradient(140deg,#a77b42,#352b25);display:grid;place-items:center;font-weight:800}.profile small{display:block;color:var(--muted)}.main{min-width:0}.welcome{padding:22px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px;background:linear-gradient(110deg,#202c3b,#141d28 65%,#33271d);overflow:hidden}.welcome h1{font-size:clamp(23px,3vw,34px);line-height:1.12;margin:5px 0 8px;letter-spacing:-.03em}.welcome p{color:#aab7c6;margin:0}.weather{text-align:right;color:var(--muted);font-size:12px}.weather strong{display:block;color:var(--gold);font-size:20px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}.stat{padding:14px}.stat small{color:var(--muted);display:block}.stat strong{font-size:21px}.stat em{font-size:11px;color:var(--green);font-style:normal}.sectionhead{display:flex;justify-content:space-between;align-items:center;margin:20px 2px 10px}.sectionhead h2{font-size:15px;letter-spacing:.08em;text-transform:uppercase;margin:0}.sectionhead small{color:var(--muted)}.districts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.district{min-height:140px;padding:14px;position:relative;overflow:hidden;background:linear-gradient(145deg,#1d2b38,#121923)}.district:after{content:"";position:absolute;width:110px;height:110px;border:1px solid #71839a22;border-radius:50%;right:-25px;bottom:-45px;box-shadow:0 0 0 14px #71839a0a,0 0 0 29px #71839a08}.district .symbol{font-size:25px;color:var(--gold)}.district b{display:block;margin-top:8px}.district small{color:var(--muted)}.district button,.action{border:1px solid #6f5939;background:#3a3023;color:#f1d29a;border-radius:8px;padding:7px 11px;font-size:12px;margin-top:10px}.lower{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;margin-top:14px}.list{padding:15px}.item{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #263447}.item:last-child{border:0}.item small{display:block;color:var(--muted)}.right{padding:16px;height:max-content}.online{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid #263447}.dot{width:7px;height:7px;border-radius:50%;background:var(--green)}.online small{color:var(--muted);display:block}.team{font-size:10px;border-radius:5px;padding:2px 5px;margin-left:4px}.owner{color:#ff8589;background:#5a252c}.deputy{color:#d1a2ff;background:#39264e}.admin{color:#8ec4ff;background:#203d59}.mod{color:#8ce0b1;background:#1f4637}.notice{padding:12px;background:#211e18;border:1px solid #59472c;border-radius:10px;color:#c9b58e;font-size:12px;margin-top:14px}.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#263a31;border:1px solid #4d876b;color:#d7ffea;padding:11px 16px;border-radius:10px;display:none;box-shadow:0 8px 30px #0008}.footer{text-align:center;color:#718096;font-size:11px;padding:22px}
+@media(max-width:1050px){.layout{grid-template-columns:190px 1fr}.right{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:16px}.right .eyebrow{grid-column:1/-1}}
+@media(max-width:720px){.shell{padding:12px}.layout{grid-template-columns:1fr}.side{order:0}.side .nav{display:grid;grid-template-columns:repeat(3,1fr)}.side .nav button{font-size:12px;padding:8px}.main{order:1}.right{order:2;display:block}.stats{grid-template-columns:repeat(2,1fr)}.districts{grid-template-columns:repeat(2,1fr)}.lower{grid-template-columns:1fr}.topright .pill:first-child{display:none}.welcome{align-items:flex-start}.weather{display:none}}
+
+/* Owner panel interactive preview */
+.owner-preview{margin-top:14px;padding:18px}.owner-preview h2{margin:4px 0 6px;font-size:20px}.owner-preview p{color:var(--muted);margin:0 0 14px}.owner-toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}.owner-toolbar select{background:#0d141e;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;min-width:190px}.permission-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.permission-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#111a25}.permission-row small{display:block;color:var(--muted);font-size:11px}.switch{appearance:none;width:42px;height:24px;border-radius:20px;background:#394454;position:relative;flex:none;cursor:pointer;transition:.15s}.switch:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s}.switch:checked{background:#26865d}.switch:checked:before{left:21px}.switch:disabled{opacity:.35;cursor:not-allowed}.locked{font-size:10px;color:#ff9b9f;border:1px solid #6d3539;border-radius:6px;padding:4px 7px;white-space:nowrap}.owner-note{margin-top:12px;padding:10px 12px;border-radius:9px;background:#1c281f;border:1px solid #365844;color:#a8d7b6;font-size:12px}.demo-tag{font-size:10px;color:#e8c98e;border:1px solid #66502d;padding:5px 8px;border-radius:20px}.owner-preview .sectionhead{margin-top:16px}
+@media(max-width:720px){.permission-grid{grid-template-columns:1fr}.owner-toolbar select{width:100%}}
+
+
+.feature-page{margin-top:14px}.feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.feature-card{padding:16px;min-height:145px}.feature-card .symbol{font-size:23px;color:var(--gold)}.feature-card h3{margin:8px 0 4px;font-size:16px}.feature-card p{color:var(--muted);font-size:13px;margin:0}.feature-card .action{margin-top:12px}.feature-meta{font-size:11px;color:var(--gold);margin-top:8px}
+.chat-backdrop{position:fixed;inset:0;background:#03060bd9;z-index:20;display:none;align-items:center;justify-content:center;padding:18px}
+.chat-window{width:min(760px,100%);height:min(680px,90vh);display:flex;flex-direction:column;background:#101923;border:1px solid #35465b;border-radius:16px;box-shadow:0 25px 90px #000b;overflow:hidden}
+.chat-head{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.chat-head h2{margin:0;font-size:18px}.chat-head small{color:var(--muted)}
+.chat-close{border:1px solid var(--line);background:#1b2735;border-radius:8px;padding:7px 11px}
+.chat-tabs{display:flex;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.chat-tabs button{background:#172231;border:1px solid var(--line);border-radius:8px;padding:8px 12px;color:#b9c5d3}
+.chat-tabs button.active{background:#493923;border-color:#967344;color:#ffe0a6}
+.chat-feed{padding:14px 18px;overflow:auto;flex:1}
+.chat-msg{padding:10px 12px;background:#172230;border:1px solid #263447;border-radius:10px;margin-bottom:9px}
+.chat-msg .meta{font-size:11px;color:var(--muted);margin-bottom:4px}.chat-msg p{margin:0;overflow-wrap:anywhere}
+.chat-system{text-align:center;color:#c6a66f;font-size:12px;padding:8px}
+.chat-compose{display:flex;gap:8px;padding:13px;border-top:1px solid var(--line)}
+.chat-compose input{flex:1;min-width:0;background:#0b121b;border:1px solid var(--line);border-radius:9px;padding:11px;color:var(--text);font:inherit}
+.chat-compose button{background:#493923;border:1px solid #967344;border-radius:9px;padding:0 16px;color:#ffe0a6}
+.chat-hint{padding:0 14px 12px;color:var(--muted);font-size:11px}
+@media(max-width:520px){.chat-backdrop{padding:7px}.chat-window{height:94vh}.chat-compose{padding:9px}.chat-compose button{padding:0 11px}}
+@media(max-width:720px){.feature-grid{grid-template-columns:1fr}}
+
+
+/* Underworld visual identity aligned with the original Mafia Empire interface */
+:root{--bg:#090909;--panel:#121212;--panel2:#171514;--line:#30251e;--gold:#c9a45b;--red:#c52a2a;--muted:#8d8580;--text:#f2eee8;--green:#67bd75}
+body{background:radial-gradient(ellipse at 75% 0%,#28110f 0,transparent 35%),radial-gradient(ellipse at 10% 35%,#21120f 0,transparent 38%),var(--bg);font-family:Inter,Segoe UI,Arial,sans-serif}
+.shell{max-width:1380px;padding:24px 30px}
+.panel{background:linear-gradient(145deg,#171514,#101010);border-color:var(--line);border-radius:8px;box-shadow:0 12px 35px #0007}
+.top{border-color:var(--line)}
+.crest{border-color:var(--gold);border-radius:0;color:var(--gold);background:linear-gradient(145deg,#27100f,#111);transform:rotate(45deg)}
+.brand b{font:800 16px Georgia,serif;letter-spacing:2px}.brand small{letter-spacing:2.4px;color:var(--gold)}
+.pill{background:#111;border-color:#49372a;border-radius:4px;color:#c9c1ba}
+.profile{border-color:var(--line)}.avatar{border-radius:4px;background:linear-gradient(140deg,#9d2020,#27100f);font:800 18px Georgia}
+.eyebrow{color:var(--gold);letter-spacing:2.4px;font-weight:800}
+.nav button{border-radius:4px;letter-spacing:1px;font-size:11px;text-transform:uppercase}
+.nav button.active,.nav button:hover{background:linear-gradient(100deg,#401b19,#211513);color:var(--gold);box-shadow:inset 3px 0 var(--red)}
+.nav button span{color:var(--gold)}
+.welcome{background:linear-gradient(110deg,#27100f,#111 70%,#1d1511);border-left:3px solid var(--red);border-radius:8px}
+.welcome h1{font:800 clamp(25px,3vw,36px) Georgia,serif;letter-spacing:1px}
+.welcome p{color:#a69a90}
+.stats{gap:12px}.stat{border-radius:8px;background:linear-gradient(145deg,#171514,#101010);border-color:var(--line)}
+.stat strong{font:26px Georgia,serif;color:var(--gold)}
+.sectionhead h2{font:19px Georgia,serif;letter-spacing:1px}
+.district{border-radius:8px;background:linear-gradient(145deg,#1b1714,#101010);border-color:#3a2a20;min-height:156px;transition:transform .18s,border-color .18s}
+.district:hover{transform:translateY(-2px);border-color:#765536}
+.district .symbol{color:var(--gold);text-shadow:0 0 18px #c52a2a55;font-size:28px}
+.district b{font:18px Georgia,serif;letter-spacing:.5px}
+.district button,.action{border-radius:4px;background:linear-gradient(100deg,#8e2020,#bd2929);border:0;color:white;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.item{border-color:var(--line)}.right{border-radius:8px}
+.online b{font-family:Georgia,serif}.team{border-radius:3px;font-weight:800;letter-spacing:.5px}
+.notice{background:#211310;border-color:#603126;color:#d9a18b;border-radius:5px}
+.owner-preview,.feature-page{border-radius:8px}
+.permission-row,.feature-card{background:linear-gradient(145deg,#171514,#101010);border-color:var(--line);border-radius:6px}
+.feature-card h3{font:18px Georgia,serif}
+.feature-card .symbol{color:var(--gold)}
+.action{padding:10px 13px}
+.chat-window{background:#101010;border-color:#59422a;border-radius:8px}
+.chat-head,.chat-tabs,.chat-compose{border-color:var(--line)}
+.chat-head h2{font:22px Georgia,serif;color:var(--gold)}
+.chat-tabs button{border-radius:4px;background:#171514;border-color:var(--line);font-size:10px;letter-spacing:1px;text-transform:uppercase}
+.chat-tabs button.active{background:#401b19;border-color:var(--red);color:#f2d5a0}
+.chat-msg{background:#171514;border-color:#30251e;border-radius:5px}
+.chat-msg .meta{color:var(--gold)}
+.chat-compose input{background:#0b0b0b;border-color:#342a24;border-radius:4px}
+.chat-compose button{background:linear-gradient(100deg,#8e2020,#bd2929);border:0;border-radius:4px;color:white;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.toast{background:#201916;border-color:var(--gold);border-radius:4px}
+.footer{color:#655d56;letter-spacing:1.4px}
+@media(max-width:720px){.shell{padding:14px}.welcome h1{font-size:26px}.nav button{font-size:10px}}
+
+/* Clear three-column game dashboard and player status overview */
+.layout{grid-template-columns:220px minmax(0,1fr) 260px;align-items:start;gap:14px}
+.side{position:sticky;top:14px}
+.player-summary{padding:0 0 15px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.player-summary-head{display:flex;align-items:center;gap:10px;padding:4px 0 12px}.player-summary-head small{display:block;color:var(--muted);font-size:11px}
+.mini-stat{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #2a211c;font-size:12px}.mini-stat span{color:var(--muted)}.mini-stat b{color:var(--gold);font-family:Georgia,serif}
+.world-status{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0 0;padding:14px 18px;background:linear-gradient(100deg,#1c1411,#101010);border:1px solid #49372a;border-radius:7px}
+.world-status>div{display:flex;flex-direction:column;gap:3px;padding:2px 12px;border-right:1px solid #3a2a20}.world-status>div:last-child{border:0}
+.world-status small{font-size:9px;letter-spacing:1.6px;color:var(--muted)}.world-status strong{font:22px Georgia,serif;color:var(--gold)}.world-status .status-live{color:#77c987;font-size:17px}
+.status-led{width:7px;height:7px;border-radius:50%;background:#67bd75;box-shadow:0 0 9px #67bd75;position:absolute;margin-left:-9px;margin-top:5px}
+@media(max-width:1050px){.layout{grid-template-columns:190px minmax(0,1fr)}.right{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:16px}.right>.player-summary{border:0;border-right:1px solid var(--line);padding-right:16px;margin:0}}
+@media(max-width:720px){.layout{grid-template-columns:1fr}.side{position:static}.right{display:block}.right>.player-summary{border:0;border-bottom:1px solid var(--line);padding:0 0 14px;margin-bottom:14px}.world-status{grid-template-columns:repeat(2,1fr)}.world-status>div:nth-child(2){border-right:0}.world-status>div:nth-child(3){border-top:1px solid #3a2a20;padding-top:10px}.world-status>div:nth-child(4){border-top:1px solid #3a2a20;border-right:0;padding-top:10px}.topright .pill:nth-child(2){display:none}}
+
+/* Chat is a native part of the player sidebar, never a floating overlay */
+.chat-dock{position:static;width:100%;z-index:auto;background:linear-gradient(150deg,#171311,#0d0c0b);border:1px solid #63452c;border-radius:6px;box-shadow:none;display:flex;flex-direction:column;min-height:320px;max-height:430px;overflow:hidden;margin-top:18px}
+.chat-dock-head{display:flex;justify-content:space-between;align-items:center;padding:11px 10px;border-bottom:1px solid #30251e}.chat-dock-head>div{display:grid;grid-template-columns:9px auto;column-gap:7px;align-items:center}.chat-dock-head b{font:700 12px Georgia,serif;letter-spacing:1.5px;color:var(--gold)}.chat-dock-head small{grid-column:2;color:var(--muted);font-size:10px}.chat-online-label{font-size:8px;color:#8ab58a;white-space:nowrap}
+.chat-live-dot{width:7px;height:7px;border-radius:50%;background:#67bd75;box-shadow:0 0 8px #67bd75}
+.chat-dock-tabs{display:flex;gap:4px;padding:7px;border-bottom:1px solid #30251e}.chat-dock-tabs button{flex:1;padding:7px 2px;background:#171514;border:1px solid #30251e;color:#b9aaa0;border-radius:3px;font-size:10px}.chat-dock-tabs button.active{background:#401b19;border-color:#9c332b;color:#f2d5a0}
+.chat-dock-feed{padding:9px 8px;overflow:auto;min-height:130px;max-height:250px;flex:1}.dock-msg{padding:7px 8px;margin-bottom:6px;background:#191512;border-left:2px solid #70452d;border-radius:3px;font-size:11px}.dock-msg b{color:var(--gold);font-size:10px}.dock-msg p{margin:2px 0 0;color:#d9d0c8;overflow-wrap:anywhere}.dock-system{text-align:center;color:#a98c65;font-size:10px;padding:6px}
+.chat-dock-compose{display:flex;gap:6px;padding:8px;border-top:1px solid #30251e}.chat-dock-compose input{flex:1;min-width:0;background:#090909;border:1px solid #3b2b21;color:var(--text);border-radius:4px;padding:10px;font:12px inherit}.chat-dock-compose button{width:36px;border:0;border-radius:4px;background:linear-gradient(100deg,#8e2020,#bd2929);color:white}
+.chat-dock-note{padding:0 10px 8px;color:#786d64;font-size:9px}
+@media(max-width:1050px){.chat-dock{max-height:380px}}
+@media(max-width:720px){.chat-dock{max-height:420px;min-height:300px}.chat-dock-feed{max-height:220px}}
+
+/* Chat opens in the central game canvas, replacing the city content like a native game section */
+.chat-dock{display:none!important}
+.main.chat-mode>.welcome,.main.chat-mode>.stats,.main.chat-mode>.sectionhead,.main.chat-mode>#districts,.main.chat-mode>.lower,.main.chat-mode>#featurePage,.main.chat-mode>#ownerPreview{display:none!important}
+.main.chat-mode>#chatPage{display:block!important;margin-top:14px}
+/* Chat lives as a full game page inside the central play area, matching the original game layout */
+.game-chat{margin-top:14px;padding:0;overflow:hidden;border:1px solid #59422a;background:linear-gradient(145deg,#171514,#101010)}
+.game-chat-head{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:20px;border-bottom:1px solid var(--line);background:linear-gradient(110deg,#27100f,#111 75%)}
+.game-chat-head h2{margin:4px 0;font:24px Georgia,serif;color:var(--gold)}.game-chat-head p{margin:0;color:var(--muted);font-size:12px}
+.game-chat-tabs{display:flex;gap:7px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line);background:#12100f}
+.game-chat-tabs button{border:1px solid var(--line);background:#1b1714;color:#c9bdb2;border-radius:4px;padding:9px 13px;font-size:11px;letter-spacing:.7px;text-transform:uppercase}
+.game-chat-tabs button.active{background:#401b19;border-color:var(--red);color:#f2d5a0}
+.game-chat-body{display:grid;grid-template-columns:minmax(0,1fr) 190px;min-height:360px}
+.game-chat-feed{padding:16px;min-width:0;max-height:520px;overflow:auto;background:#0d0c0b}
+.game-chat-info{padding:17px;border-left:1px solid var(--line);background:#15120f}.game-chat-info>strong{display:block;color:var(--gold);font:20px Georgia,serif;margin:8px 0}.game-chat-info p{color:var(--muted);font-size:12px}
+.chat-info-stat{display:flex;flex-direction:column;gap:3px;padding:10px 0;border-top:1px solid var(--line);font-size:11px}.chat-info-stat span{color:var(--muted)}.chat-info-stat b{color:#d8c6ae}
+.game-chat .chat-msg{max-width:92%;padding:11px 13px;margin:0 0 10px;background:#1a1613;border:1px solid #38291f;border-left:2px solid #8e2924;border-radius:4px}.game-chat .chat-msg .meta{font-size:10px;color:var(--gold);margin-bottom:5px}.game-chat .chat-msg p{margin:0;overflow-wrap:anywhere}.game-chat .chat-system{text-align:center;color:#a98c65;font-size:11px;padding:10px}
+.game-chat-compose{display:flex;gap:9px;padding:14px 16px;border-top:1px solid var(--line);background:#15120f}.game-chat-compose input{flex:1;min-width:0;background:#090909;border:1px solid #3b2b21;color:var(--text);border-radius:4px;padding:12px;font:inherit}.game-chat-compose button{border:0;border-radius:4px;padding:0 17px;background:linear-gradient(100deg,#8e2020,#bd2929);color:white;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase}.game-chat-note{padding:0 16px 13px;color:#786d64;font-size:10px;background:#15120f}
+@media(max-width:720px){.game-chat-head{align-items:flex-start;flex-direction:column}.game-chat-body{grid-template-columns:1fr}.game-chat-info{border-left:0;border-top:1px solid var(--line)}.game-chat-feed{min-height:300px;max-height:55vh}.game-chat-compose{flex-direction:column}.game-chat-compose button{padding:12px}}
+\n.chat-pinned{display:flex;gap:12px;align-items:center;padding:11px 16px;background:#211915;border-bottom:1px solid #463222;font-size:12px}.chat-pinned b{color:var(--gold);white-space:nowrap}.chat-pinned span{color:#d8c6ae}.game-chat-compose-wrap{background:#15120f;border-top:1px solid var(--line)}.game-chat-compose-wrap .game-chat-compose{border-top:0}.chat-emoji-bar{display:flex;gap:5px;flex-wrap:wrap;padding:10px 16px 0}.chat-emoji-bar button,.chat-reactions button{border:1px solid #49372b;background:#211a15;border-radius:6px;padding:5px 8px;font-size:16px}.chat-emoji-bar button:hover,.chat-reactions button.selected{border-color:var(--gold);background:#49351e}.chat-reactions{display:flex;gap:5px;margin-top:8px}.chat-reactions button{font-size:12px;padding:3px 7px}.chat-emoji-bar button{cursor:pointer}
+/* Refined dashboard: quests under left navigation; player overview and live city on the right */
+.layout{grid-template-columns:230px minmax(0,1fr) 280px;gap:16px;align-items:start}
+.side{display:flex;flex-direction:column;gap:0;position:sticky;top:14px}
+.side .task-sidebar{margin-top:20px;padding:13px;background:linear-gradient(155deg,#1a1512,#100e0d);border:1px solid #49372a;border-radius:7px}
+.task-sidebar .sectionhead{display:block;margin:2px 0 8px}
+.task-sidebar .sectionhead h2{font-size:15px;line-height:1.2}
+.task-sidebar .sectionhead small{display:block;margin-top:4px;font-size:10px}
+.task-sidebar .item{display:block;padding:10px 0}
+.task-sidebar .item>div{min-width:0}
+.task-sidebar .item b{font:14px Georgia,serif;color:#f0e5d8}
+.task-sidebar .item small{font-size:10px;line-height:1.35;margin-top:3px}
+.task-sidebar .item>span{display:inline-block;margin-top:5px;font-size:11px}
+.right{display:flex;flex-direction:column;gap:17px}
+.right-live-city{padding-top:2px;border-top:1px solid var(--line)}
+.right-live-city .eyebrow{margin-top:14px}
+.right-live-city .item{padding:10px 0}
+.right-live-city .item b{font:14px Georgia,serif}
+.right-live-city .item small{font-size:10px}
+.right-online{border-top:1px solid var(--line);padding-top:13px}
+.right-online .online{padding:8px 0}
+@media(max-width:1050px){
+ .layout{grid-template-columns:205px minmax(0,1fr)}
+ .right{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ .right>.player-summary{border:0;border-right:1px solid var(--line);padding-right:16px;margin:0}
+ .right-live-city{border:0}
+ .right-online{border-top:1px solid var(--line)}
+}
+@media(max-width:720px){
+ .layout{grid-template-columns:1fr}
+ .side{position:static}
+ .side .task-sidebar{order:2}
+ .right{display:flex;flex-direction:column}
+ .right>.player-summary{border:0;border-bottom:1px solid var(--line);padding:0 0 14px;margin:0}
+ .task-sidebar .item{display:flex;align-items:center}
+ .task-sidebar .item>span{margin:0;white-space:nowrap}
+}
+.player-profile-page{margin-top:14px}.profile-hero{display:flex;align-items:center;gap:16px;padding:20px;background:linear-gradient(110deg,#28110f,#111);border-left:3px solid var(--red)}.profile-avatar{width:78px;height:78px;display:grid;place-items:center;background:#54201c;border:1px solid var(--gold);font:32px Georgia;color:var(--gold)}.profile-hero h2{margin:0;color:var(--gold);font:24px Georgia}.profile-hero p{margin:5px 0;color:var(--muted)}.profile-columns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.profile-box{padding:16px}.profile-box h3{margin:0 0 12px;color:var(--gold);font:18px Georgia}.profile-field{padding:8px 0;border-bottom:1px solid var(--line)}.profile-field small{display:block;color:var(--muted);font-size:10px;text-transform:uppercase}.profile-list{display:grid;gap:6px}.profile-person{display:flex;justify-content:space-between;padding:8px;background:#191512;border:1px solid var(--line);font-size:12px}.profile-person button{background:#321714;color:#e8b3a5;border:1px solid #694039;padding:4px 8px}.profile-add{display:flex;gap:6px;margin-top:9px}.profile-add input,.profile-form input,.profile-form textarea,.profile-form select,.owner-profile-tools select{min-width:0;width:100%;padding:9px;background:#090909;color:var(--text);border:1px solid #49372a}.profile-form{display:grid;grid-template-columns:1fr 1fr;gap:9px}.profile-form label{display:grid;gap:4px;color:var(--muted);font-size:11px}.profile-form .wide{grid-column:1/-1}.owner-profile-tools{margin-top:12px;padding:15px;border:1px solid #765536;background:#1b1510}.owner-profile-tools h3{margin:0;color:var(--gold);font:18px Georgia}.owner-profile-tools p{color:var(--muted);font-size:11px}.profile-private{padding:16px;color:var(--muted)}@media(max-width:720px){.profile-columns,.profile-form{grid-template-columns:1fr}.profile-form .wide{grid-column:auto}.profile-hero{align-items:flex-start;flex-wrap:wrap}}</style>
+</head>
+<body><div class="shell">
+<header class="top"><div class="brand"><div class="crest">♜</div><div><b>MAFIA EMPIRE</b><small>UNDERWORLD · PRIVATE PREVIEW</small></div></div><div class="topright"><span class="pill">● Svet: online</span><span class="pill">Marco Ferraro · <b class="gold">Capo</b></span><span class="pill">Úroveň 12</span></div></header>
+<div class="layout">
+<aside class="panel side"><div class="profile"><div class="avatar">MF</div><div><b>Marco Ferraro</b><small>Capo · úroveň 12</small></div></div><div class="eyebrow">Hlavné menu</div><nav class="nav"><button class="active" data-page="Mesto"><span>⌂</span>Mesto</button><button data-page="Misie"><span>◆</span>Misie</button><button data-page="Podniky"><span>▤</span>Podniky</button><button data-page="Garáž"><span>▰</span>Garáž</button><button data-page="Trh"><span>⇄</span>Čierny trh</button><button data-page="Rodina"><span>♟</span>Rodina</button><button data-page="Chat"><span>✉</span>Chat</button><button data-page="Rebríček"><span>♛</span>Rebríček</button><button data-page="Profil"><span>◉</span>Profil</button><button data-page="Panel majiteľa"><span>⚙</span>Panel majiteľa</button></nav><section class="panel list task-sidebar"><div class="sectionhead"><h2>Aktuálne úlohy</h2><small>Príbeh · Kapitola I</small></div><div class="item"><div><b>Starý dlh</b><small>Navštív Dona v Malej Itálii</small></div><span class="gold">1.200 €</span></div><div class="item"><div><b>Nočná zásielka</b><small>Vyzdvihni balík v prístave</small></div><span class="gold">850 €</span></div><div class="item"><div><b>Nové kontakty</b><small>Porozprávaj sa s miestnymi</small></div><span class="gold">Rešpekt</span></div></section><div class="notice">Toto je interaktívny vizuálny prototyp. Herné dáta a akcie sú zatiaľ ukážkové.</div></aside>
+<main class="main"><section class="panel welcome"><div><div class="eyebrow gold">Lost Heaven · 21:40</div><h1 id="pageTitle">Mesto nikdy nespí.</h1><p id="pageDesc">Každá ulica má svoje pravidlá. Každé meno svoju cenu.</p></div><div class="weather"><strong>☾ 16°</strong>Jasná noc<br>Vplyv: vysoký</div></section>
+<div class="stats"><div class="panel stat"><small>Hotovosť</small><strong>€ 24.850</strong><em>+ €1.250 dnes</em></div><div class="panel stat"><small>Rešpekt</small><strong>8.420</strong><em>Top 8 % mesta</em></div><div class="panel stat"><small>Vplyv</small><strong>Úroveň 12</strong><em>Capo</em></div></div>
+
+<section class="city-map panel" aria-label="Mapa mesta Lost Heaven">
+  <div class="city-map-head"><div><div class="eyebrow gold">LOST HEAVEN · NOČNÁ MAPA</div><h2>Mesto je tvoje ihrisko</h2><p>Vyber štvrť priamo na mape.</p></div><span class="map-live"><i></i> MESTO ŽIJE</span></div>
+  <div class="city-map-canvas">
+    <svg class="city-map-art" viewBox="0 0 900 440" role="img" aria-label="Izometrická ilustrácia mesta Lost Heaven so šiestimi štvrťami">
+      <defs>
+        <linearGradient id="mapLand" x2="0" y2="1"><stop stop-color="#293b32"/><stop offset="1" stop-color="#111e1b"/></linearGradient>
+        <linearGradient id="mapWater" x2="1" y2="1"><stop stop-color="#24424b"/><stop offset="1" stop-color="#0b1821"/></linearGradient>
+        <linearGradient id="isoRoof" x2="0" y2="1"><stop stop-color="#d0ae70"/><stop offset="1" stop-color="#806044"/></linearGradient>
+        <linearGradient id="isoFront" x2="0" y2="1"><stop stop-color="#73563c"/><stop offset="1" stop-color="#382b23"/></linearGradient>
+        <linearGradient id="isoSide" x2="1" y2="0"><stop stop-color="#47352a"/><stop offset="1" stop-color="#211c19"/></linearGradient>
+        <pattern id="isoGrid" width="70" height="42" patternUnits="userSpaceOnUse"><path d="M0 21L35 0 70 21 35 42Z" fill="none" stroke="#91a18a" stroke-opacity=".16" stroke-width="1"/></pattern>
+        <filter id="isoGlow"><feGaussianBlur stdDeviation="7"/></filter>
+      </defs>
+      <rect width="900" height="440" fill="url(#mapLand)"/>
+      <rect width="900" height="440" fill="url(#isoGrid)"/>
+      <path d="M0 330L145 285 270 320 410 290 555 345 700 315 900 350V440H0Z" fill="url(#mapWater)" stroke="#66858a" stroke-width="3"/>
+      <path d="M0 330L145 285 270 320 410 290 555 345 700 315 900 350" fill="none" stroke="#a4c0b7" stroke-opacity=".45" stroke-width="2" stroke-dasharray="9 9"/>
+      <g fill="none" stroke-linecap="round">
+        <path d="M-50 100L930 325" stroke="#ad956b" stroke-opacity=".5" stroke-width="34"/>
+        <path d="M65 465L705 -25" stroke="#ad956b" stroke-opacity=".5" stroke-width="34"/>
+        <path d="M-50 100L930 325M65 465L705 -25" stroke="#ead6a8" stroke-opacity=".68" stroke-width="2" stroke-dasharray="13 12"/>
+        <path d="M190 -30L535 460M810 -20L480 440" stroke="#9e8a65" stroke-opacity=".38" stroke-width="18"/>
+      </g>
+      <g opacity=".95">
+        <g transform="translate(125 215)">
+          <polygon points="0,-62 100,-12 0,38 -100,-12" fill="#334b3c" stroke="#9d9169" stroke-width="2"/>
+          <polygon points="-48,-28 -20,-43 7,-29 -20,-14" fill="#a27b53"/><polygon points="-20,-14 -20,15 7,1 7,-29" fill="url(#isoSide)"/><polygon points="-48,-28 -48,1 -20,15 -20,-14" fill="url(#isoFront)"/>
+          <polygon points="16,-42 48,-58 78,-43 47,-27" fill="url(#isoRoof)"/><polygon points="47,-27 47,8 78,-8 78,-43" fill="url(#isoSide)"/><polygon points="16,-42 16,-8 47,8 47,-27" fill="url(#isoFront)"/>
+          <polygon points="-5,-6 17,-18 38,-7 16,5" fill="#b18c60"/><polygon points="16,5 16,29 38,17 38,-7" fill="url(#isoSide)"/><polygon points="-5,-6 -5,18 16,29 16,5" fill="url(#isoFront)"/>
+          <text x="0" y="58" fill="#f1d59b" font-size="12" text-anchor="middle" letter-spacing="2">MALÁ ITÁLIA</text>
+        </g>
+        <g transform="translate(370 115)">
+          <polygon points="0,-66 112,-10 0,46 -112,-10" fill="#46503b" stroke="#d1ad70" stroke-width="2"/>
+          <polygon points="-56,-34 -25,-50 7,-34 -25,-18" fill="url(#isoRoof)"/><polygon points="-25,-18 -25,27 7,11 7,-34" fill="url(#isoSide)"/><polygon points="-56,-34 -56,10 -25,27 -25,-18" fill="url(#isoFront)"/>
+          <polygon points="17,-46 51,-63 86,-46 51,-28" fill="#c6a06a"/><polygon points="51,-28 51,17 86,0 86,-46" fill="url(#isoSide)"/><polygon points="17,-46 17,-2 51,17 51,-28" fill="url(#isoFront)"/>
+          <polygon points="-4,-4 22,-17 48,-4 22,9" fill="#dfbd7e"/><polygon points="22,9 22,39 48,26 48,-4" fill="url(#isoSide)"/><polygon points="-4,-4 -4,26 22,39 22,9" fill="url(#isoFront)"/>
+          <text x="0" y="67" fill="#f5dba5" font-size="13" text-anchor="middle" letter-spacing="2">CENTRUM</text>
+        </g>
+        <g transform="translate(605 95)">
+          <polygon points="0,-56 95,-9 0,38 -95,-9" fill="#493e32" stroke="#c6a36a" stroke-width="2"/>
+          <polygon points="-43,-28 -12,-44 18,-29 -12,-13" fill="#b68e59"/><polygon points="-12,-13 -12,22 18,7 18,-29" fill="url(#isoSide)"/><polygon points="-43,-28 -43,7 -12,22 -12,-13" fill="url(#isoFront)"/>
+          <polygon points="22,-34 47,-47 71,-35 47,-22" fill="url(#isoRoof)"/><polygon points="47,-22 47,9 71,-3 71,-35" fill="url(#isoSide)"/><polygon points="22,-34 22,-3 47,9 47,-22" fill="url(#isoFront)"/>
+          <text x="0" y="59" fill="#f1d59b" font-size="12" text-anchor="middle" letter-spacing="2">KASÍNO</text>
+        </g>
+        <g transform="translate(530 225)">
+          <polygon points="0,-56 104,-4 0,48 -104,-4" fill="#3a4339" stroke="#9c8b65" stroke-width="2"/>
+          <polygon points="-56,-25 -26,-41 5,-25 -26,-9" fill="#8d7655"/><polygon points="-26,-9 -26,27 5,11 5,-25" fill="url(#isoSide)"/><polygon points="-56,-25 -56,11 -26,27 -26,-9" fill="url(#isoFront)"/>
+          <polygon points="17,-31 49,-48 80,-32 49,-16" fill="#9d815b"/><polygon points="49,-16 49,19 80,3 80,-32" fill="url(#isoSide)"/><polygon points="17,-31 17,4 49,19 49,-16" fill="url(#isoFront)"/>
+          <text x="0" y="68" fill="#f1d59b" font-size="11" text-anchor="middle" letter-spacing="1.5">PRIEMYSEL</text>
+        </g>
+        <g transform="translate(775 220)">
+          <polygon points="0,-58 100,-8 0,42 -100,-8" fill="#354a3c" stroke="#9e946f" stroke-width="2"/>
+          <polygon points="-47,-27 -20,-41 8,-27 -20,-13" fill="#b18a5e"/><polygon points="-20,-13 -20,18 8,4 8,-27" fill="url(#isoSide)"/><polygon points="-47,-27 -47,4 -20,18 -20,-13" fill="url(#isoFront)"/>
+          <polygon points="20,-34 47,-48 74,-34 47,-20" fill="#c4a06c"/><polygon points="47,-20 47,12 74,-2 74,-34" fill="url(#isoSide)"/><polygon points="20,-34 20,-2 47,12 47,-20" fill="url(#isoFront)"/>
+          <text x="0" y="64" fill="#f1d59b" font-size="12" text-anchor="middle" letter-spacing="2">PREDMESTIE</text>
+        </g>
+        <g transform="translate(250 335)">
+          <polygon points="0,-48 92,-2 0,44 -92,-2" fill="#30443f" stroke="#78989a" stroke-width="2"/>
+          <polygon points="-48,-22 -18,-38 12,-23 -18,-7" fill="#967a56"/><polygon points="-18,-7 -18,26 12,10 12,-23" fill="url(#isoSide)"/><polygon points="-48,-22 -48,11 -18,26 -18,-7" fill="url(#isoFront)"/>
+          <polygon points="22,-29 47,-42 72,-29 47,-16" fill="#c0a16c"/><polygon points="47,-16 47,13 72,0 72,-29" fill="url(#isoSide)"/><polygon points="22,-29 22,0 47,13 47,-16" fill="url(#isoFront)"/>
+          <text x="0" y="61" fill="#a8c8c2" font-size="12" text-anchor="middle" letter-spacing="2">PRÍSTAV</text>
+        </g>
+      </g>
+      <g fill="#f4d28d" opacity=".22" filter="url(#isoGlow)"><circle cx="370" cy="115" r="36"/><circle cx="125" cy="215" r="30"/><circle cx="605" cy="95" r="32"/></g>
+      <g fill="#f2dba9" font-family="Arial,sans-serif" font-size="12" letter-spacing="2"><text x="24" y="28">LOST HEAVEN / ISOMETRIC CITY</text><text x="770" y="420">NORTH DISTRICT</text></g>
+    </svg>
+    <button class="map-pin pin-center" data-action="Centrum"><b>♜</b><span>Centrum</span></button>
+    <button class="map-pin pin-port" data-action="Prístav"><b>⚓</b><span>Prístav</span></button>
+    <button class="map-pin pin-italy" data-action="Malá Itália"><b>♠</b><span>Malá Itália</span></button>
+    <button class="map-pin pin-industry" data-action="Priemyselná zóna"><b>▥</b><span>Priemysel</span></button>
+    <button class="map-pin pin-casino" data-action="Kasíno"><b>♣</b><span>Kasíno</span></button>
+    <button class="map-pin pin-suburb" data-action="Predmestie"><b>✦</b><span>Predmestie</span></button>
+    <div class="map-compass">N<br>✥</div>
+  </div>
+  <div class="city-map-foot"><span>✦ 6 mestských štvrtí</span><span>◈ Nočná služba</span><span>● Mapa Lost Heaven</span></div>
+</section>
+
+<div class="sectionhead"><h2 id="sectionTitle">Štvrte mesta</h2><small>Vyber si, kam vyrazíš</small></div>
+<div class="districts" id="districts">
+<article class="panel district"><div class="symbol">♜</div><b>Centrum</b><small>Obchod, luxus a politika</small><br><button data-action="Centrum">Vstúpiť do štvrte</button></article>
+<article class="panel district"><div class="symbol">⚒</div><b>Prístav</b><small>Kontajnery a pašerácke trasy</small><br><button data-action="Prístav">Preskúmať prístav</button></article>
+<article class="panel district"><div class="symbol">♠</div><b>Malá Itália</b><small>Rodiny, reštaurácie a dohody</small><br><button data-action="Malá Itália">Navštíviť</button></article>
+<article class="panel district"><div class="symbol">▥</div><b>Priemyselná zóna</b><small>Továrne a opustené sklady</small><br><button data-action="Priemyselná zóna">Preskúmať</button></article>
+<article class="panel district"><div class="symbol">♧</div><b>Kasíno</b><small>Hazard, zábava a kontakty</small><br><button data-action="Kasíno">Vstúpiť</button></article>
+<article class="panel district"><div class="symbol">✦</div><b>Predmestie</b><small>Domovy a skryté príležitosti</small><br><button data-action="Predmestie">Vyraziť</button></article></div>
+</main>
+<aside class="panel right"><div class="player-summary"><div class="eyebrow">Tvoj hráčsky prehľad</div><div class="player-summary-head"><div class="avatar">MF</div><div><b>Marco Ferraro</b><small>Capo · úroveň 12</small></div></div><div class="mini-stat"><span>Hotovosť</span><b id="playerCash">€ 24.850</b></div><div class="mini-stat"><span>Kredity</span><b id="playerCredits">120 CR</b></div><div class="mini-stat"><span>Rešpekt</span><b id="playerRespect">8.420</b></div><div class="mini-stat"><span>Úroveň</span><b id="playerLevel">12 · Capo</b></div></div><div class="right-live-city"><div class="eyebrow">Živé mesto · práve teraz</div><div class="item"><div><b>Trh sa mení</b><small>Ceny tovarov sa aktualizujú</small></div><span class="green">●</span></div><div class="item"><div><b>Územná udalosť</b><small>Rodiny bojujú o vplyv</small></div><span class="gold">LIVE</span></div><div class="item"><div><b>Nočný život</b><small>Kasíno má zvýšenú návštevnosť</small></div><span class="green">●</span></div></div><div class="right-online"><div class="eyebrow">Hráči online · 1.284</div><div class="online"><span class="dot"></span><div><b>Vito_Corleone <span class="team owner">OWNER</span></b><small>Centrum · pred chvíľou</small></div></div><div class="online"><span class="dot"></span><div><b>Lucia_Rossi <span class="team deputy">DEPUTY</span></b><small>Kasíno · online</small></div></div><div class="online"><span class="dot"></span><div><b>Enzo_B <span class="team admin">ADMIN</span></b><small>Prístav · online</small></div></div><div class="online"><span class="dot"></span><div><b>Nico_77 <span class="team mod">MOD</span></b><small>Malá Itália · online</small></div></div><div class="online"><span class="dot"></span><div><b>Player_204</b><small>Predmestie · online</small></div></div></div><div><div class="eyebrow" style="margin-top:20px">Rodinné správy</div><div class="item"><div><b>Don Vito</b><small>Držte sa mimo problémov dnes večer.</small></div></div><div class="item"><div><b>Enzo_B</b><small>Nová zásielka dorazila do prístavu.</small></div></div><button class="action" id="messageBtn">Otvoriť komunikáciu</button></div></div></aside>
+</div><section class="world-status"><div><span class="status-led"></span><small>HRÁČI ONLINE</small><strong>1.284</strong></div><div><small>REGISTROVANÍ HRÁČI</small><strong>15.482</strong></div><div><small>STAV SVETA</small><strong class="status-live">ONLINE</strong></div><div><small>SEZÓNA</small><strong>Prvá rodina</strong></div></section><div class="footer">MAFIA EMPIRE: UNDERWORLD · VIZUÁLNY PROTOTYP · POČTY HRÁČOV SÚ ZATIAĽ UKÁŽKOVÉ</div></div><div class="toast" id="toast" role="status"></div>
+
+
+<script>
+const pages={Mesto:["Mesto nikdy nespí.","Každá ulica má svoje pravidlá. Každé meno svoju cenu."],Misie:["Tvoj príbeh sa práve začína.","Vyber si úlohu a buduj svoju reputáciu."],Podniky:["Peniaze musia pracovať.","Buduj legálne aj nelegálne impérium."],Garáž:["Štyri kolesá, nekonečné možnosti.","Spravuj svoju zbierku a priprav sa na cestu."],Trh:["Všetko má svoju cenu.","Ponuky, dopyt a vzácny tovar."],Rodina:["Lojalita je všetko.","Tvoja rodina je tvoja sila."],Rebríček:["Mesto si pamätá mená.","Zisti, kto ovláda podsvetie."],Profil:["Tvoja legenda.","Štatistiky, schopnosti a osobný postup."],"Panel majiteľa":["Veliteľské centrum.","Správa rolí, práv a chodu sveta — ukážkový náhľad."],Chat:["Spoj sa s mestom.","Rodina, obchodníci a hráči Lost Heaven sú na dosah."]};
+document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-page]").forEach(x=>x.classList.remove("active"));b.classList.add("active");const isChat=b.dataset.page==="Chat";document.querySelector(".main").classList.remove("chat-mode");const chatPage=document.getElementById("chatPage");if(chatPage)chatPage.style.display="block";let p=pages[b.dataset.page];if(isChat){showChatPage();}document.getElementById("pageTitle").textContent=p[0];document.getElementById("pageDesc").textContent=p[1];document.getElementById("sectionTitle").textContent=b.dataset.page==="Mesto"?"Štvrte mesta":b.dataset.page}));
+function toast(t){let el=document.getElementById("toast");el.textContent=t;el.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display="none",2400)}
+document.querySelectorAll("[data-action]").forEach(b=>b.addEventListener("click",async()=>{
+ const district=b.dataset.action;
+ if(typeof window.underworldDistrictInfluenceAction==="function"){
+  try{
+   const result=await window.underworldDistrictInfluenceAction("travel",{district});
+   window.underworldCurrentDistrict=district;
+   document.querySelectorAll(".map-pin").forEach(pin=>pin.classList.toggle("active",pin.dataset.action===district));
+   const summary=document.querySelector(".player-summary");
+   if(summary){
+    let marker=summary.querySelector(".player-district-indicator");
+    if(!marker){marker=document.createElement("small");marker.className="player-district-indicator";marker.style.cssText="display:block;margin:6px 0;color:#d7b777;font-size:11px";summary.querySelector(".player-summary-head")?.after(marker);}
+    marker.textContent="Štvrť: "+district;
+   }
+   toast(result?.unchanged?"Už sa nachádzaš v štvrti "+district+".":"Presunul si sa do štvrte "+district+".");
+  }catch(error){toast(error?.message||"Presun do štvrte sa nepodaril.");}
+ }else toast("Pripravujem serverové spojenie so štvrťou "+district+".");
+}));
+document.getElementById("messageBtn").addEventListener("click",()=>{const chatNav=document.querySelector('[data-page="Chat"]');if(chatNav)chatNav.click();});
+
+const chatRooms={
+ global:[{name:"SYSTÉM",time:"21:38",text:"Vitaj v Lost Heaven. Rešpektuj pravidlá mesta.",system:true},{name:"Enzo_B",time:"21:39",text:"Je dnes niekto v centre? Hľadám obchodného partnera."},{name:"Lucia_Rossi",time:"21:40",text:"Rodinné stretnutie bude čoskoro. Sledujte oznámenia."}],
+ family:[{name:"Don Vito",time:"21:31",text:"Držte spolu. Rodina je vždy na prvom mieste."},{name:"Nico_77",time:"21:35",text:"Rozumiem, Don. Budem pri klube."}],
+ trade:[{name:"Obchodník",time:"21:22",text:"Aktualizácia ponúk: trh sa mení každú hernú hodinu."}],
+ help:[{name:"SYSTÉM",time:"21:00",text:"Potrebujete pomoc? Opíšte problém a moderátor sa vám ozve.",system:true}]
+};
+const chatSaveKey="underworld-demo-chat-v1";
+try{
+ const savedChat=JSON.parse(localStorage.getItem(chatSaveKey)||"null");
+ if(savedChat&&typeof savedChat==="object"){
+  ["global","family","trade","help"].forEach(room=>{
+   if(Array.isArray(savedChat[room]))chatRooms[room]=savedChat[room].filter(m=>m&&typeof m.name==="string"&&typeof m.text==="string"&&typeof m.time==="string").slice(-100);
+  });
+ }
+}catch(e){}
+function saveDemoChat(){try{localStorage.setItem(chatSaveKey,JSON.stringify(chatRooms));}catch(e){}}
+let activeChatRoom="global";
+function setChatRoom(room){
+ activeChatRoom=room;
+ const page=document.getElementById("chatPage");if(!page)return;
+ page.querySelectorAll("[data-room]").forEach(b=>b.classList.toggle("active",b.dataset.room===room));
+ const feed=page.querySelector("#chatFeed");feed.replaceChildren();
+ (chatRooms[room]||[]).forEach(addChatMessage);feed.scrollTop=feed.scrollHeight;
+}
+function addChatMessage(m){
+ const feed=document.querySelector("#chatPage #chatFeed");if(!feed)return;
+ if(m.system){const el=document.createElement("div");el.className="chat-system";el.textContent=m.text;feed.append(el);return;}
+ const el=document.createElement("article");el.className="chat-msg";
+ const meta=document.createElement("div");meta.className="meta";meta.textContent=m.name+" · "+m.time;
+ const body=document.createElement("p");body.textContent=m.text;el.append(meta,body);
+ const reactions=document.createElement("div");reactions.className="chat-reactions";["👍","❤️","😂"].forEach(emoji=>{const b=document.createElement("button");b.type="button";b.textContent=emoji;b.title="Reagovať";b.addEventListener("click",()=>{b.classList.toggle("selected");});reactions.append(b);});el.append(reactions);feed.append(el);
+}
+function sendChatMessage(){
+ const input=document.querySelector("#chatPage #chatInput");if(!input)return;const value=input.value.trim();if(!value)return;
+ const now=new Date(),time=now.toLocaleTimeString("sk-SK",{hour:"2-digit",minute:"2-digit"});
+ const msg={name:"Marco Ferraro",time,text:value};chatRooms[activeChatRoom].push(msg);saveDemoChat();addChatMessage(msg);input.value="";const feed=document.querySelector("#chatPage #chatFeed");feed.scrollTop=feed.scrollHeight;input.focus();
+}
+function showChatPage(focusInput=true){
+ const existing=document.getElementById("chatPage");if(existing){existing.scrollIntoView({behavior:"smooth",block:"nearest"});const input=existing.querySelector("#chatInput");if(focusInput&&input)input.focus();return;}
+ const feature=document.getElementById("featurePage");if(feature)feature.remove();
+ const owner=document.getElementById("ownerPreview");if(owner)owner.remove();
+ const box=document.createElement("section");box.className="panel game-chat";box.id="chatPage";
+ box.innerHTML='<header class="game-chat-head"><div><div class="eyebrow gold">LOST HEAVEN · KOMUNIKÁCIA</div><h2>Komunikácia podsvetia</h2><p>Správy mesta, rodiny a obchodných kontaktov na jednom mieste.</p></div><span class="chat-online-label">● UKÁŽKOVÝ SVET ONLINE</span></header><nav class="game-chat-tabs" aria-label="Chat miestnosti"><button class="active" data-room="global">Globálny chat</button><button data-room="family">Rodina</button><button data-room="trade">Obchod</button><button data-room="help">Pomoc</button></nav><div class="game-chat-body"><div class="game-chat-feed" id="chatFeed" aria-live="polite"></div><aside class="game-chat-info"><div class="eyebrow">MESTO ŽIJE</div><strong>Lost Heaven</strong><p>Vyber miestnosť a komunikuj s ostatnými postavami.</p><div class="chat-info-stat"><span>Globálna miestnosť</span><b>Verejná</b></div><div class="chat-info-stat"><span>Rodinná miestnosť</span><b>Súkromná ukážka</b></div><div class="chat-info-stat"><span>Obchod</span><b>Trhovisko</b></div><div class="chat-info-stat"><span>Pomoc</span><b>Podpora</b></div></aside></div><div class="chat-pinned" id="chatPinned"><b>📌 Oznámenie mesta</b><span>Vitaj v Lost Heaven — dodržiavaj pravidlá a rešpektuj ostatných hráčov.</span></div><div class="game-chat-compose-wrap"><div class="chat-emoji-bar" aria-label="Rýchle smajlíky"><button type="button" data-emoji="😀">😀</button><button type="button" data-emoji="😂">😂</button><button type="button" data-emoji="😍">😍</button><button type="button" data-emoji="😎">😎</button><button type="button" data-emoji="🤝">🤝</button><button type="button" data-emoji="🔥">🔥</button><button type="button" data-emoji="❤️">❤️</button><button type="button" data-emoji="👍">👍</button><button type="button" data-emoji="👑">👑</button><button type="button" data-emoji="💰">💰</button><button type="button" data-emoji="🥃">🥃</button><button type="button" data-emoji="🚗">🚗</button></div><form class="game-chat-compose" id="chatForm"><input id="chatInput" maxlength="300" placeholder="Napíš správu do miestnosti…" autocomplete="off"><button type="submit">Odoslať správu</button></form></div><div class="game-chat-note">Reakcie a smajlíky sú v tejto ukážke aktívne. Spoločný chat, správa oznámení a práva majiteľa čakajú na bezpečné pripojenie servera.</div>';
+ const main=document.querySelector(".main"),lower=main&&main.querySelector(".lower");if(lower)lower.after(box);else if(main)main.append(box);
+ box.querySelectorAll("[data-room]").forEach(b=>b.addEventListener("click",()=>setChatRoom(b.dataset.room)));
+ box.querySelector("#chatForm").addEventListener("submit",e=>{e.preventDefault();sendChatMessage();});
+ box.querySelectorAll("[data-emoji]").forEach(b=>b.addEventListener("click",()=>{const input=box.querySelector("#chatInput");input.value+=b.dataset.emoji;input.focus();}));
+ setChatRoom(activeChatRoom);if(focusInput)box.querySelector("#chatInput").focus();
+}
+showChatPage(false);
+
+const ownerDemoMembers={
+ "Lucia_Rossi":{role:"Zástupca majiteľa",defaults:["owner_panel:view","team:view","players:manage","chat:moderate","reports:manage","events:manage"]},
+ "Enzo_B":{role:"Administrátor",defaults:["players:manage","chat:moderate","reports:manage"]},
+ "Nico_77":{role:"Moderátor",defaults:["chat:moderate","reports:manage"]}
+};
+const ownerDemoRights=[
+ ["owner_panel:view","Zobraziť panel majiteľa","Prístup k prehľadu správy sveta"],
+ ["team:view","Zobraziť tím","Prezerať zoznam členov tímu"],
+ ["players:manage","Spravovať hráčov","Upozornenia a obmedzenia účtov"],
+ ["chat:moderate","Moderovať chat","Mazanie správ a dočasné stíšenie"],
+ ["reports:manage","Spravovať hlásenia","Kontrola nahláseného obsahu"],
+ ["events:manage","Spravovať udalosti","Spúšťanie a plánovanie udalostí"],
+ ["economy:manage","Spravovať ekonomiku","Ceny, odmeny a herná mena"],
+ ["content:manage","Spravovať obsah","Lokality, misie a herné predmety"],
+ ["announcements:manage","Spravovať oznámenia","Publikovanie správ hráčom"]
+];
+const ownerOverrideKey="underworld-demo-permission-overrides-v1";
+let ownerDemoOverrides={};
+try{const savedOverrides=JSON.parse(localStorage.getItem(ownerOverrideKey)||"null");if(savedOverrides&&typeof savedOverrides==="object")ownerDemoOverrides=savedOverrides;}catch(e){}
+function saveOwnerDemoOverrides(){try{localStorage.setItem(ownerOverrideKey,JSON.stringify(ownerDemoOverrides));}catch(e){}}
+function showOwnerDemo(){
+ const feature=document.getElementById("featurePage");if(feature)feature.remove();
+ const districts=document.getElementById("districts");
+ const lower=document.querySelector(".lower");
+ if(districts) districts.style.display="none";
+ if(lower) lower.style.display="none";
+ let old=document.getElementById("ownerPreview"); if(old) old.remove();
+ const box=document.createElement("section");box.className="panel owner-preview";box.id="ownerPreview";
+ box.innerHTML='<div class="sectionhead"><div><div class="eyebrow gold">OWNER CONTROL · TEAM ACCESS</div><h2>Individuálne oprávnenia</h2></div><span class="demo-tag">UKÁŽKOVÉ NASTAVENIE</span></div><p>Vyber člena tímu a povoľ alebo odober mu jednotlivé činnosti. Zákaz má vždy prednosť pred základnými právami jeho roly.</p><div class="owner-toolbar"><select id="demoMember"><option>Lucia_Rossi</option><option>Enzo_B</option><option>Nico_77</option></select><span id="demoRole" class="pill">Zástupca majiteľa</span></div><div class="permission-grid" id="demoPermissionGrid"></div><div class="sectionhead"><h2>Chránené oprávnenia</h2><small>Len majiteľ</small></div><div class="permission-grid"><div class="permission-row"><span>Globálne nastavenia<small>Zmena pravidiel celého sveta</small></span><b class="locked">LEN MAJITEĽ</b></div><div class="permission-row"><span>Prideliť tímové roly<small>Menovanie a odvolanie tímu</small></span><b class="locked">LEN MAJITEĽ</b></div><div class="permission-row"><span>Reset sveta<small>Vymazanie herného sveta</small></span><b class="locked">LEN MAJITEĽ</b></div><div class="permission-row"><span>Obnova zálohy<small>Obnovenie stavu sveta</small></span><b class="locked">LEN MAJITEĽ</b></div></div><div class="owner-note" id="demoSaveState">Zmeny sa prejavia iba v tomto náhľade. Databáza a skutočné účty zatiaľ nie sú pripojené.</div>';
+
+ box.innerHTML+='<div class="sectionhead"><div><div class="eyebrow gold">OWNER TREASURY</div><h2>Pridať hráčovi peniaze alebo kredity</h2></div><span class="demo-tag">LOKÁLNA UKÁŽKA</span></div><div class="owner-toolbar"><select id="grantPlayer"><option>Marco Ferraro</option><option>Lucia_Rossi</option><option>Enzo_B</option><option>Nico_77</option></select><select id="grantCurrency"><option value="cash">Peniaze (€)</option><option value="credits">Kredity (CR)</option></select><input id="grantAmount" type="number" min="1" max="100000000" step="1" placeholder="Suma" style="background:#0d141e;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;width:130px"><button class="action" id="grantCurrencyBtn" type="button">Pridať menu</button></div><div class="permission-grid"><div class="permission-row"><span>Marco Ferraro<small id="balanceMarco">Hotovosť € 24.850 · Kredity 120 CR</small></span><b class="gold">HRÁČ</b></div><div class="permission-row"><span>Lucia_Rossi<small id="balanceLucia">Hotovosť € 42.000 · Kredity 350 CR</small></span><b class="gold">ZÁSTUPCA</b></div><div class="permission-row"><span>Enzo_B<small id="balanceEnzo">Hotovosť € 18.500 · Kredity 80 CR</small></span><b class="gold">ADMIN</b></div><div class="permission-row"><span>Nico_77<small id="balanceNico">Hotovosť € 9.200 · Kredity 45 CR</small></span><b class="gold">MODERÁTOR</b></div></div><div class="owner-note" id="grantStatus">Majiteľ môže v tomto návrhu vybrať hráča, menu a sumu. Skutočné účty zatiaľ nie sú pripojené.</div>';
+ box.innerHTML+='<div class="sectionhead"><div><div class="eyebrow gold">OWNER BROADCAST</div><h2>Hromadná správa hráčom</h2></div><span class="demo-tag">MAJITEĽ</span></div><div class="owner-toolbar"><select id="broadcastRoom"><option value="global">Globálny chat</option><option value="family">Rodina</option><option value="trade">Obchod</option><option value="help">Pomoc</option></select><input id="broadcastText" maxlength="300" placeholder="Oznámenie pre hráčov…" style="flex:1;min-width:220px;background:#0d141e;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px"><button class="action" id="broadcastBtn" type="button">Odoslať všetkým</button></div><div class="owner-note" id="broadcastStatus">Správa sa v ukážke vloží do zvolenej miestnosti ako oznámenie majiteľa.</div>';
+ box.innerHTML+='<div class="sectionhead"><div><div class="eyebrow gold">MASS REWARDS</div><h2>Hromadné dary hráčom</h2></div><span class="demo-tag">LOKÁLNA UKÁŽKA</span></div><div class="owner-toolbar"><select id="bulkCurrency"><option value="cash">Peniaze (€)</option><option value="credits">Kredity (CR)</option></select><input id="bulkAmount" type="number" min="1" max="100000000" placeholder="Suma každému" style="width:160px;background:#0d141e;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px"><button class="action" id="bulkGiftBtn" type="button">Darovať všetkým</button></div><div class="permission-grid" id="bulkRecipients"><label class="permission-row"><span>Marco Ferraro</span><input type="checkbox" checked value="Marco Ferraro"></label><label class="permission-row"><span>Lucia_Rossi</span><input type="checkbox" checked value="Lucia_Rossi"></label><label class="permission-row"><span>Enzo_B</span><input type="checkbox" checked value="Enzo_B"></label><label class="permission-row"><span>Nico_77</span><input type="checkbox" checked value="Nico_77"></label></div><div class="owner-note" id="bulkGiftStatus">Vyber príjemcov a sumu daru pre každého hráča.</div>';
+ box.innerHTML+='<div class="sectionhead"><div><div class="eyebrow gold">TREASURY LEDGER</div><h2>História pridelených prostriedkov</h2></div><small>LOKÁLNA UKÁŽKA</small></div><div id="grantHistory" class="list"></div>';
+ box.innerHTML+='<div class="sectionhead"><div><div class="eyebrow gold">WORLD CONTROL</div><h2>Nastavenia herného sveta</h2></div><span class="demo-tag">UKÁŽKOVÉ NASTAVENIA</span></div><div class="owner-toolbar"><label style="flex:1;min-width:180px">Názov sezóny<input id="worldSeason" maxlength="40" placeholder="Sezóna 1 · Vzostup rodín" style="display:block;width:100%;margin-top:5px;background:#0d141e;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px"></label><label>XP násobiteľ<input id="worldXp" type="number" min="0.5" max="5" step="0.5" value="1" style="display:block;width:110px;margin-top:5px;background:#0d141e;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px"></label><label>Peniaze násobiteľ<input id="worldCash" type="number" min="0.5" max="5" step="0.5" value="1" style="display:block;width:110px;margin-top:5px;background:#0d141e;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px"></label></div><div class="owner-toolbar"><label><input id="worldMaintenance" type="checkbox"> Režim údržby</label><label><input id="worldSignup" type="checkbox" checked> Povoliť registrácie</label><button class="action" id="saveWorldSettings" type="button">Uložiť nastavenia</button></div><div class="owner-note" id="worldSettingsStatus">V ukážke sa nastavenia ukladajú iba v tomto prehliadači; herné výpočty servera zatiaľ nemenia.</div>';
+ box.innerHTML+='<div class="sectionhead"><div><div class="eyebrow gold">LIVE EVENTS</div><h2>Udalosti a súťaže</h2></div><span class="demo-tag">LOKÁLNA UKÁŽKA</span></div><div class="owner-toolbar"><input id="eventName" maxlength="60" placeholder="Názov udalosti" style="flex:1;min-width:180px;background:#0d141e;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px"><select id="eventReward"><option value="cash">Peniaze</option><option value="credits">Kredity</option><option value="xp">XP</option></select><input id="eventBonus" type="number" min="1" max="1000000" placeholder="Odmena" style="width:120px;background:#0d141e;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px"><button class="action" id="createEvent" type="button">Vytvoriť udalosť</button></div><div id="ownerEvents" class="list"></div><div class="owner-note" id="eventStatus">Udalosti v tomto prototype nie sú publikované ostatným hráčom.</div>';
+ box.innerHTML+='<div class="sectionhead"><div><div class="eyebrow gold">PLAYER OPERATIONS</div><h2>Správa hráčov</h2></div><span class="demo-tag">DEMO ÚČTY</span></div><div class="owner-toolbar"><select id="opsPlayer"><option>Marco Ferraro</option><option>Lucia_Rossi</option><option>Enzo_B</option><option>Nico_77</option></select><select id="opsAction"><option value="note">Interná poznámka</option><option value="warning">Upozornenie</option><option value="mute">Stíšiť (demo)</option><option value="suspend">Pozastaviť účet (demo)</option></select><input id="opsReason" maxlength="180" placeholder="Dôvod / poznámka" style="flex:1;min-width:180px;background:#0d141e;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px"><button class="action" id="opsApply" type="button">Zaznamenať</button></div><div id="opsHistory" class="list"></div><div class="owner-note" id="opsStatus">Akcie sa ukladajú iba v tomto prehliadači; skutočné účty sa nemenia.</div>';
+ box.innerHTML+='<div class="sectionhead"><div><div class="eyebrow gold">OWNER AUDIT</div><h2>História zásahov majiteľa</h2></div><span class="demo-tag">LOKÁLNY ZÁZNAM</span></div><div id="ownerAudit" class="list"></div>';
+
+
+ const historyKey="underworld-demo-grant-history-v1";let grantHistory=[];try{const saved=JSON.parse(localStorage.getItem(historyKey)||"[]");if(Array.isArray(saved))grantHistory=saved.filter(x=>x&&typeof x.player==="string"&&typeof x.currency==="string"&&Number.isSafeInteger(x.amount)&&typeof x.date==="string").slice(0,50);}catch(e){}
+ function renderGrantHistory(){const host=box.querySelector("#grantHistory");host.replaceChildren();if(!grantHistory.length){const empty=document.createElement("div");empty.className="item";empty.textContent="Zatiaľ neboli zaznamenané žiadne pridelenia.";host.append(empty);return;}grantHistory.slice(0,12).forEach(entry=>{const row=document.createElement("div");row.className="item";const left=document.createElement("span");left.textContent=entry.player;const detail=document.createElement("small");detail.textContent=entry.date;left.append(detail);const right=document.createElement("b");right.className="gold";right.textContent="+"+entry.amount.toLocaleString("sk-SK")+(entry.currency==="cash"?" €":" CR");row.append(left,right);host.append(row);});}
+ renderGrantHistory();
+ const walletKey="underworld-demo-wallets-v1";let demoBalances;try{demoBalances=JSON.parse(localStorage.getItem(walletKey)||"null");}catch(e){demoBalances=null;}if(!demoBalances||!demoBalances["Marco Ferraro"])demoBalances={"Marco Ferraro":{cash:demoProgress.cash,credits:demoProgress.credits||120},"Lucia_Rossi":{cash:42000,credits:350},"Enzo_B":{cash:18500,credits:80},"Nico_77":{cash:9200,credits:45}};demoBalances["Marco Ferraro"]={cash:demoProgress.cash,credits:demoProgress.credits||120};
+ Object.entries(demoBalances).forEach(([name,b])=>{const rowId={"Marco Ferraro":"balanceMarco","Lucia_Rossi":"balanceLucia","Enzo_B":"balanceEnzo","Nico_77":"balanceNico"}[name];const el=box.querySelector("#"+rowId);if(el)el.textContent="Hotovosť € "+b.cash.toLocaleString("sk-SK")+" · Kredity "+b.credits.toLocaleString("sk-SK")+" CR";});
+ box.querySelector("#broadcastBtn").addEventListener("click",()=>{const textValue=box.querySelector("#broadcastText").value.trim(),room=box.querySelector("#broadcastRoom").value;if(!textValue){box.querySelector("#broadcastStatus").textContent="Najprv napíš text správy.";return;}const now=new Date(),msg={name:"👑 MAJITEĽ",time:now.toLocaleTimeString("sk-SK",{hour:"2-digit",minute:"2-digit"}),text:textValue};chatRooms[room].push(msg);chatRooms[room]=chatRooms[room].slice(-100);saveDemoChat();box.querySelector("#broadcastStatus").textContent="Správa bola pridaná do "+room+" miestnosti v lokálnej ukážke. Nie je rozoslaná ostatným hráčom na serveri.";recordOwnerAudit("Hromadná správa",room,textValue);box.querySelector("#broadcastText").value="";if(room===activeChatRoom)setChatRoom(room);});
+ box.querySelector("#bulkGiftBtn").addEventListener("click",()=>{const currency=box.querySelector("#bulkCurrency").value,amount=Number(box.querySelector("#bulkAmount").value),recipients=[...box.querySelectorAll("#bulkRecipients input:checked")].map(x=>x.value);if(!Number.isSafeInteger(amount)||amount<1||amount>100000000){box.querySelector("#bulkGiftStatus").textContent="Zadaj platnú sumu od 1 do 100 000 000.";return;}if(!recipients.length){box.querySelector("#bulkGiftStatus").textContent="Vyber aspoň jedného príjemcu.";return;}recipients.forEach(player=>{demoBalances[player][currency]+=amount;grantHistory.unshift({player,currency,amount,date:new Date().toLocaleString("sk-SK")});const rowId={"Marco Ferraro":"balanceMarco","Lucia_Rossi":"balanceLucia","Enzo_B":"balanceEnzo","Nico_77":"balanceNico"}[player],el=box.querySelector("#"+rowId);if(el)el.textContent="Hotovosť € "+demoBalances[player].cash.toLocaleString("sk-SK")+" · Kredity "+demoBalances[player].credits.toLocaleString("sk-SK")+" CR";});if(recipients.includes("Marco Ferraro")){demoProgress.cash=demoBalances["Marco Ferraro"].cash;demoProgress.credits=demoBalances["Marco Ferraro"].credits;saveDemoProgress();renderDemoStats();}try{localStorage.setItem(walletKey,JSON.stringify(demoBalances));localStorage.setItem(historyKey,JSON.stringify(grantHistory.slice(0,50)));}catch(e){}grantHistory=grantHistory.slice(0,50);renderGrantHistory();box.querySelector("#bulkGiftStatus").textContent="Ukážkový dar pridelený: "+recipients.length+" hráčom po "+amount.toLocaleString("sk-SK")+(currency==="cash"?" €":" CR")+". Len lokálny náhľad.";recordOwnerAudit("Hromadný dar",recipients.join(", "),amount+" "+currency);box.querySelector("#bulkAmount").value="";});
+ const grantBtn=box.querySelector("#grantCurrencyBtn");
+ grantBtn.addEventListener("click",()=>{const player=box.querySelector("#grantPlayer").value,currency=box.querySelector("#grantCurrency").value,amount=Number(box.querySelector("#grantAmount").value);if(!Number.isSafeInteger(amount)||amount<1||amount>100000000){box.querySelector("#grantStatus").textContent="Zadaj platnú kladnú sumu od 1 do 100 000 000.";return;}const balances=demoBalances[player];balances[currency]+=amount;if(player==="Marco Ferraro"){demoProgress.cash=balances.cash;demoProgress.credits=balances.credits;saveDemoProgress();renderDemoStats();}try{localStorage.setItem(walletKey,JSON.stringify(demoBalances));}catch(e){}grantHistory.unshift({player,currency,amount,date:new Date().toLocaleString("sk-SK")});grantHistory=grantHistory.slice(0,50);try{localStorage.setItem(historyKey,JSON.stringify(grantHistory));}catch(e){}renderGrantHistory();const rowId={"Marco Ferraro":"balanceMarco","Lucia_Rossi":"balanceLucia","Enzo_B":"balanceEnzo","Nico_77":"balanceNico"}[player];box.querySelector("#"+rowId).textContent="Hotovosť € "+balances.cash.toLocaleString("sk-SK")+" · Kredity "+balances.credits.toLocaleString("sk-SK")+" CR";box.querySelector("#grantStatus").textContent="Pridané hráčovi "+player+": "+amount.toLocaleString("sk-SK")+(currency==="cash"?" €":" CR")+". Iba lokálna ukážka, bez zápisu na server.";recordOwnerAudit("Individuálny dar",player,amount+" "+currency);box.querySelector("#grantAmount").value="";});
+ const worldKey="underworld-demo-world-settings-v1",eventKey="underworld-demo-events-v1";
+ let worldSettings={season:"Sezóna 1 · Vzostup rodín",xp:1,cash:1,maintenance:false,signup:true};
+ try{const saved=JSON.parse(localStorage.getItem(worldKey)||"null");if(saved&&typeof saved==="object")worldSettings={...worldSettings,...saved};}catch(e){}
+ box.querySelector("#worldSeason").value=worldSettings.season;box.querySelector("#worldXp").value=worldSettings.xp;box.querySelector("#worldCash").value=worldSettings.cash;box.querySelector("#worldMaintenance").checked=!!worldSettings.maintenance;box.querySelector("#worldSignup").checked=worldSettings.signup!==false;
+ box.querySelector("#saveWorldSettings").addEventListener("click",()=>{const next={season:box.querySelector("#worldSeason").value.trim().slice(0,40),xp:Number(box.querySelector("#worldXp").value),cash:Number(box.querySelector("#worldCash").value),maintenance:box.querySelector("#worldMaintenance").checked,signup:box.querySelector("#worldSignup").checked};if(!next.season||!Number.isFinite(next.xp)||next.xp<.5||next.xp>5||!Number.isFinite(next.cash)||next.cash<.5||next.cash>5){box.querySelector("#worldSettingsStatus").textContent="Skontroluj názov sezóny a násobitele (0,5–5).";return;}worldSettings=next;try{localStorage.setItem(worldKey,JSON.stringify(next));}catch(e){}box.querySelector("#worldSettingsStatus").textContent="Nastavenia uložené v lokálnom prototype. Na ostrej hre sa musia ukladať a kontrolovať na serveri.";recordOwnerAudit("Nastavenia sveta","Globálne",JSON.stringify(next));});
+ let ownerEvents=[];try{const saved=JSON.parse(localStorage.getItem(eventKey)||"[]");if(Array.isArray(saved))ownerEvents=saved.filter(e=>e&&typeof e.name==="string"&&typeof e.reward==="string"&&Number.isSafeInteger(e.amount)).slice(0,20);}catch(e){}
+ function renderOwnerEvents(){const host=box.querySelector("#ownerEvents");host.replaceChildren();if(!ownerEvents.length){const empty=document.createElement("div");empty.className="item";empty.textContent="Zatiaľ nie sú vytvorené žiadne udalosti.";host.append(empty);return;}ownerEvents.forEach(ev=>{const row=document.createElement("div");row.className="item";const left=document.createElement("span");left.textContent=ev.name;const small=document.createElement("small");small.textContent=ev.date;left.append(small);const right=document.createElement("b");right.className="gold";right.textContent="+"+ev.amount.toLocaleString("sk-SK")+" "+({cash:"€",credits:"CR",xp:"XP"}[ev.reward]||ev.reward);row.append(left,right);host.append(row);});}
+ renderOwnerEvents();
+ const opsKey="underworld-demo-player-ops-v1",auditKey="underworld-demo-owner-audit-v1";let playerOps=[],ownerAudit=[];
+ try{const x=JSON.parse(localStorage.getItem(opsKey)||"[]");if(Array.isArray(x))playerOps=x.slice(0,30);}catch(e){}
+ try{const x=JSON.parse(localStorage.getItem(auditKey)||"[]");if(Array.isArray(x))ownerAudit=x.slice(0,50);}catch(e){}
+ function renderPlayerOps(){const host=box.querySelector("#opsHistory");host.replaceChildren();if(!playerOps.length){const empty=document.createElement("div");empty.className="item";empty.textContent="Zatiaľ bez zásahov.";host.append(empty);return;}playerOps.slice(0,10).forEach(x=>{const row=document.createElement("div");row.className="item";row.textContent=x.player+" · "+x.action+" · "+x.reason+" · "+x.date;host.append(row);});}
+ function renderOwnerAudit(){const host=box.querySelector("#ownerAudit");host.replaceChildren();if(!ownerAudit.length){const empty=document.createElement("div");empty.className="item";empty.textContent="Zatiaľ bez záznamov.";host.append(empty);return;}ownerAudit.slice(0,15).forEach(x=>{const row=document.createElement("div");row.className="item";row.textContent=x.action+" · "+x.target+" · "+x.detail+" · "+x.date;host.append(row);});}
+ function recordOwnerAudit(action,target,detail){ownerAudit.unshift({action,target,detail,date:new Date().toLocaleString("sk-SK")});ownerAudit=ownerAudit.slice(0,50);try{localStorage.setItem(auditKey,JSON.stringify(ownerAudit));}catch(e){}renderOwnerAudit();}
+ renderPlayerOps();renderOwnerAudit();
+ box.querySelector("#opsApply").addEventListener("click",()=>{const player=box.querySelector("#opsPlayer").value,action=box.querySelector("#opsAction").value,reason=box.querySelector("#opsReason").value.trim();if(!reason){box.querySelector("#opsStatus").textContent="Uveď dôvod alebo poznámku.";return;}playerOps.unshift({player,action,reason,date:new Date().toLocaleString("sk-SK")});playerOps=playerOps.slice(0,30);try{localStorage.setItem(opsKey,JSON.stringify(playerOps));}catch(e){}renderPlayerOps();recordOwnerAudit("Hráčska operácia",player,action+": "+reason);box.querySelector("#opsReason").value="";box.querySelector("#opsStatus").textContent="Záznam uložený iba v lokálnej ukážke. Účet hráča sa nemení.";});
+ box.querySelector("#createEvent").addEventListener("click",()=>{const name=box.querySelector("#eventName").value.trim(),reward=box.querySelector("#eventReward").value,amount=Number(box.querySelector("#eventBonus").value);if(!name||!Number.isSafeInteger(amount)||amount<1||amount>1000000){box.querySelector("#eventStatus").textContent="Zadaj názov a platnú odmenu od 1 do 1 000 000.";return;}ownerEvents.unshift({name,reward,amount,date:new Date().toLocaleString("sk-SK")});ownerEvents=ownerEvents.slice(0,20);try{localStorage.setItem(eventKey,JSON.stringify(ownerEvents));}catch(e){}renderOwnerEvents();box.querySelector("#eventName").value="";box.querySelector("#eventBonus").value="";box.querySelector("#eventStatus").textContent="Udalosť uložená v lokálnom prototype. Nie je zatiaľ aktívna pre skutočných hráčov.";recordOwnerAudit("Vytvorenie udalosti",name,amount+" "+reward);});
+ const stats=document.querySelector(".stats");stats.after(box);
+ const select=box.querySelector("#demoMember");
+ function draw(){const name=select.value,member=ownerDemoMembers[name],saved=ownerDemoOverrides[name]||{};box.querySelector("#demoRole").textContent=member.role;const grid=box.querySelector("#demoPermissionGrid");grid.innerHTML="";
+ ownerDemoRights.forEach(([key,label,desc])=>{const enabled=Object.hasOwn(saved,key)?saved[key]:member.defaults.includes(key);const row=document.createElement("label");row.className="permission-row";const copy=document.createElement("span");copy.innerHTML=label+"<small>"+desc+"</small>";const toggle=document.createElement("input");toggle.type="checkbox";toggle.className="switch";toggle.checked=enabled;toggle.setAttribute("aria-label",label);toggle.addEventListener("change",()=>{ownerDemoOverrides[name]??={};ownerDemoOverrides[name][key]=toggle.checked;saveOwnerDemoOverrides();box.querySelector("#demoSaveState").textContent="Upravené právo: "+label+" — "+(toggle.checked?"povolené":"zakázané")+". Zatiaľ iba lokálny náhľad.";recordOwnerAudit("Zmena tímového práva",name,label+" "+(toggle.checked?"povolené":"zakázané"));});row.append(copy,toggle);grid.append(row);});
+ }
+ select.addEventListener("change",draw);draw();
+}
+document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.page==="Panel majiteľa"){showOwnerDemo();}else{const old=document.getElementById("ownerPreview");if(old)old.remove();const d=document.getElementById("districts"),l=document.querySelector(".lower");if(d)d.style.display="grid";if(l)l.style.display="grid";}}));
+
+
+// Local-only mission progression demo. This is intentionally not a server save system.
+const missionRewards=[{cash:1200,respect:35,xp:100},{cash:850,respect:20,xp:80},{cash:300,respect:50,xp:120}];
+const demoSaveKey="underworld-demo-progress-v1";
+function loadDemoProgress(){
+ try{const saved=JSON.parse(localStorage.getItem(demoSaveKey)||"null");if(saved&&typeof saved.cash==="number"&&typeof saved.respect==="number"&&typeof saved.xp==="number"&&saved.missions&&typeof saved.missions==="object")return saved;}catch(e){}
+ return {cash:24850,credits:120,respect:8420,xp:0,missions:{}};
+}
+let demoProgress=loadDemoProgress();if(typeof demoProgress.credits!=="number"||!Number.isFinite(demoProgress.credits)||demoProgress.credits<0)demoProgress.credits=120;
+function saveDemoProgress(){try{localStorage.setItem(demoSaveKey,JSON.stringify(demoProgress));}catch(e){toast("Prehliadač nedovolil uložiť ukážkový postup.");}}
+function renderDemoStats(){
+ const stats=document.querySelectorAll(".stats .stat strong");
+ if(stats.length===3){stats[0].textContent="€ "+demoProgress.cash.toLocaleString("sk-SK");stats[1].textContent=demoProgress.respect.toLocaleString("sk-SK");stats[2].textContent="Úroveň "+(1+Math.floor(demoProgress.xp/500));}const cashEl=document.getElementById("playerCash"),creditsEl=document.getElementById("playerCredits"),respectEl=document.getElementById("playerRespect"),levelEl=document.getElementById("playerLevel");if(cashEl)cashEl.textContent="€ "+demoProgress.cash.toLocaleString("sk-SK");if(creditsEl)creditsEl.textContent=demoProgress.credits.toLocaleString("sk-SK")+" CR";if(respectEl)respectEl.textContent=demoProgress.respect.toLocaleString("sk-SK");if(levelEl)levelEl.textContent=(1+Math.floor(demoProgress.xp/500))+" · "+(1+Math.floor(demoProgress.xp/500)>=12?"Capo":"Rastúca hodnosť");
+}
+renderDemoStats();
+
+const pageContent={
+"Misie":{heading:"Príbehové a dennodenné úlohy",cards:[
+["◆","Starý dlh","Dostav sa za Donom Belluccim a vyjednaj splatenie dlhu.","ODMENA · 1.200 €","Prijať úlohu"],
+["◈","Nočná zásielka","V prístave čaká zásielka. Nájdi kontakt a potvrď prevzatie.","ODMENA · 850 € + REŠPEKT","Prijať úlohu"],
+["✦","Nové kontakty","Spoznaj tri vplyvné osobnosti mesta a otvor si nové možnosti.","ODMENA · 300 REŠPEKTU","Sledovať"]]},
+"Podniky":{heading:"Tvoje podnikateľské impérium",cards:[
+["♜","Nočný klub Eclipse","Pravidelný príjem a miesto na nadväzovanie kontaktov.","VÝNOS · 1.850 €/deň","Spravovať"],
+["♧","Autodielňa Ferraro","Opravy, úpravy vozidiel a zákazky pre mesto.","VÝNOS · 920 €/deň","Otvoriť podnik"],
+["▤","Hotel Bellavista","Luxusný hotel s vysokým potenciálom a nákladmi.","ZAMKNUTÉ · úroveň 18","Preskúmať"]]},
+"Garáž":{heading:"Garáž a vozový park",cards:[
+["🚘","Schwarzer V12","Športový sedan · stav 94 % · rýchlosť 8/10","VLASTNÍŠ","Detail vozidla"],
+["🚙","Ranger SUV","Terénne vozidlo · stav 88 % · odolnosť 9/10","VLASTNÍŠ","Detail vozidla"],
+["🔒","Classico GT","Klasický luxusný automobil. Vyžaduje reputáciu.","ZAMKNUTÉ","Pozrieť požiadavky"]]},
+"Trh":{heading:"Čierny trh a obchodovanie",cards:[
+["◉","Vzácne súčiastky","Ponuka sa mení podľa dopytu a udalostí v meste.","OD 240 €","Prezrieť ponuku"],
+["▣","Zberateľské predmety","Limitované predmety a sezónne odmeny.","OD 500 €","Prezrieť ponuku"],
+["⇄","Komodity","Sleduj cenu a obchoduj v správnom čase.","TRH SA MENÍ","Otvoriť trh"]]},
+"Rodina":{heading:"Rodina Ferraro",cards:[
+["♛","Don Marco Ferraro","Vedenie rodiny a strategické rozhodnutia.","REŠPEKT · 8.420","Profil rodiny"],
+["♜","Územie: Malá Itália","Rodinné územie s bezpečným zázemím.","KONTROLA · 72 %","Spravovať územie"],
+["✦","Rodinné kontrakty","Spoločné ciele a odmeny pre členov rodiny.","3 AKTÍVNE","Zobraziť kontrakty"]]},
+"Rebríček":{heading:"Najvplyvnejší hráči Lost Heaven",cards:[
+["🥇","Vito_Corleone","Úroveň 48 · Rešpekt 128.400","1. MIESTO","Zobraziť profil"],
+["🥈","Lucia_Rossi","Úroveň 42 · Rešpekt 104.200","2. MIESTO","Zobraziť profil"],
+["🥉","Marco Ferraro","Úroveň 12 · Rešpekt 8.420","TVOJE MIESTO · #284","Zobraziť profil"]]},
+"Profil":{heading:"Postava a rozvoj schopností",cards:[
+["⚔","Bojové schopnosti","Presnosť, obrana a kondícia postavy.","ÚROVEŇ 7","Rozvíjať"],
+["♧","Vyjednávanie","Kontakty, obchod a zľavy pri rokovaniach.","ÚROVEŇ 9","Rozvíjať"],
+["◈","Vodičské schopnosti","Ovládanie vozidiel a únikové manévre.","ÚROVEŇ 6","Rozvíjať"]]}
+};
+document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>{
+ const page=b.dataset.page;
+ const d=document.getElementById("districts"),l=document.querySelector(".lower");
+ const old=document.getElementById("featurePage");if(old)old.remove();
+ const owner=document.getElementById("ownerPreview");if(owner)owner.remove();
+ if(page==="Mesto"){if(d)d.style.display="grid";if(l)l.style.display="grid";return;}
+ if(page==="Panel majiteľa")return;
+ if(d)d.style.display="none";if(l)l.style.display="none";
+ const data=pageContent[page];if(!data)return;
+ const box=document.createElement("section");box.className="feature-page";box.id="featurePage";
+ const heading=document.createElement("div");heading.className="sectionhead";heading.innerHTML="<h2>"+data.heading+"</h2><small>DEMO OBSAH · UKÁŽKA HERNÝCH SYSTÉMOV</small>";box.append(heading);
+ const grid=document.createElement("div");grid.className="feature-grid";
+ data.cards.forEach(([symbol,title,desc,meta,action])=>{const cardIndex=grid.children.length;const card=document.createElement("article");card.className="panel feature-card";card.innerHTML='<div class="symbol">'+symbol+'</div><h3>'+title+'</h3><p>'+desc+'</p><div class="feature-meta">'+meta+'</div><button class="action">'+action+'</button>';const btn=card.querySelector("button");if(page==="Misie"){const status=demoProgress.missions[cardIndex]||"new";const reward=missionRewards[cardIndex];const metaEl=card.querySelector(".feature-meta");if(status==="done"){btn.textContent="Dokončené ✓";btn.disabled=true;metaEl.textContent="ZÍSKANÉ · "+reward.cash.toLocaleString("sk-SK")+" € · "+reward.respect+" rešpektu";}else if(status==="accepted"){btn.textContent="Dokončiť úlohu";metaEl.textContent="PRIJATÉ · odmena "+reward.cash+" € + "+reward.respect+" rešpektu";}btn.addEventListener("click",()=>{const current=demoProgress.missions[cardIndex]||"new";if(current==="new"){demoProgress.missions[cardIndex]="accepted";saveDemoProgress();btn.textContent="Dokončiť úlohu";metaEl.textContent="PRIJATÉ · odmena "+reward.cash+" € + "+reward.respect+" rešpektu";toast("Úloha prijatá: "+title);}else if(current==="accepted"){demoProgress.cash+=reward.cash;demoProgress.respect+=reward.respect;demoProgress.xp+=reward.xp;demoProgress.missions[cardIndex]="done";saveDemoProgress();renderDemoStats();btn.textContent="Dokončené ✓";btn.disabled=true;metaEl.textContent="ZÍSKANÉ · "+reward.cash.toLocaleString("sk-SK")+" € · "+reward.respect+" rešpektu";toast("Úloha splnená! Získal si "+reward.cash+" € a "+reward.respect+" rešpektu.");}});}else btn.addEventListener("click",()=>toast("Demo akcia: "+action+" — herný systém sa ešte vyvíja."));grid.append(card);});
+ box.append(grid);document.querySelector(".stats").after(box);
+}));
+
+
+
+(()=>{const KEY="underworld-demo-profiles-v1",names=["Marco Ferraro","Lucia_Rossi","Enzo_B","Nico_77","Vito_Corleone"],base={motto:"Rešpekt sa získava.",bio:"Budujem svoje meno v Lost Heaven.",city:"Lost Heaven",family:"Bez rodiny",job:"Nezávislý hráč",visibility:"public",friends:["Lucia_Rossi"],enemies:["Nico_77"]};let db={};try{db=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){}names.forEach(n=>db[n]={...base,...(db[n]||{}),name:n});let who=names[0];const save=()=>localStorage.setItem(KEY,JSON.stringify(db));const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));function render(){document.getElementById("featurePage")?.remove();document.getElementById("playerProfilePage")?.remove();const d=document.getElementById("districts"),l=document.querySelector(".lower");if(d)d.style.display="none";if(l)l.style.display="none";const p=db[who],box=document.createElement("section");box.id="playerProfilePage";box.className="player-profile-page";box.innerHTML='<header class="panel profile-hero"><div class="profile-avatar">'+esc(who.split(/[ _]/).map(x=>x[0]).join("").slice(0,2).toUpperCase())+'</div><div><div class="eyebrow">OSOBNÁ KARTA · LOST HEAVEN</div><h2>'+esc(who)+'</h2><p>'+esc(p.motto)+'</p><small>'+(p.visibility==="private"?"🔒 SÚKROMNÝ PROFIL":"◉ VEREJNÝ PROFIL")+'</small></div></header><div class="profile-columns"><section class="panel profile-box"><h3>Osobný profil</h3>'+(p.visibility==="private"&&who!==names[0]?'<div class="profile-private">Tento profil je súkromný.</div>':'<div class="profile-field"><small>O mne</small>'+esc(p.bio)+'</div><div class="profile-field"><small>Mesto</small>'+esc(p.city)+'</div><div class="profile-field"><small>Rodina</small>'+esc(p.family)+'</div><div class="profile-field"><small>Povolanie</small>'+esc(p.job)+'</div>')+'<button class="action" id="editProfile">Upraviť profil</button> <button class="action" id="visibility">'+(p.visibility==="private"?"Zverejniť":"Nastaviť súkromný")+'</button></section><div><section class="panel profile-box"><h3>Priatelia · '+p.friends.length+'</h3><div id="friends" class="profile-list"></div><div class="profile-add"><input id="friendInput" placeholder="Meno hráča"><button class="action" id="addFriend">Pridať</button></div></section><section class="panel profile-box" style="margin-top:12px"><h3>Nepriatelia · '+p.enemies.length+'</h3><div id="enemies" class="profile-list"></div><div class="profile-add"><input id="enemyInput" placeholder="Meno hráča"><button class="action" id="addEnemy">Pridať</button></div></section></div></div><section class="panel profile-box" id="editor" style="display:none;margin-top:12px"><h3>Úprava profilu</h3><form id="profileForm" class="profile-form"><label class="wide">Motto<input name="motto"></label><label class="wide">O mne<textarea name="bio"></textarea></label><label>Mesto<input name="city"></label><label>Rodina<input name="family"></label><label>Povolanie<input name="job"></label><label>Viditeľnosť<select name="visibility"><option value="public">Verejný</option><option value="private">Súkromný</option></select></label><div class="wide"><button class="action">Uložiť</button><button type="button" class="action" id="cancelEdit">Zrušiť</button></div></form></section><section class="owner-profile-tools"><h3>Majiteľ · Správa všetkých profilov</h3><p>Majiteľ môže vybrať ľubovoľného hráča a upraviť všetky jeho profilové údaje a viditeľnosť. V ukážke je to lokálne; ostré oprávnenie bude vynucovať server.</p><select id="ownerTarget">'+names.map(n=>'<option value="'+esc(n)+'" '+(n===who?'selected':'')+'>'+esc(n)+'</option>').join("")+'</select> <button class="action" id="ownerEdit">Upraviť profil hráča</button></section><div class="game-chat-note">Toto je lokálna ukážka. Spoločné profily, žiadosti o priateľstvo, blokovanie a práva majiteľa vyžadujú bezpečný herný server.</div>';document.querySelector(".main").append(box);function list(id,key){const host=box.querySelector("#"+id);host.innerHTML="";p[key].forEach((n,i)=>{const row=document.createElement("div");row.className="profile-person";const t=document.createElement("span");t.textContent=n;const b=document.createElement("button");b.textContent="Odstrániť";b.onclick=()=>{p[key].splice(i,1);save();render()};row.append(t,b);host.append(row)});if(!p[key].length)host.textContent="Zatiaľ prázdne."}list("friends","friends");list("enemies","enemies");const editor=box.querySelector("#editor"),form=box.querySelector("#profileForm"),open=()=>{editor.style.display="block";Object.keys(base).forEach(k=>{if(form.elements[k])form.elements[k].value=p[k]||""})};box.querySelector("#editProfile").onclick=open;box.querySelector("#ownerEdit").onclick=open;box.querySelector("#cancelEdit").onclick=()=>editor.style.display="none";box.querySelector("#visibility").onclick=()=>{p.visibility=p.visibility==="private"?"public":"private";save();render()};form.onsubmit=e=>{e.preventDefault();Object.keys(base).filter(k=>form.elements[k]).forEach(k=>p[k]=form.elements[k].value.trim());save();render()};[["addFriend","friendInput","friends"],["addEnemy","enemyInput","enemies"]].forEach(([b,i,k])=>box.querySelector("#"+b).onclick=()=>{const v=box.querySelector("#"+i).value.trim();if(v&&v.toLowerCase()!==who.toLowerCase()&&!p[k].some(x=>x.toLowerCase()===v.toLowerCase()))p[k].push(v);save();render()});box.querySelector("#ownerTarget").onchange=e=>{who=e.target.value;render()}}document.querySelector('[data-page="Profil"]')?.addEventListener("click",()=>{document.querySelector(".main").classList.remove("chat-mode");who=names[0];render()})})();</script><script src="systems.js"></script>
+<style id="chat-persistence-fix">/* Chat stays visible in every game section; navigation remains independently usable. */
+#chatPage{display:flex!important;position:relative;z-index:12;scroll-margin-top:16px;flex-direction:column}
+.side{position:sticky;top:12px;align-self:start}
+.nav [data-page="Chat"]{border:1px solid #765536!important;background:linear-gradient(100deg,#401b19,#211513)!important;color:var(--gold)!important}
+.nav [data-page="Chat"] span{color:var(--gold)}
+@media(max-width:720px){.side{position:sticky;top:0;z-index:30;background:#100d0c}.side .nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-height:34vh;overflow-y:auto}}
+</style>
+<style id="compact-city-district-cards">
+/* Compact city district tiles: more districts visible without dominating the main game area */
+#districts{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#districts .district{min-height:112px;padding:10px 11px}
+#districts .district .symbol{font-size:21px}
+#districts .district b{font-size:15px;margin-top:4px}
+#districts .district small{font-size:10px;line-height:1.3}
+#districts .district button{padding:6px 8px;margin-top:7px;font-size:9px}
+@media(max-width:1050px){#districts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){#districts{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#districts .district{min-height:105px;padding:9px}}
+</style>
+
+<style id="central-player-overview-style">
+/* Player overview is always in the central game column, directly below the welcome banner. */
+.main>.central-player-overview{position:sticky;top:8px;z-index:18;display:grid;grid-template-columns:minmax(170px,1.35fr) repeat(4,minmax(90px,1fr));align-items:center;gap:8px;margin:10px 0 14px;padding:12px 14px;background:linear-gradient(100deg,#29120f,#15100e 65%,#21170f);border:1px solid #765536;border-left:3px solid var(--red);border-radius:7px;box-shadow:0 10px 26px #000b}
+.central-player-overview>.eyebrow{grid-column:1/-1;margin:0;font-size:9px}
+.central-player-overview .player-summary-head{padding:0;min-width:0}
+.central-player-overview .player-summary-head b{font:700 15px Georgia,serif;color:#f4e8d8}
+.central-player-overview .player-summary-head small{font-size:10px}
+.central-player-overview .mini-stat{display:flex;flex-direction:column;gap:2px;padding:5px 8px;border:0;border-left:1px solid #49372a;min-width:0}
+.central-player-overview .mini-stat span{font-size:9px;text-transform:uppercase;letter-spacing:1px}
+.central-player-overview .mini-stat b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:850px){.main>.central-player-overview{grid-template-columns:repeat(4,minmax(0,1fr))}.central-player-overview>.eyebrow{grid-column:1/-1}.central-player-overview .player-summary-head{grid-column:1/-1}.central-player-overview .mini-stat{border-left:0;border-top:1px solid #49372a;padding:7px 4px}}
+@media(max-width:480px){.main>.central-player-overview{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:10px}.central-player-overview .player-summary-head{grid-column:1/-1}.central-player-overview .mini-stat b{font-size:14px}}
+</style>
+<script id="central-player-overview-mount">
+(()=>{const main=document.querySelector(".main"),summary=document.querySelector(".player-summary"),welcome=main?.querySelector(".welcome");if(!main||!summary||!welcome)return;summary.classList.add("central-player-overview");main.insertBefore(summary,welcome);})();
+</script>
+
+<script id="underworld-page-cleanup">
+// Pred prepnutím sekcie odstráň iba dočasný obsah; navigácia, stav hráča a chat zostávajú.
+document.addEventListener("click",event=>{
+ const nav=event.target.closest("[data-page]");
+ if(!nav)return;
+ if(nav.dataset.page!=="Schopnosti"&&window.__uwSkillTimers){window.__uwSkillTimers.forEach(timer=>clearInterval(timer));window.__uwSkillTimers=[];}
+ ["featurePage","ownerPreview","playerProfilePage","uwPage"].forEach(id=>{
+   document.getElementById(id)?.remove();
+ });
+},true);
+</script>
+<script type="module" src="backend.js"></script>
+
+<style id="navigation-scroll-overlap-fix">
+/* Main navigation stays in normal document flow and never overlays lower content. */
+.layout>.side{
+  position:static!important;
+  top:auto!important;
+  align-self:start;
+  max-height:none!important;
+  height:max-content;
+  overflow:visible!important;
+  z-index:auto!important;
+}
+@media(max-width:720px){
+  .layout>.side{
+    position:static!important;
+    top:auto!important;
+    max-height:none!important;
+    overflow:visible!important;
+    z-index:auto!important;
+    background:transparent!important;
+  }
+  .layout>.side .nav{
+    max-height:none!important;
+    overflow:visible!important;
+  }
+}
+</style>
+
+
+<style id="lost-heaven-city-map">
+.city-map{margin:14px 0 18px;padding:15px;overflow:hidden;background:linear-gradient(145deg,#171b17,#0e1514);border:1px solid #55432b;box-shadow:0 12px 35px #0007}
+.city-map-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 12px}
+.city-map-head h2{font:22px Georgia,serif;color:#f0dfc0;margin:3px 0}
+.city-map-head p{margin:0;color:#a89c87;font-size:12px}
+.map-live{font-size:9px;letter-spacing:1.5px;color:#a8c58d;border:1px solid #465b3c;padding:7px 9px;border-radius:20px;white-space:nowrap}
+.map-live i{display:inline-block;width:6px;height:6px;background:#8ecb77;border-radius:50%;margin-right:6px;box-shadow:0 0 9px #8ecb77}
+.city-map-canvas{position:relative;overflow:hidden;border:1px solid #6c5735;border-radius:8px;background:#15241f;isolation:isolate}
+.city-map-art{display:block;width:100%;height:auto;min-height:220px}
+.map-pin{position:absolute;z-index:2;display:flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid #d5b16b;border-radius:20px;background:#17130fe8;color:#f6dfb0;font-size:11px;box-shadow:0 3px 14px #0009;cursor:pointer;transform:translate(-50%,-50%);transition:transform .18s,background .18s}
+.map-pin b{font-size:14px;color:#e5bc70}.map-pin:hover,.map-pin.active{background:#5b321e;transform:translate(-50%,-50%) scale(1.07);box-shadow:0 0 0 2px #e4c07855,0 3px 14px #0009}
+.pin-center{left:41%;top:27%}.pin-port{left:29%;top:76%}.pin-italy{left:14%;top:51%}.pin-industry{left:59%;top:51%}.pin-casino{left:67%;top:23%}.pin-suburb{left:86%;top:51%}
+.map-compass{position:absolute;right:13px;top:12px;color:#e4c88f;text-align:center;font:11px Georgia,serif;opacity:.8}
+.city-map-foot{display:flex;justify-content:space-between;gap:10px;padding:10px 3px 0;color:#a99a7e;font-size:10px;letter-spacing:.6px}
+@media(max-width:720px){.city-map{padding:10px}.city-map-head h2{font-size:18px}.city-map-art{min-height:185px}.map-pin{font-size:9px;padding:4px 6px;gap:3px}.map-pin b{font-size:11px}.pin-center{left:41%;top:27%}.pin-port{left:28%;top:76%}.pin-italy{left:14%;top:51%}.pin-industry{left:59%;top:51%}.pin-casino{left:67%;top:23%}.pin-suburb{left:86%;top:51%}.city-map-foot{font-size:8px;flex-wrap:wrap}}
+</style>
+
+</body></html>
+<style id="persistent-game-layout-v2">
+/* Keep navigation and live player status in view without covering the play area. */
+.layout{align-items:start}
+.side{position:static!important;top:auto!important;align-self:start;max-height:none!important;height:max-content;overflow:visible!important;overscroll-behavior:auto}
+.main>.central-player-overview{position:sticky;top:8px;z-index:16;margin:0 0 12px}
+.main>.central-player-overview+.welcome{margin-top:0}
+#chatPage{display:flex!important;position:sticky;bottom:8px;z-index:12;flex-direction:column;max-height:390px;margin-top:16px}
+#chatPage .game-chat-body{min-height:0;grid-template-columns:minmax(0,1fr) 170px}
+#chatPage .game-chat-feed{min-height:100px;max-height:175px}
+#chatPage .game-chat-info{padding:10px}
+#chatPage .game-chat-info p{margin:5px 0;font-size:10px}
+#chatPage .chat-info-stat{padding:5px 0;font-size:10px}
+#chatPage .chat-pinned{padding:7px 12px}
+#chatPage .chat-emoji-bar{padding:6px 12px 0}
+#chatPage .chat-emoji-bar button{padding:3px 6px;font-size:13px}
+#chatPage .game-chat-compose-wrap .game-chat-compose{padding:8px 12px}
+#chatPage .game-chat-compose input{padding:9px}
+#chatPage .game-chat-note{padding:0 12px 8px;font-size:9px}
+@media(max-width:1050px){.side{position:static!important;top:auto!important;max-height:none!important;overflow:visible!important}}
+@media(max-width:720px){
+ .side{position:static!important;top:auto!important;z-index:auto;max-height:none!important;overflow:visible!important;background:transparent}
+ .side .nav{max-height:none;overflow:visible}
+ .main>.central-player-overview{top:0}
+ #chatPage{position:relative;bottom:auto;max-height:430px}
+ #chatPage .game-chat-body{grid-template-columns:1fr}
+ #chatPage .game-chat-info{display:none}
+ #chatPage .game-chat-feed{max-height:190px}
+}
+</style>

@@ -1,0 +1,53 @@
+name: Underworld checks
+
+on:
+  push:
+    branches:
+      - foundation/underworld-owner-panel
+    paths:
+      - "underworld/**"
+      - ".github/workflows/underworld-checks.yml"
+  pull_request:
+    paths:
+      - "underworld/**"
+      - ".github/workflows/underworld-checks.yml"
+
+jobs:
+  rbac-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check standalone JavaScript modules
+        working-directory: underworld
+        run: |
+          node --check preview/systems.js
+          node --check preview/backend.js
+      - name: Parse inline scripts in game page
+        working-directory: underworld
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const html = fs.readFileSync('preview/index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+          let checked = 0;
+          for (const match of scripts) {
+            if (/\btype=["']module["']/.test(match[1]) || !match[2].trim()) continue;
+            new Function(match[2]);
+            checked++;
+          }
+          if (!checked) throw new Error('No inline scripts were checked');
+          console.log('Parsed', checked, 'inline scripts');
+          NODE
+      - name: Check Edge Function TypeScript
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check server game actions
+        working-directory: underworld
+        run: deno check supabase/functions/game-action/index.ts supabase/functions/organization-action/index.ts supabase/functions/owner-action/index.ts supabase/functions/garage-action/index.ts supabase/functions/team-action/index.ts supabase/functions/property-action/index.ts supabase/functions/inventory-action/index.ts supabase/functions/event-action/index.ts supabase/functions/collectible-action/index.ts supabase/functions/district-influence-action/index.ts supabase/functions/race-action/index.ts supabase/functions/market-action/index.ts supabase/functions/report-action/index.ts supabase/functions/skill-action/index.ts supabase/functions/achievement-action/index.ts
+      - name: Run Underworld RBAC tests
+        working-directory: underworld
+        run: npm test

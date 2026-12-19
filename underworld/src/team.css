@@ -1,0 +1,12 @@
+:root {
+  --team-owner: #ef4444;
+  --team-deputy: #a855f7;
+  --team-admin: #3b82f6;
+  --team-moderator: #22c55e;
+}
+.team-badge { display:inline-flex; align-items:center; gap:.35rem; padding:.2rem .55rem; border:1px solid currentColor; border-radius:999px; font-size:.72rem; font-weight:750; letter-spacing:.02em; }
+.team-owner { color:var(--team-owner); }
+.team-deputy-owner { color:var(--team-deputy); }
+.team-administrator { color:var(--team-admin); }
+.team-moderator { color:var(--team-moderator); }
+.team-player { color:inherit; }
