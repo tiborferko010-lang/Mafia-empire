@@ -33,7 +33,7 @@ Majiteľský panel v testovacej verzii poskytuje:
 - serverové pravidlá chatu: identita odosielateľa, zapnutie/vypnutie odosielania, slow mode a limit dĺžky správy;
 - editory katalógov misií, podnikov, vozidiel, nehnuteľností a predmetov;
 - prepínače a editory kontraktov, trezora, pretekárskych tratí, vplyvu štvrtí a burzy;
-- tvorbu/publikovanie/ukončenie udalostí, oznámenia a audit.
+- tvorbu/publikovanie/ukončenie udalostí, globálne pozastavenie nových registrácií, oznámenia a audit.
 
 Vypnutie katalógovej položky je preferované pred vymazaním, aby sa zachovali historické a vlastnícke väzby. Každá zmena katalógu je validovaná na serveri a auditovaná.
 
