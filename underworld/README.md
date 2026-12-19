@@ -22,6 +22,8 @@ Samostatná vývojová verzia novej Mafia Empire. Všetok kód, databáza a nasa
 - Sezónny vplyv organizácií nad šiestimi štvrťami.
 - Serverové checkpointové preteky s kontrolou poradia a času.
 - Mestská burza a časované aukcie zberateľských predmetov.
+- Hlásenia hráčov s limitmi proti spamu, súkromným prístupom a auditom.
+- Serverový tréning schopností a úspechy s jednorazovými odmenami.
 
 ## Panel majiteľa
 
@@ -31,6 +33,7 @@ Majiteľský panel v testovacej verzii poskytuje:
 - roly tímu a individuálne povolenia/zákazy;
 - opravy profilov hráčov, moderovanie, súkromné nahlásenia, darovanie meny, nastavenia energie/cooldownu a XP krivky/limitu úrovne;
 - editor schopností s cenou tréningu, XP, cooldownom a maximálnou úrovňou;
+- globálne zapnutie/vypnutie a nastavenie rastu/stropu bonusov Jazdy a Vyjednávania;
 - editor úspechov s podmienkami a jednorazovými odmenami;
 - serverové pravidlá chatu: identita odosielateľa, zapnutie/vypnutie odosielania, slow mode a limit dĺžky správy;
 - editory katalógov misií, podnikov, vozidiel, nehnuteľností, predmetov a schopností;
