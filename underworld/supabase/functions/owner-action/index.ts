@@ -24,6 +24,7 @@ const allowed = new Set([
   "upsert_item",
   "update_player_profile",
   "upsert_skill",
+  "upsert_achievement",
 ]);
 
 Deno.serve(withSupabase(
@@ -67,6 +68,7 @@ Deno.serve(withSupabase(
     const isRaceAdminAction = body.action === "set_race_settings" || body.action === "upsert_race_track";
     const isMarketAdminAction = body.action === "set_market_settings";
     const isSkillAdminAction = body.action === "upsert_skill";
+    const isAchievementAdminAction = body.action === "upsert_achievement";
     const isCatalogAdminAction = ["upsert_mission", "upsert_business", "upsert_vehicle", "upsert_property", "upsert_item"].includes(body.action);
     const rpcName = isCatalogAdminAction
       ? "underworld_catalog_admin_action"
@@ -82,8 +84,10 @@ Deno.serve(withSupabase(
       ? "underworld_market_admin_action"
       : isSkillAdminAction
       ? "underworld_skill_admin_action"
+      : isAchievementAdminAction
+      ? "underworld_achievement_admin_action"
       : "underworld_owner_action";
-    const rpcArgs = isDistrictInfluenceAdminAction || isMarketAdminAction || isSkillAdminAction || isSkillAdminAction
+    const rpcArgs = isDistrictInfluenceAdminAction || isMarketAdminAction || isSkillAdminAction || isAchievementAdminAction || isSkillAdminAction
       ? { p_actor_id: actorId, p_payload: body.payload || {} }
       : { p_actor_id: actorId, p_action: body.action, p_payload: body.payload || {} };
     const { data, error } = await ctx.supabaseAdmin.rpc(rpcName, rpcArgs);
