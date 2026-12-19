@@ -458,3 +458,22 @@ test("owner controls are excluded from gameplay cooldown and owner panel modules
   assert.match(backend, /el\.dataset\.ownerCardTitle=title/);
   assert.match(backend, /item\.hidden=!match/);
 });
+
+test("owner organization management actions pass the edge-function allowlist", async () => {
+  const edge = await readFile(new URL("../supabase/functions/owner-action/index.ts", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261219003012_owner_organization_management.sql", import.meta.url), "utf8");
+  const actions = [
+    "organization_list",
+    "organization_update",
+    "organization_suspend",
+    "organization_restore",
+    "organization_remove_member",
+    "organization_transfer_leadership",
+  ];
+  for (const action of actions) {
+    assert.match(edge, new RegExp('"' + action + '"'));
+    assert.match(migration, new RegExp("'" + action + "'"));
+  }
+  assert.match(edge, /isOrganizationAdminAction/);
+  assert.match(edge, /underworld_organization_admin_action/);
+});
