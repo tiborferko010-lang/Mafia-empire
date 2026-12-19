@@ -11,7 +11,8 @@ The matrix below is the target product contract, not a claim that every row is a
 - Team roles and per-member permission grants/denies.
 - Player moderation, private report queue with owner resolution, and audited profile corrections.
 - Wallet grants and economy ledger visibility.
-- World settings: energy cap/regen, action cooldown, XP per level, maximum level, chat availability/slow mode/message length, and event pause.\n- Player skill training and owner-managed skill catalog (price, XP, cooldown, level cap).
+- World settings: energy cap/regen, action cooldown, XP per level, maximum level, chat availability/slow mode/message length, and event pause.
+- Player skill training and owner-managed skill catalog (price, XP, cooldown, level cap).
 - Core catalog editors: missions, businesses, vehicles, properties and inventory items.
 - Six new modules: contracts, live events, collectibles, district influence, checkpoint racing and marketplace/auctions, each with owner controls and a dedicated Slovak manual.
 - Announcements, event lifecycle and audit records.
