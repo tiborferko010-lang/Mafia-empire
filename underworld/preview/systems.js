@@ -10,7 +10,7 @@ const fmt=ms=>{let s=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(s/3
 const css=".uw-page{margin-top:14px}.uw-head{padding:22px;background:linear-gradient(110deg,#27100f,#111 75%);border-left:3px solid var(--red);margin-bottom:13px}.uw-head h2{font:800 26px Georgia,serif;color:var(--gold);margin:4px 0}.uw-head p{color:var(--muted);margin:0}.uw-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.uw-card{padding:17px;background:linear-gradient(145deg,#171514,#101010);border:1px solid var(--line);border-radius:7px}.uw-card h3{font:19px Georgia,serif;color:#e8d5b9;margin:0 0 8px}.uw-card p,.uw-muted{color:var(--muted);font-size:13px}.uw-card small{color:var(--gold)}.uw-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}.uw-row input,.uw-row select,.uw-card textarea,.uw-card input,.uw-card select{background:#090909;color:var(--text);border:1px solid #49372a;border-radius:4px;padding:10px;font:inherit;min-width:0}.uw-row input{flex:1}.uw-list{display:grid;gap:8px;margin-top:10px}.uw-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px;border:1px solid #30251e;background:#12100f;border-radius:5px}.uw-item small{display:block;color:var(--muted)}.uw-timer{font:24px Georgia,serif;color:var(--gold);letter-spacing:2px}.uw-tag{font-size:10px;color:var(--gold);border:1px solid #60472d;padding:4px 7px;border-radius:3px}.uw-owner{border-color:#75402b}.uw-notice{font-size:11px;color:#c5a77e;background:#211915;border:1px solid #4a3324;padding:10px;border-radius:4px;margin-top:12px}@media(max-width:720px){.uw-grid{grid-template-columns:1fr}.uw-head h2{font-size:22px}}";
 if(!$("#uwStyle")){const st=document.createElement("style");st.id="uwStyle";st.textContent=css;document.head.append(st)}
 const nav=$(".nav");if(!nav)return;
-const pages=[["Centrum služieb","✦"],["Štvrte mesta","⌖"],["Časovače","◷"],["Väzenie","▣"],["Volania","☎"],["Informácie","ⓘ"],["Pravidlá","§"],["Tím","♛"],["Správa hráčov","⚑"]];
+const pages=[["Centrum služieb","✦"],["Štvrte mesta","⌖"],["Časovače","◷"],["Väzenie","▣"],["Volania","☎"],["Informácie","ⓘ"],["Pravidlá","§"],["Tím","♛"]];
 pages.forEach(([name,ico])=>{if($('[data-uw="'+name+'"]',nav))return;const b=document.createElement("button");b.type="button";b.dataset.uw=name;b.innerHTML="<span>"+ico+"</span>"+name;nav.append(b);b.addEventListener("click",()=>render(name))});
 // Jeden spoločný cooldown pre herné akcie. Navigácia a chat zostávajú okamžité.
 let actionCooldownUntil=0,actionCooldownTimer=null;
@@ -23,7 +23,7 @@ document.addEventListener("click",event=>{
    if(typeof toast==="function")toast("Počkaj ešte "+Math.ceil(remaining/1000)+" s pred ďalšou akciou.");
    return;
  }
- const seconds=Math.max(0,Math.min(60,Number(window.underworldWorldSettings?.action_cooldown_seconds ?? state.clickCooldownSeconds)||0));
+ const seconds=Math.max(0,Math.min(60,Number(window.underworldWorldSettings?.action_cooldown_seconds ?? 3)||0));
  if(seconds===0)return;
  actionCooldownUntil=now+seconds*1000;
  if(actionCooldownTimer)clearInterval(actionCooldownTimer);
@@ -79,7 +79,9 @@ function servicesPage(){
   ["Zberateľský trezor","◇","Zbieranie vzácnych predmetov a rozširovanie osobnej kolekcie.","Serverový modul","Zberateľstvo"],
   ["Vplyv nad štvrťami","⌖","Sezónny vplyv organizácií, územné ciele a mestské rebríčky.","Serverový modul","Vplyv štvrtí"],
   ["Inventár a výbava","▣","Prehľad predmetov a správa hráčskeho inventára.","Serverový modul","Inventár"],
-  ["Pomoc a podpora hráčov","?","Priestor pre návody, hlásenia problémov a budúce požiadavky na podporu.","Pripravuje sa","Podpora"]
+  ["Hlásenia a podpora hráčov","?","Súkromné hlásenia problémov, stav riešenia a odpoveď majiteľa.","Serverový modul","Hlásenia"],
+  ["Schopnosti a tréning","✧","Tréning schopností, cooldowny a serverové bonusy Jazdy a Vyjednávania.","Serverový modul","Schopnosti"],
+  ["Úspechy a odmeny","★","Serverový postup, odomknutie a jednorazové odmeny.","Serverový modul","Úspechy"]
  ];
  const cards=services.map((s,i)=>'<article class="uw-card"><small>'+s[1]+' · SLUŽBA '+String(i+1).padStart(2,"0")+'</small><h3>'+s[0]+'</h3><p>'+s[2]+'</p><div class="uw-row"><span class="uw-tag">'+s[3]+'</span><span class="uw-tag">'+s[4]+'</span></div></article>').join("");
  mount("Centrum služieb",'<div class="uw-notice">Jedno miesto pre herné služby a rozšírenia. Označenie serverový modul znamená, že backendová časť existuje; neznamená automaticky, že každá obrazovka a každý používateľský scenár už prešli kompletným testom v prehliadači.</div><div class="uw-grid">'+cards+'</div><article class="uw-card" style="margin-top:12px"><h3>Ďalšie rozšírenia v pláne</h3><p>Osobné úlohy a kalendár, aukčné upozornenia, bezpečné výmeny medzi hráčmi, história transakcií, centrum hlásení, sezónne odznaky a prehľad herných štatistík.</p></article>');
