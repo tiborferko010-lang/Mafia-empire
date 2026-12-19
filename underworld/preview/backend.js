@@ -1725,8 +1725,6 @@ async function renderOwnerPanel() {
     {key:"rent_cash",label:"Nájom za interval",defaultValue:100,min:0,max:1000000},
     {key:"rent_interval_seconds",label:"Interval nájmu (sekundy)",defaultValue:3600,min:60,max:604800}
   ]);
-  const achievementsManual=document.createElement("a");achievementsManual.href="https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/09-uspechy-a-odmeny.md";achievementsManual.target="_blank";achievementsManual.rel="noopener noreferrer";achievementsManual.textContent="Manuál úspechov ↗";achievementsManual.style.cssText="display:block;margin:6px 0;color:#e0b35e;font-size:11px";
-  moduleCard.append(achievementsManual);
   addCatalogEditor("Editor úspechov","Majiteľ nastavuje podmienky a jednorazové odmeny za míľniky.",achievementsR.data||[],"upsert_achievement",[
     {key:"metric",label:"Podmienka",options:[["missions_completed","Dokončené mestské práce"],["businesses_owned","Vlastnené podniky"],["collectibles_found","Nájdené zberateľské predmety"],["races_completed","Dokončené preteky"],["events_claimed","Vyzdvihnuté udalosti"],["skills_total_level","Súčet úrovní schopností"],["player_level","Úroveň hráča"]]},
     {key:"threshold",label:"Cieľ",defaultValue:1,min:1,max:1000000},
@@ -1771,6 +1769,7 @@ async function renderOwnerPanel() {
     {title:"Aktívne serverové základy",items:[
       ["Účet, profil a postup","Registrácia, profil, úroveň, XP, rešpekt, energia a peňaženka.","Serverové dáta"],
       ["Schopnosti a tréning","Serverový tréning, XP, úrovne a cooldowny; majiteľ spravuje cenu a limity.","Aktívny serverový systém · majiteľský editor","https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/08-schopnosti-a-trening.md"],
+      ["Úspechy a odmeny","Serverový postup podľa misií, podnikov, predmetov, pretekov, udalostí a schopností.","Aktívny serverový systém · majiteľ spravuje ciele a odmeny","https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/09-uspechy-a-odmeny.md"],
       ["Misie a mestské práce","Katalóg úloh, prijatie a serverové vyhodnotenie odmien.","Serverové jadro; UI treba E2E overiť"],
       ["Podniky, majetok a inventár","Ekonomické systémy, vlastníctvo a predmety.","Serverové akcie podľa modulu"],
       ["Rodiny a organizácie","Členstvo, pozvánky, roly a rodinné priestory.","Serverové jadro"],
