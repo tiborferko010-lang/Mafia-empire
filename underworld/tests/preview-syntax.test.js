@@ -330,7 +330,7 @@ test("city map district pins use persistent server-backed travel", async () => {
 
 test("owner can pause new event registrations without blocking existing claims", async () => {
   const backend = await readFile(new URL("../preview/backend.js", import.meta.url), "utf8");
-  const migration = await readFile(new URL("../supabase/migrations/20261218235705_owner_event_module_pause_control.sql", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261219000059_owner_event_module_pause_control.sql", import.meta.url), "utf8");
   assert.match(backend, /Živé udalosti – hlavný prepínač/);
   assert.match(backend, /events_enabled/);
   assert.match(migration, /v_events_enabled/);
@@ -343,7 +343,7 @@ test("player reports are private, rate-limited and owner-resolved with an audit"
   const backend = await readFile(new URL("../preview/backend.js", import.meta.url), "utf8");
   const edge = await readFile(new URL("../supabase/functions/report-action/index.ts", import.meta.url), "utf8");
   const migration = await readFile(new URL("../supabase/migrations/20261219000207_server_backed_player_reports.sql", import.meta.url), "utf8");
-  const hardening = await readFile(new URL("../supabase/migrations/20261219000310_harden_player_report_rate_limits.sql", import.meta.url), "utf8");
+  const hardening = await readFile(new URL("../supabase/migrations/20261219000300_harden_player_report_rate_limits.sql", import.meta.url), "utf8");
   assert.match(backend, /renderSupportPage/);
   assert.match(backend, /Nahlásenia hráčov/);
   assert.match(edge, /underworld_report_action/);
@@ -366,7 +366,7 @@ test("skills are trained server-side and owner-editable with a dedicated manual"
   const backend = await readFile(new URL("../preview/backend.js", import.meta.url), "utf8");
   const edge = await readFile(new URL("../supabase/functions/skill-action/index.ts", import.meta.url), "utf8");
   const ownerAction = await readFile(new URL("../supabase/functions/owner-action/index.ts", import.meta.url), "utf8");
-  const migration = await readFile(new URL("../supabase/migrations/20261219000410_server_backed_skills_and_owner_editor.sql", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261219000417_server_backed_skills_and_owner_editor.sql", import.meta.url), "utf8");
   const manual = await readFile(new URL("../manuals/08-schopnosti-a-trening.md", import.meta.url), "utf8");
   assert.match(backend, /renderSkillsPage/);
   assert.match(backend, /Editor schopností/);
