@@ -8,7 +8,7 @@ Panel je určený iba účtu s dôveryhodnou rolou `owner`. Skrytie tlačidla v 
 - **Hráči a ekonomika:** oprava zobrazovaných profilových údajov, dočasný mute/ban, zrušenie obmedzení a pripísanie hotovosti/kreditov s dôvodom, účtovnou položkou a auditom.
 - **Svet a postup:** maximálna energia, interval regenerácie, klikací cooldown, XP krivka a limit úrovne.
 - **Chat:** vypnutie odosielania, slow mode 0–60 sekúnd a maximálna dĺžka správy 1–300 znakov; trigger viaže odosielateľa na autentifikovaného používateľa a serializuje kontrolu slow mode.
-- **Katalógy:** vytváranie a úprava misií, podnikov, vozidiel, nehnuteľností a predmetov vrátane cien, odmien, energie, rýchlosti a intervalov príjmu/nájmu. Položky sa vypínajú, nie mažú.
+- **Katalógy:** vytváranie a úprava misií, podnikov, vozidiel, nehnuteľností, predmetov a schopností vrátane cien, odmien, XP, cooldownov, rýchlosti a intervalov príjmu/nájmu. Položky sa vypínajú, nie mažú.
 - **Kontrakty:** globálny, denný a týždenný prepínač a editor cieľov, odmien a dostupnosti.
 - **Trezor:** prepínač, percentuálna šanca nálezu a editor predmetov, vzácnosti, váhy a dostupnosti.
 - **Vplyv štvrtí:** prepínač súťaže, body za prácu a hranice sezóny.
