@@ -87,7 +87,7 @@ Deno.serve(withSupabase(
       : isAchievementAdminAction
       ? "underworld_achievement_admin_action"
       : "underworld_owner_action";
-    const rpcArgs = isDistrictInfluenceAdminAction || isMarketAdminAction || isSkillAdminAction || isAchievementAdminAction || isSkillAdminAction
+    const rpcArgs = isDistrictInfluenceAdminAction || isMarketAdminAction || isSkillAdminAction || isAchievementAdminAction
       ? { p_actor_id: actorId, p_payload: body.payload || {} }
       : { p_actor_id: actorId, p_action: body.action, p_payload: body.payload || {} };
     const { data, error } = await ctx.supabaseAdmin.rpc(rpcName, rpcArgs);
