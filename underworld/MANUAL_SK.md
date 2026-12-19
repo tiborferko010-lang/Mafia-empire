@@ -97,7 +97,7 @@ Panel je dostupný iba účtu s rolou owner. Každý privilegovaný príkaz sa o
 - **Chat – pravidlá:** zapni/vypni odosielanie, nastav slow mode 0–60 sekúnd a maximálnu dĺžku správy 1–300 znakov. Server kontroluje limity aj pri súbežných požiadavkách.
 - **Nastavenia sveta:** nastav klikací cooldown 0–60 sekúnd, regeneráciu a maximum energie, XP potrebné na úroveň a maximálnu úroveň hráča. Zmena XP krivky sa používa pri odmenách z misií, kontraktov, udalostí a pretekov. Energia zostáva zachovaná.
 - **Oznámenia:** publikuj správu, pripni ju alebo nastav expiraciu.
-- **Udalosti:** vytvor koncept, publikuj ho alebo ukonči.
+- **Udalosti:** vytvor koncept, publikuj ho alebo ukonči. Globálnym prepínačom môžeš pozastaviť nové registrácie; hráči, ktorí sa už prihlásili, si môžu vyzdvihnúť platné odmeny.
 - **Katalógy hry:** upravuj misie, podniky, vozidlá, nehnuteľnosti a predmety. ID existujúcej položky sa nemení; položku vypni namiesto vymazania, aby sa zachovali vlastnícke a historické väzby.
 - **Nové moduly:** nastavuj kontrakty, zberateľský trezor, trate, vplyv štvrtí, burzu a udalosti v príslušných kartách majiteľského panelu. Pri každej zmene sa kontroluje rozsah hodnôt a zapisuje audit.
 - **Audit:** skontroluj posledné citlivé operácie.
