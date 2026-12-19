@@ -255,12 +255,13 @@ test("each new gameplay module is connected to its dedicated server action and m
   const manuals = [
     "01-kontrakty.md", "02-zive-udalosti.md", "03-zberatelsky-trezor.md",
     "04-vplyv-stvrtí.md", "05-podzemne-preteky.md", "06-mestska-burza.md",
+    "07-podpora-a-nahlasenia.md", "08-schopnosti-a-trening.md", "09-uspechy-a-odmeny.md",
   ];
   for (const file of manuals) {
     await readFile(new URL("../manuals/" + file, import.meta.url), "utf8");
     assert.ok(manual.includes(file), "main manual should link " + file);
   }
-  for (const action of ["market-action", "race-action", "district-influence-action", "collectible-action", "event-action"]) {
+  for (const action of ["market-action", "race-action", "district-influence-action", "collectible-action", "event-action", "skill-action", "achievement-action", "report-action"]) {
     assert.ok(backend.includes(action), "preview should call " + action);
   }
 });
