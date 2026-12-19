@@ -63,7 +63,7 @@ The owner cannot be demoted or modified by another team member. No role or permi
 | Voice/calls | Request, accept, reject, block | Configure availability and safety controls; review abuse reports | Call metadata and moderation, not private call content by default |
 | City and districts | Explore, travel, use district services | Create/edit/disable districts, descriptions, access and district events | World-content changes |
 | Missions and story | Accept, progress, claim valid rewards | Create/edit/publish/archive missions and balance rewards | Mission and reward changes |
-| Skills and progression | Train and unlock skills | Configure XP curves, caps and progression rules | Balance changes |
+| Skills and progression | Train and unlock skills | Configure XP curves, caps, skill bonus rates and progression rules | Balance changes |
 | Inventory and equipment | Earn, use, trade eligible items | Create items, configure drop rates and item availability | Item grants/removals |
 | Vehicles and garage | Own, maintain and customize vehicles | Catalog, prices, stats and availability | Catalog/balance changes |
 | Businesses and properties | Buy, operate, collect legitimate income | Catalog, ownership policy, costs, yields and suspensions | Ownership and economy changes |
