@@ -405,3 +405,24 @@ test("achievements use live server progress, one-time rewards and owner-managed 
   assert.ok(optimized.includes("underworld_achievement_action"));
   assert.match(manual, /Odmenu môžeš vyzdvihnúť iba raz/);
 });
+
+test("every core and new game system has its own manual linked in the owner catalogue", async () => {
+  const files = [
+    "01-kontrakty.md","02-zive-udalosti.md","03-zberatelsky-trezor.md","04-vplyv-stvrtí.md",
+    "05-podzemne-preteky.md","06-mestska-burza.md","07-podpora-a-nahlasenia.md","08-schopnosti-a-trening.md",
+    "09-uspechy-a-odmeny.md","10-ucet-postava-a-profil.md","11-mesto-a-stvrte.md","12-misie-a-postup.md",
+    "13-podniky-a-ekonomika.md","14-garaz-a-vozidla.md","15-inventar-a-nehnutelnosti.md",
+    "16-rodiny-a-organizacie.md","17-chat-a-komunita.md","18-panel-majitela-a-tim.md",
+    "19-rebricky-a-sezony.md","20-energia-a-casovace.md"
+  ];
+  const backend = await readFile(new URL("../preview/backend.js", import.meta.url), "utf8");
+  const mainManual = await readFile(new URL("../MANUAL_SK.md", import.meta.url), "utf8");
+  const readme = await readFile(new URL("../README.md", import.meta.url), "utf8");
+  for (const file of files) {
+    const manual = await readFile(new URL("../manuals/" + file, import.meta.url), "utf8");
+    assert.ok(manual.length > 200, file + " should contain a practical manual");
+    assert.ok(mainManual.includes("manuals/" + file), file + " must be linked from the main guide");
+    assert.ok(readme.includes("manuals/" + file), file + " must be linked from README");
+    assert.ok(backend.includes("manuals/" + file), file + " must be linked from owner catalogue");
+  }
+});
