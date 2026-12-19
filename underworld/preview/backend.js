@@ -384,7 +384,12 @@ async function renderFamilyPage() {
   head.append(title,subtitle);
   const grid = document.createElement("div"); grid.className = "feature-grid";
   const status = document.createElement("p"); status.className = "feature-meta"; status.textContent = "Načítavam členstvo…";
-  box.append(head,status,grid);
+  const searchWrap=document.createElement("div");searchWrap.style.cssText="display:flex;gap:10px;align-items:center;margin:10px 0 14px";
+  const ownerSearch=document.createElement("input");ownerSearch.type="search";ownerSearch.placeholder="Vyhľadať modul alebo nastavenie…";ownerSearch.setAttribute("aria-label","Vyhľadať v paneli majiteľa");ownerSearch.style.cssText="width:100%;padding:11px 13px;background:#090909;color:#fff;border:1px solid #59422a;border-radius:5px";
+  const ownerSearchCount=document.createElement("small");ownerSearchCount.className="feature-meta";ownerSearchCount.textContent="Všetky nastavenia";
+  searchWrap.append(ownerSearch,ownerSearchCount);
+  box.append(head,status,searchWrap,grid);
+  ownerSearch.addEventListener("input",()=>{const query=ownerSearch.value.trim().toLocaleLowerCase("sk");let visible=0;for(const item of grid.children){const match=(item.dataset.ownerCardTitle||"").toLocaleLowerCase("sk").includes(query);item.hidden=!match;if(match)visible++;}ownerSearchCount.textContent=query?("Zobrazené sekcie: "+visible):"Všetky nastavenia";});
   const stats = $(".stats"); if (stats) stats.after(box); else main.append(box);
 
   const { data: membership, error: memberError } = await supabase
@@ -1368,6 +1373,8 @@ async function renderOwnerPanel() {
 
   const card = (title,description) => {
     const el=document.createElement("article");el.className="panel feature-card";
+    const slug=title.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+    el.id="owner-module-"+slug;el.dataset.ownerCardTitle=title;
     const h=document.createElement("h3");h.textContent=title;
     const p=document.createElement("p");p.textContent=description;
     el.append(h,p);grid.append(el);return el;
