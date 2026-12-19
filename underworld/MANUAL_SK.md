@@ -203,7 +203,10 @@ Majiteľské práva nikdy nevkladaj do používateľských metadát, lokálneho 
 
 ## 17. Stav implementácie
 - **Serverové základy:** autentifikácia, profily, peňaženka, stav hráča, misie/ekonomické akcie, organizácie, garážové/majetkové/inventárové akcie a majiteľské operácie – podľa konkrétneho modulu.
-- **Prototyp / treba overiť v prehliadači:** niektoré vizuálne stránky, mapa, lokálne ukážkové prvky a časti správy.
-- **Serverové moduly v testovacej verzii:** denné/týždenné kontrakty, živé udalosti, zberateľský trezor, mestská burza a aukcie, sezónny vplyv rodín nad štvrťami a checkpointové preteky.
+- **Serverové moduly v testovacej verzii:** denné/týždenné kontrakty, živé udalosti, zberateľský trezor, mestská burza a aukcie, sezónny vplyv rodín, cestovanie medzi štvrťami, checkpointové preteky, hlásenia hráčov, tréning schopností a úspechy.
+- **Ekonomika a férovosť:** preteky počítajú bonus Jazdy; burza počíta zľavu Vyjednávania a blokuje vlastné nákupy/príhozy. Odmeny úspechov sú jednorazové a auditované. Hlásenia majú serverové limity a audit.
+- **Chat:** server overuje odosielateľa, čas a slow mode. Automatický browser smoke test overuje písanie a zobrazenie správy na desktope aj mobile; plný test prihlásenia a reálneho multiplayer chatu ešte treba doplniť.
+- **Panel majiteľa:** spravuje aktuálne serverové katalógy, odmeny, udalosti, ekonomické limity, chatové pravidlá, hlásenia, XP a cooldown. Delegované oprávnenia sú zatiaľ iba správa hráčov a moderovanie chatu; ostatné citlivé akcie sú majiteľské.
+- **Prototyp / treba ďalej overiť:** mapa je ilustrovaná 2D vizualizácia so serverovým presunom, nie plne simulované 2.5D mesto. Záznam volaní nie je reálne audio/video. Niektoré vizuálne stránky a lokálne ukážkové prvky ešte potrebujú plné browser E2E.
 - **Mestská burza a aukcie:** serverový modul s úschovou predmetov, rezerváciou príhozov, vysporiadaním aukcie a majiteľskými limitmi; pred verejným spustením potrebuje záťažové a súbežné transakčné testy.
-- Automatické unit/syntax/RBAC testy nie sú náhradou za reálne browser E2E, multiplayer, záťažové a bezpečnostné testy.
+- Automatické unit/syntax/RBAC a chat browser smoke testy nenahrádzajú kompletné login/owner E2E, multiplayer, záťažové a nezávislé bezpečnostné testy.
