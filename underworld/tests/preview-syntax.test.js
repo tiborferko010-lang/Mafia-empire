@@ -256,6 +256,10 @@ test("each new gameplay module is connected to its dedicated server action and m
     "01-kontrakty.md", "02-zive-udalosti.md", "03-zberatelsky-trezor.md",
     "04-vplyv-stvrtí.md", "05-podzemne-preteky.md", "06-mestska-burza.md",
     "07-podpora-a-nahlasenia.md", "08-schopnosti-a-trening.md", "09-uspechy-a-odmeny.md",
+    "10-ucet-postava-a-profil.md", "11-mesto-a-stvrte.md", "12-misie-a-postup.md",
+    "13-podniky-a-ekonomika.md", "14-garaz-a-vozidla.md", "15-inventar-a-nehnutelnosti.md",
+    "16-rodiny-a-organizacie.md", "17-chat-a-komunita.md", "18-panel-majitela-a-tim.md",
+    "19-rebricky-a-sezony.md", "20-energia-a-casovace.md",
   ];
   for (const file of manuals) {
     await readFile(new URL("../manuals/" + file, import.meta.url), "utf8");
