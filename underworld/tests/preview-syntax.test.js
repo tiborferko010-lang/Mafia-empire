@@ -374,6 +374,7 @@ test("skills are trained server-side and owner-editable with a dedicated manual"
   assert.match(backend, /clearInterval\(timer\)/);
   assert.match(edge, /underworld_skill_action/);
   assert.match(ownerAction, /upsert_skill/);
+  assert.match(ownerAction, /isDistrictInfluenceAdminAction \|\| isMarketAdminAction \|\| isSkillAdminAction/);
   assert.match(migration, /player_skills/);
   assert.match(migration, /training_cooldown_seconds/);
   assert.match(migration, /underworld_skill_admin_action/);
