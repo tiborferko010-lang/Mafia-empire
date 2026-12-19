@@ -69,6 +69,7 @@ Deno.serve(withSupabase(
     const isMarketAdminAction = body.action === "set_market_settings";
     const isSkillAdminAction = body.action === "upsert_skill";
     const isAchievementAdminAction = body.action === "upsert_achievement";
+    const isOrganizationAdminAction = ["organization_list","organization_update","organization_suspend","organization_restore","organization_remove_member","organization_transfer_leadership"].includes(body.action);
     const isCatalogAdminAction = ["upsert_mission", "upsert_business", "upsert_vehicle", "upsert_property", "upsert_item"].includes(body.action);
     const rpcName = isCatalogAdminAction
       ? "underworld_catalog_admin_action"
@@ -86,6 +87,8 @@ Deno.serve(withSupabase(
       ? "underworld_skill_admin_action"
       : isAchievementAdminAction
       ? "underworld_achievement_admin_action"
+      : isOrganizationAdminAction
+      ? "underworld_organization_admin_action"
       : "underworld_owner_action";
     const rpcArgs = isDistrictInfluenceAdminAction || isMarketAdminAction || isSkillAdminAction || isAchievementAdminAction
       ? { p_actor_id: actorId, p_payload: body.payload || {} }
