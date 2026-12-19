@@ -29,4 +29,4 @@ V paneli majiteľa otvor **Editor schopností**.
 
 ## Obmedzenia
 
-Bonusy Jazdy a Vyjednávania sú zapojené do serverových výpočtov. Charizma, Výdrž a Mechanika zatiaľ zvyšujú vlastný postup; ich bonusy ešte nie sú napojené na ďalšie herné systémy.
+Bonusy Jazdy a Vyjednávania sú zapojené do serverových výpočtov. Majiteľ ich môže globálne vypnúť a nastavovať percento za úroveň aj maximálny bonus v karte **Schopnosti – bonusy a vyváženie**. Charizma, Výdrž a Mechanika zatiaľ zvyšujú vlastný postup; ich bonusy ešte nie sú napojené na ďalšie herné systémy.
