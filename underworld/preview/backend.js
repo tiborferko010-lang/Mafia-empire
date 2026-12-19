@@ -1702,12 +1702,14 @@ async function renderOwnerPanel() {
   const moduleGroups=[
     {title:"Aktívne serverové základy",items:[
       ["Účet, profil a postup","Registrácia, profil, úroveň, XP, rešpekt, energia a peňaženka.","Serverové dáta"],
+      ["Schopnosti a tréning","Serverový tréning, XP, úrovne a cooldowny; majiteľ spravuje cenu a limity.","Aktívny serverový systém · majiteľský editor","https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/08-schopnosti-a-trening.md"],
       ["Misie a mestské práce","Katalóg úloh, prijatie a serverové vyhodnotenie odmien.","Serverové jadro; UI treba E2E overiť"],
       ["Podniky, majetok a inventár","Ekonomické systémy, vlastníctvo a predmety.","Serverové akcie podľa modulu"],
       ["Rodiny a organizácie","Členstvo, pozvánky, roly a rodinné priestory.","Serverové jadro"],
       ["Garáž a vozidlá","Vlastníctvo a výber vozidiel.","Serverové akcie; jazdný engine nie je hotový"],
       ["Chat a spoločenské funkcie","Miestnosti, identita odosielateľa a vzťahy hráčov.","Serverový chat; nemeníme jeho správanie"],
-      ["Svetové udalosti a oznámenia","Koncepty, publikovanie, ukončenie a oznamy.","Majiteľ spravuje v tomto paneli"]
+      ["Svetové udalosti a oznámenia","Koncepty, publikovanie, ukončenie a oznamy.","Majiteľ spravuje v tomto paneli"],
+      ["Podpora a nahlásenia","Súkromné nahlásenia hráčov, stav prípadu a odpoveď majiteľa.","Serverová fronta · owner only","https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/07-podpora-a-nahlasenia.md"]
     ]},
     {title:"Nové moduly – aktívne v testovacej verzii",items:[
       ["Denné a týždenné kontrakty","Serverové denné a týždenné ciele, progres z dokončených prác a jednorazové odmeny.","Aktívny serverový modul · majiteľské nastavenia a audit","https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/01-kontrakty.md"],
