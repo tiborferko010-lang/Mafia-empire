@@ -9,4 +9,6 @@ test("city map initializes current district from persistent server state", async
   assert.match(backend, /window\.underworldCurrentDistrict = currentDistrict/);
   assert.match(backend, /pin\.classList\.toggle\("active", pin\.dataset\.action === currentDistrict\)/);
   assert.match(html, /underworldDistrictInfluenceAction\("travel",\{district\}\)/);
+  assert.match(backend, /window\.underworldCurrentDistrict=district/);
+  assert.match(backend, /pin\.classList\.toggle\("active",pin\.dataset\.action===district\)/);
 });
