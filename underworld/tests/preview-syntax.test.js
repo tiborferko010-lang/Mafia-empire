@@ -380,3 +380,21 @@ test("skills are trained server-side and owner-editable with a dedicated manual"
   assert.match(migration, /underworld_skill_admin_action/);
   assert.match(manual, /Tréning neodoberá energiu/);
 });
+
+test("achievements use live server progress, one-time rewards and owner-managed targets", async () => {
+  const backend = await readFile(new URL("../preview/backend.js", import.meta.url), "utf8");
+  const edge = await readFile(new URL("../supabase/functions/achievement-action/index.ts", import.meta.url), "utf8");
+  const ownerAction = await readFile(new URL("../supabase/functions/owner-action/index.ts", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261219000845_server_backed_achievements_and_owner_editor.sql", import.meta.url), "utf8");
+  const fix = await readFile(new URL("../supabase/migrations/20261219000859_fix_achievement_board_progress_flags.sql", import.meta.url), "utf8");
+  const manual = await readFile(new URL("../manuals/09-uspechy-a-odmeny.md", import.meta.url), "utf8");
+  assert.match(backend, /renderAchievementsPage/);
+  assert.match(backend, /Editor úspechov/);
+  assert.match(backend, /manuals\/09-uspechy-a-odmeny\.md/);
+  assert.match(edge, /underworld_achievement_action/);
+  assert.match(ownerAction, /upsert_achievement/);
+  assert.match(migration, /player_achievements/);
+  assert.match(migration, /underworld_achievement_admin_action/);
+  assert.match(fix, /'unlocked',p\.progress>=a\.threshold/);
+  assert.match(manual, /Odmenu môžeš vyzdvihnúť iba raz/);
+});
