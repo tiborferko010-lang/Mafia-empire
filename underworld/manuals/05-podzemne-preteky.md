@@ -28,6 +28,7 @@ V paneli majiteľa otvor **Podzemné preteky – nastavenia** a **Editor pretek�
 - Počet checkpointov a odmeny sa načítavajú z databázového katalógu.
 - Odmena sa pripíše iba pri úspešnom dokončení posledného checkpointu.
 - Rebríček používa serverom uložené časy.
+- Schopnosť **Jazda** zvyšuje hotovostnú a XP odmenu o 1 % za úroveň, najviac o 20 %; bonus vypočíta server.
 
 ## Obmedzenia
 
