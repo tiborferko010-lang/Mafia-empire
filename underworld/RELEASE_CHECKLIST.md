@@ -11,7 +11,7 @@ This checklist is a hard gate. A green CI run or a live static preview is not a 
 - [ ] Complete browser signup, confirmation, login, logout and password-reset tests.
 
 ## Gameplay acceptance
-- [ ] Browser-test safe work missions, energy regeneration, action cooldowns and owner-configurable XP progression.
+- [ ] Browser-test safe work missions, energy regeneration, action cooldowns, owner-configurable XP progression and skill training.
 - [ ] Browser-test business purchase/income, garage purchase/selection, property purchase/rent and inventory purchase/use.
 - [ ] Verify ledger balances against wallet balances after every purchase/reward.
 - [ ] Browser-test profile privacy, friend requests, private enemy markers and leaderboard privacy.
