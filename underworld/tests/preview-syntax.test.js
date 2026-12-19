@@ -360,3 +360,19 @@ test("support reports have a standalone manual linked from player and owner docu
   assert.match(mainManual, /manuals\/07-podpora-a-nahlasenia\.md/);
   assert.match(manual, /Nahlásenia môže spravovať iba účet s dôveryhodnou rolou owner/);
 });
+
+test("skills are trained server-side and owner-editable with a dedicated manual", async () => {
+  const backend = await readFile(new URL("../preview/backend.js", import.meta.url), "utf8");
+  const edge = await readFile(new URL("../supabase/functions/skill-action/index.ts", import.meta.url), "utf8");
+  const ownerAction = await readFile(new URL("../supabase/functions/owner-action/index.ts", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261219000410_server_backed_skills_and_owner_editor.sql", import.meta.url), "utf8");
+  const manual = await readFile(new URL("../manuals/08-schopnosti-a-trening.md", import.meta.url), "utf8");
+  assert.match(backend, /renderSkillsPage/);
+  assert.match(backend, /Editor schopností/);
+  assert.match(edge, /underworld_skill_action/);
+  assert.match(ownerAction, /upsert_skill/);
+  assert.match(migration, /player_skills/);
+  assert.match(migration, /training_cooldown_seconds/);
+  assert.match(migration, /underworld_skill_admin_action/);
+  assert.match(manual, /Tréning neodoberá energiu/);
+});
