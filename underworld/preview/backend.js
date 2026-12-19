@@ -1318,7 +1318,7 @@ async function renderOwnerPanel() {
   const [playersR,teamR,settingsR,eventsR,auditR,contractsR,collectiblesR,raceTracksR,missionsR,businessesR,vehiclesR,propertiesR,itemsR,skillsR,achievementsR] = await Promise.all([
     supabase.from("profiles").select("id,username,display_name,bio,city,occupation,motto,visibility,created_at").order("created_at",{ascending:false}).limit(100),
     supabase.from("team_members").select("user_id,role,permission_grants,permission_denies,updated_at"),
-    supabase.from("world_settings").select("max_energy,energy_regen_seconds,action_cooldown_seconds,xp_per_level,max_player_level,chat_enabled,chat_slow_mode_seconds,chat_max_message_length,events_enabled,contracts_enabled,daily_contracts_enabled,weekly_contracts_enabled,collectibles_enabled,collectible_drop_chance,district_influence_enabled,influence_points_per_mission,influence_season_starts_at,influence_season_ends_at,races_enabled,market_enabled,market_fee_percent,market_max_active_listings,market_min_bid_increment").eq("id",1).single(),
+    supabase.from("world_settings").select("max_energy,energy_regen_seconds,action_cooldown_seconds,xp_per_level,max_player_level,skill_bonuses_enabled,driving_reward_bonus_percent_per_level,driving_reward_bonus_max_percent,negotiation_fee_discount_percent_per_level,negotiation_fee_discount_max_percent,chat_enabled,chat_slow_mode_seconds,chat_max_message_length,events_enabled,contracts_enabled,daily_contracts_enabled,weekly_contracts_enabled,collectibles_enabled,collectible_drop_chance,district_influence_enabled,influence_points_per_mission,influence_season_starts_at,influence_season_ends_at,races_enabled,market_enabled,market_fee_percent,market_max_active_listings,market_min_bid_increment").eq("id",1).single(),
     supabase.from("world_events").select("id,title,status,starts_at,ends_at").order("created_at",{ascending:false}).limit(10),
     supabase.from("audit_log").select("id,action,reason,created_at,target_id").order("created_at",{ascending:false}).limit(12),
     supabase.from("contract_catalog").select("id,period,title,description,target_count,reward_cash,reward_xp,reward_respect,enabled,sort_order").order("period").order("sort_order"),
@@ -1470,11 +1470,23 @@ async function renderOwnerPanel() {
     window.underworldWorldSettings=result.settings;showToast("Nastavenia sveta boli uložené.");await renderOwnerPanel();
   });
 
-
-
-
-
-
+  const skillBonusCard=card("Schopnosti – bonusy a vyváženie","Majiteľ nastavuje, či sa bonusy používajú, ich rast za úroveň a maximálny účinok.");
+  const skillBonusesEnabled=select(skillBonusCard,[["true","Bonusy schopností zapnuté"],["false","Bonusy schopností vypnuté"]]);skillBonusesEnabled.value=String(settings.skill_bonuses_enabled);
+  const drivingPerLevel=input(skillBonusCard,"Jazda – bonus odmeny za úroveň (%)","number",String(settings.driving_reward_bonus_percent_per_level),4);drivingPerLevel.min="0";drivingPerLevel.max="5";drivingPerLevel.step="0.05";
+  const drivingCap=input(skillBonusCard,"Jazda – maximálny bonus (%)","number",String(settings.driving_reward_bonus_max_percent),4);drivingCap.min="0";drivingCap.max="100";drivingCap.step="0.5";
+  const negotiationPerLevel=input(skillBonusCard,"Vyjednávanie – zľava poplatku za úroveň (p. b.)","number",String(settings.negotiation_fee_discount_percent_per_level),4);negotiationPerLevel.min="0";negotiationPerLevel.max="1";negotiationPerLevel.step="0.05";
+  const negotiationCap=input(skillBonusCard,"Vyjednávanie – maximálna zľava (p. b.)","number",String(settings.negotiation_fee_discount_max_percent),4);negotiationCap.min="0";negotiationCap.max="20";negotiationCap.step="0.5";
+  button(skillBonusCard,"Uložiť bonusy schopností",async()=>{
+    const result=await ownerAction("set_world_settings",{
+      skill_bonuses_enabled:skillBonusesEnabled.value==="true",
+      driving_reward_bonus_percent_per_level:Number(drivingPerLevel.value),
+      driving_reward_bonus_max_percent:Number(drivingCap.value),
+      negotiation_fee_discount_percent_per_level:Number(negotiationPerLevel.value),
+      negotiation_fee_discount_max_percent:Number(negotiationCap.value),
+      reason:"Nastavenie bonusov schopností"
+    });
+    window.underworldWorldSettings=result.settings;showToast("Bonusy schopností boli uložené.");await renderOwnerPanel();
+  });
 
   const chatSettingsCard=card("Chat – nastavenia a ochrana","Chat zostáva dostupný a čitateľný. Majiteľ môže vypnúť odosielanie, nastaviť krátky slow mode a maximálnu dĺžku správy.");
   const chatEnabled=select(chatSettingsCard,[["true","Chat zapnutý"],["false","Odosielanie vypnuté"]]);chatEnabled.value=String(settings.chat_enabled);
