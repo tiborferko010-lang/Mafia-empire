@@ -28,7 +28,8 @@ Deno.serve(withSupabase(
     if (!body || typeof body.action !== "string" || !allowed.has(body.action)) {
       return Response.json({ error: "Neznáma akcia schopností." }, { status: 400 });
     }
-    const skillId = typeof body.payload?.skill_id === "string" ? body.payload.skill_id : null;
+    const payload = body.payload || {};
+    const skillId = typeof payload.skill_id === "string" ? payload.skill_id : null;
     if (body.action === "train" && !skillId) return Response.json({ error: "Vyber schopnosť na tréning." }, { status: 400 });
     const { data, error } = await ctx.supabaseAdmin.rpc("underworld_skill_action", {
       p_user_id: userId,
