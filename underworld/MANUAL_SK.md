@@ -96,7 +96,8 @@ Panel je dostupný iba účtu s rolou owner. Každý privilegovaný príkaz sa o
 - **Tím a roly:** priraď zástupcu majiteľa, administrátora alebo moderátora. Rolu owner nemožno delegovať.
 - **Individuálne oprávnenia:** povoľ alebo zakáž správu hráčov (mute/ban) a moderovanie chatu (mute). Zákaz má prednosť; ostatné citlivé akcie zostávajú iba majiteľské.
 - **Ekonomika:** pripíš hráčovi hotovosť alebo kredity s dôvodom; transakcia sa zapíše do účtovnej knihy a auditu.
-- **Správa hráčov a profilov:** vyhľadaj hráča, oprav zobrazované meno, životopis, mesto, povolanie, motto alebo súkromie profilu. Používateľské meno a prihlasovacie údaje sa nemenia.\n- **Moderovanie:** mute alebo ban s dôvodom a časovým limitom; zrušenie obmedzení.
+- **Správa hráčov a profilov:** vyhľadaj hráča, oprav zobrazované meno, životopis, mesto, povolanie, motto alebo súkromie profilu. Používateľské meno a prihlasovacie údaje sa nemenia.
+- **Moderovanie:** mute alebo ban s dôvodom a časovým limitom; zrušenie obmedzení.
 - **Chat – pravidlá:** zapni/vypni odosielanie, nastav slow mode 0–60 sekúnd a maximálnu dĺžku správy 1–300 znakov. Server kontroluje limity aj pri súbežných požiadavkách.
 - **Nastavenia sveta:** nastav klikací cooldown 0–60 sekúnd, regeneráciu a maximum energie, XP potrebné na úroveň a maximálnu úroveň hráča. Zmena XP krivky sa používa pri odmenách z misií, kontraktov, udalostí a pretekov. Energia zostáva zachovaná.
 - **Oznámenia:** publikuj správu, pripni ju alebo nastav expiraciu.
