@@ -8,7 +8,7 @@
 4. Stlač **Trénovať**. Hotovosť sa odpočíta a XP sa pripíšu na serveri.
 5. Úroveň sa vypočíta podľa globálnej XP krivky a maximálnej úrovne konkrétnej schopnosti.
 
-Tréning neodoberá energiu. Každá schopnosť má vlastný časový limit; zmena hodín v prehliadači ho neobíde. **Jazda** zvyšuje hotovostnú a XP odmenu za dokončené preteky o 1 % za úroveň, najviac o 20 %.
+Tréning neodoberá energiu. Každá schopnosť má vlastný časový limit; zmena hodín v prehliadači ho neobíde. **Jazda** zvyšuje hotovostnú a XP odmenu za dokončené preteky o 1 % za úroveň, najviac o 20 %. **Vyjednávanie** znižuje poplatok predávajúceho na mestskej burze o 0,1 percentuálneho bodu za úroveň, najviac o 2 body.
 
 ## Majiteľ
 
@@ -29,4 +29,4 @@ V paneli majiteľa otvor **Editor schopností**.
 
 ## Obmedzenia
 
-Bonus Jazdy je už zapojený do serverových odmien pretekov. Charizma, Výdrž, Mechanika a Vyjednávanie zatiaľ zvyšujú vlastný postup; ich bonusy ešte nie sú napojené na všetky misie, opravy vozidiel a obchodné výpočty.
+Bonusy Jazdy a Vyjednávania sú zapojené do serverových výpočtov. Charizma, Výdrž a Mechanika zatiaľ zvyšujú vlastný postup; ich bonusy ešte nie sú napojené na ďalšie herné systémy.
