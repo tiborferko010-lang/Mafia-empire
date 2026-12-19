@@ -46,6 +46,7 @@ Vypnutie katalógovej položky je preferované pred vymazaním, aby sa zachovali
 - [Vplyv štvrtí](./manuals/04-vplyv-stvrtí.md)
 - [Podzemné preteky](./manuals/05-podzemne-preteky.md)
 - [Mestská burza a aukcie](./manuals/06-mestska-burza.md)
+- [Podpora a nahlásenia](./manuals/07-podpora-a-nahlasenia.md)
 - [Architektúra backendu](./BACKEND_ARCHITECTURE.md)
 - [Matica práv majiteľa](./OWNER_CONTROL_MATRIX.md)
 - [Brány vydania a regresné testy](./RELEASE_AND_REGRESSION_GATES.md)
@@ -55,7 +56,7 @@ Vypnutie katalógovej položky je preferované pred vymazaním, aby sa zachovali
 - Plné browser E2E testy registrácie, prihlásenia, chatu, herných akcií a majiteľského panelu na desktopoch aj mobiloch.
 - Záťažové a súbežné testy ekonomiky, aukcií, odmien a Realtime.
 - Kompletné nastavenie Auth e-mailov/redirect allowlistu a zapnutie ochrany pred uniknutými heslami v Supabase.
-- Kompletné nástroje pre históriu hráča, hlásenia, pokročilé hromadné operácie a plánované oznámenia.
+- Pokročilé hromadné operácie, plánované oznámenia a priraďovanie nahlásení moderátorom.
 - Overený backup/restore postup a bezpečnostná obnova; deštruktívny reset/restore nie je povolený.
 - Skutočný 2.5D pohyb po meste, NPC, fyzika jazdy, prítomnosť hráčov a hlasové/video klubové funkcie.
 
