@@ -28,7 +28,8 @@ Deno.serve(withSupabase(
     if (!body || typeof body.action !== "string" || !allowed.has(body.action)) {
       return Response.json({ error: "Neznáma akcia úspechov." }, { status: 400 });
     }
-    const achievementId = typeof body.payload?.achievement_id === "string" ? body.payload.achievement_id : null;
+    const payload = body.payload || {};
+    const achievementId = typeof payload.achievement_id === "string" ? payload.achievement_id : null;
     if (body.action === "claim" && !achievementId) return Response.json({ error: "Vyber úspech." }, { status: 400 });
     const { data, error } = await ctx.supabaseAdmin.rpc("underworld_achievement_action", {
       p_user_id: userId,
