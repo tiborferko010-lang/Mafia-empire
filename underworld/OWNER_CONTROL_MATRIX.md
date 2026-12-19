@@ -2,6 +2,29 @@
 
 This is the product contract for the new game. It applies only to Underworld and must never be implemented by changing the existing production game.
 
+## Current implementation status
+
+The matrix below is the target product contract, not a claim that every row is already complete.
+
+### Server-backed owner controls currently present in the preview
+- Trusted owner identity and owner-only server authorization.
+- Team roles and per-member permission grants/denies.
+- Player moderation and audited profile corrections.
+- Wallet grants and economy ledger visibility.
+- World settings: energy cap/regen, action cooldown, XP per level, maximum level, chat availability/slow mode/message length, and event pause.
+- Core catalog editors: missions, businesses, vehicles, properties and inventory items.
+- Six new modules: contracts, live events, collectibles, district influence, checkpoint racing and marketplace/auctions, each with owner controls and a dedicated Slovak manual.
+- Announcements, event lifecycle and audit records.
+
+### Still partial or not implemented as a server-authoritative owner workflow
+- District catalog editing and skill-definition/skill-training administration beyond the global XP curve.
+- Full organization/family administration and territory policy controls.
+- A dedicated jail/appeals system, voice/video calling, player reports/case management and advanced player-history tooling.
+- Scheduled announcement delivery, safe bulk operations, backup/restore and destructive world maintenance.
+- Some demo screens and reset utilities remain local-only; they must not be presented as real account/world operations.
+
+Only controls with a server action, authorization check, persistence and audit are considered implemented. A visible UI control alone is not sufficient.
+
 ## One authorization boundary
 
 Every write operation must pass through the same server-side authorization service. UI visibility is not authorization. The server derives the actor from the authenticated session, resolves the trusted owner identity, loads the actor's current role and individual overrides, checks the requested capability, validates the target and records an audit event.
