@@ -964,7 +964,7 @@ async function renderDistrictInfluencePage() {
     travel.disabled=board.current_district===district;
     travel.addEventListener("click",async()=>{
       travel.disabled=true;
-      try{await districtInfluenceAction("travel",{district});showToast("Presunul si sa do štvrte "+district+".");await renderDistrictInfluencePage();}
+      try{await districtInfluenceAction("travel",{district});window.underworldCurrentDistrict=district;document.querySelectorAll(".map-pin").forEach(pin=>pin.classList.toggle("active",pin.dataset.action===district));const marker=document.querySelector(".player-district-indicator");if(marker)marker.textContent="Štvrť: "+district;showToast("Presunul si sa do štvrte "+district+".");await renderDistrictInfluencePage();}
       catch(error){showToast(error?.message||"Presun sa nepodaril.");travel.disabled=false;}
     });
     card.append(travel);grid.append(card);
