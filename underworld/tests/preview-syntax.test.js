@@ -369,6 +369,7 @@ test("skills are trained server-side and owner-editable with a dedicated manual"
   const manual = await readFile(new URL("../manuals/08-schopnosti-a-trening.md", import.meta.url), "utf8");
   assert.match(backend, /renderSkillsPage/);
   assert.match(backend, /Editor schopností/);
+  assert.match(backend, /manuals\/08-schopnosti-a-trening\.md/);
   assert.match(backend, /__uwSkillTimers/);
   assert.match(backend, /clearInterval\(timer\)/);
   assert.match(edge, /underworld_skill_action/);
