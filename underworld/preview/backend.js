@@ -1257,11 +1257,8 @@ async function renderOwnerPanel() {
   const playerOptions = players.filter(p=>p.id!==currentUser.id).map(p=>[p.id,p.username]);
   const teamOptions = team.map(m=>[m.user_id,players.find(p=>p.id===m.user_id)?.username || m.user_id]);
   const permissionDefs = [
-    ["owner_panel:view","Zobraziť panel majiteľa"],["team:view","Zobraziť tím"],
-    ["players:manage","Spravovať hráčov"],["chat:moderate","Moderovať chat"],
-    ["reports:manage","Spravovať hlásenia"],["events:manage","Spravovať udalosti"],
-    ["economy:manage","Spravovať ekonomiku"],["content:manage","Spravovať obsah"],
-    ["announcements:manage","Spravovať oznámenia"]
+    ["players:manage","Spravovať hráčov (mute/ban)"],
+    ["chat:moderate","Moderovať chat (mute)"]
   ];
 
   const roleCard=card("Tím a roly","Priraď zástupcu, administrátora alebo moderátora. Rola majiteľa sa nedá prideliť.");
