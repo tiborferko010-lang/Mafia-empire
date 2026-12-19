@@ -7,6 +7,7 @@ Panel je určený iba účtu s dôveryhodnou rolou `owner`. Skrytie tlačidla v 
 - **Tím a oprávnenia:** pridelenie roly zástupcu/administrátora/moderátora a individuálne povolenia/zákazy. Owner-only práva sa nedajú delegovať; zákaz má prednosť.
 - **Hráči a ekonomika:** oprava zobrazovaných profilových údajov, dočasný mute/ban, zrušenie obmedzení a pripísanie hotovosti/kreditov s dôvodom, účtovnou položkou a auditom.
 - **Hlásenia:** súkromný zoznam posledných nahlásení, zmena stavu a riešenia s auditom; autor vidí iba vlastné hlásenia.
+- **Rodiny a organizácie:** prehľad členov, úprava názvu/opisu/limitu, pozastavenie/obnovenie, odobratie člena a prevod vedenia s dôvodom a auditom.
 - **Úspechy:** editor podmienok, cieľov, poradia a jednorazových odmien v hotovosti, XP a rešpekte; vyzdvihnutie je serverové a auditované.
 - **Svet a postup:** maximálna energia, interval regenerácie, klikací cooldown, XP krivka a limit úrovne; globálne zapnutie/vypnutie bonusov schopností a nastavenie rastu/stropu Jazdy a Vyjednávania.
 - **Chat:** vypnutie odosielania, slow mode 0–60 sekúnd a maximálna dĺžka správy 1–300 znakov; trigger viaže odosielateľa na autentifikovaného používateľa a serializuje kontrolu slow mode.
