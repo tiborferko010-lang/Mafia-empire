@@ -1373,7 +1373,7 @@ async function renderOwnerPanel() {
 
   const card = (title,description) => {
     const el=document.createElement("article");el.className="panel feature-card";
-    const slug=title.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+    const slug=title.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
     el.id="owner-module-"+slug;el.dataset.ownerCardTitle=title;
     const h=document.createElement("h3");h.textContent=title;
     const p=document.createElement("p");p.textContent=description;
