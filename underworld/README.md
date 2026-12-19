@@ -12,7 +12,7 @@ Samostatná vývojová verzia novej Mafia Empire. Všetok kód, databáza a nasa
 
 ## Serverové systémy
 
-- Účty, profil, postup postavy, peňaženka, účtovná kniha a serverové herné akcie.
+- Účty, profil, postup postavy, peňaženka, účtovná kniha, serverové herné akcie a samostatný tréning schopností.
 - Mestské práce/misie, podniky a príjmy, garáž a vozidlá, nehnuteľnosti a inventár.
 - Organizácie, členstvo, pozvánky, rodinný chat, globálny chat s Realtime.
 - Priateľstvá, súkromie profilu, rebríček, oznámenia a moderovanie.
@@ -29,7 +29,7 @@ Majiteľská rola sa overuje z dôveryhodných `app_metadata` na serveri. Majite
 
 Majiteľský panel v testovacej verzii poskytuje:
 - roly tímu a individuálne povolenia/zákazy;
-- opravy profilov hráčov, moderovanie, darovanie meny, nastavenia energie/cooldownu a XP krivky/limitu úrovne;
+- opravy profilov hráčov, moderovanie, súkromné nahlásenia, darovanie meny, nastavenia energie/cooldownu a XP krivky/limitu úrovne;\n- editor schopností s cenou tréningu, XP, cooldownom a maximálnou úrovňou;
 - serverové pravidlá chatu: identita odosielateľa, zapnutie/vypnutie odosielania, slow mode a limit dĺžky správy;
 - editory katalógov misií, podnikov, vozidiel, nehnuteľností a predmetov;
 - prepínače a editory kontraktov, trezora, pretekárskych tratí, vplyvu štvrtí a burzy;
@@ -47,6 +47,7 @@ Vypnutie katalógovej položky je preferované pred vymazaním, aby sa zachovali
 - [Podzemné preteky](./manuals/05-podzemne-preteky.md)
 - [Mestská burza a aukcie](./manuals/06-mestska-burza.md)
 - [Podpora a nahlásenia](./manuals/07-podpora-a-nahlasenia.md)
+- [Schopnosti a tréning](./manuals/08-schopnosti-a-trening.md)
 - [Architektúra backendu](./BACKEND_ARCHITECTURE.md)
 - [Matica práv majiteľa](./OWNER_CONTROL_MATRIX.md)
 - [Brány vydania a regresné testy](./RELEASE_AND_REGRESSION_GATES.md)
