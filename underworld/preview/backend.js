@@ -1673,7 +1673,8 @@ async function renderOwnerPanel() {
     {key:"cost_cash",label:"Cena tréningu",defaultValue:100,min:0,max:1000000},
     {key:"xp_per_training",label:"XP za tréning",defaultValue:25,min:1,max:100000},
     {key:"training_cooldown_seconds",label:"Prestávka (sekundy)",defaultValue:1800,min:0,max:86400},
-    {key:"max_level",label:"Maximálna úroveň schopnosti",defaultValue:20,min:1,max:100}
+    {key:"max_level",label:"Maximálna úroveň schopnosti",defaultValue:20,min:1,max:100},
+    {key:"sort_order",label:"Poradie v zozname",defaultValue:100,min:0,max:10000}
   ]);
   addCatalogEditor("Editor predmetov inventára","Majiteľ nastavuje cenu a obnovu energie pri použití predmetu.",itemsR.data||[],"upsert_item",[
     {key:"cost_cash",label:"Cena predmetu",defaultValue:100,min:0,max:1000000},
