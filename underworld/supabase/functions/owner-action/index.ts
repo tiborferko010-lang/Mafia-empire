@@ -23,6 +23,7 @@ const allowed = new Set([
   "upsert_property",
   "upsert_item",
   "update_player_profile",
+  "upsert_skill",
 ]);
 
 Deno.serve(withSupabase(
@@ -65,6 +66,7 @@ Deno.serve(withSupabase(
     const isDistrictInfluenceAdminAction = body.action === "set_district_influence_settings";
     const isRaceAdminAction = body.action === "set_race_settings" || body.action === "upsert_race_track";
     const isMarketAdminAction = body.action === "set_market_settings";
+    const isSkillAdminAction = body.action === "upsert_skill";
     const isCatalogAdminAction = ["upsert_mission", "upsert_business", "upsert_vehicle", "upsert_property", "upsert_item"].includes(body.action);
     const rpcName = isCatalogAdminAction
       ? "underworld_catalog_admin_action"
@@ -78,6 +80,8 @@ Deno.serve(withSupabase(
       ? "underworld_race_admin_action"
       : isMarketAdminAction
       ? "underworld_market_admin_action"
+      : isSkillAdminAction
+      ? "underworld_skill_admin_action"
       : "underworld_owner_action";
     const rpcArgs = isDistrictInfluenceAdminAction || isMarketAdminAction
       ? { p_actor_id: actorId, p_payload: body.payload || {} }
