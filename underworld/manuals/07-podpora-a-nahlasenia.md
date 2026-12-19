@@ -29,7 +29,7 @@ V paneli majiteľa otvor **Nahlásenia hráčov**.
 - Hráč vidí iba vlastné nahlásenia a odpovede.
 - Ostatní hráči nevidia cudzie nahlásenia.
 - Nahlásenie nemôže byť vytvorené na vlastný účet.
-- Server povoľuje najviac jedno nové nahlásenie za 30 sekúnd a najviac 10 otvorených/v riešení na hráča.
+- Server povoľuje najviac jedno nové nahlásenie za 30 sekúnd, najviac 5 nahlásení za hodinu a najviac 10 otvorených/v riešení na hráča.
 - Prihlásený používateľ je určený serverovou reláciou; klient si nemôže podvrhnúť odosielateľa.
 
 ## Obmedzenia
