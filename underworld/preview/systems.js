@@ -17,6 +17,8 @@ let actionCooldownUntil=0,actionCooldownTimer=null;
 document.addEventListener("click",event=>{
  const button=event.target.closest("button.action");
  if(!button||!document.querySelector(".main")?.contains(button))return;
+ // Administrátorské operácie nesmú zdediť herný klikací cooldown.
+ if(button.closest("#underworldOwner,#underworldTeamPanel"))return;
  const now=Date.now(),remaining=actionCooldownUntil-now;
  if(remaining>0){
    event.preventDefault();event.stopImmediatePropagation();
