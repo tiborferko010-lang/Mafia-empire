@@ -6,6 +6,7 @@ try {
   for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
     const page = await browser.newPage({ viewport });
     await page.goto(process.env.UNDERWORLD_BASE_URL || "http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+    await page.locator("#underworld-chat-readability").waitFor({ state: "attached", timeout: 15000 });
     const input = page.locator("#chatInput");
     await input.waitFor({ state: "visible", timeout: 15000 });
     const typed = "Skúšobná správa Underworld";
