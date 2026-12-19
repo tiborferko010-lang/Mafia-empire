@@ -33,7 +33,7 @@ Mesto Lost Heaven má šesť oblastí:
 - **Kasíno** – spoločenské a eventové miesto v hernom svete.
 - **Predmestie** – bývanie a pokojnejšie aktivity.
 
-Mapa je zatiaľ ilustrovaný prototyp s klikateľnými bodmi, nie plne simulované 2.5D mesto.
+Mapa je ilustrovaná 2D vizualizácia, nie plne simulované 2.5D mesto. Kliknutie na bod štvrte však vykoná serverový presun a aktuálna štvrť sa zvýrazní. Presun používa herný cooldown, ale neodoberá energiu. Vypnutie súťaže o vplyv štvrtí neblokuje cestovanie.
 
 ## 4. Príbehové misie a mestské práce
 - Misie sú príbehová línia; mestské práce sú opakované úlohy.
@@ -159,7 +159,7 @@ Majiteľské práva nikdy nevkladaj do používateľských metadát, lokálneho 
 **Stav: serverový sezónny rebríček a bodovanie rodín sú implementované v testovacej verzii.**
 
 - Hra zobrazuje šesť štvrtí: Centrum, Prístav, Malá Itália, Priemyselná zóna, Kasíno a Predmestie.
-- Hráč si môže zmeniť aktuálnu štvrť. Presun rešpektuje spoločný klikací cooldown, ale neodoberá energiu.
+- Hráč si môže zmeniť aktuálnu štvrť priamo na mape alebo v prehľade štvrtí. Presun rešpektuje spoločný klikací cooldown, ale neodoberá energiu a funguje aj vtedy, keď majiteľ vypne bodovaciu súťaž.
 - Keď člen rodiny dokončí mestskú prácu, server pripočíta nastavený počet bodov jeho rodine v aktuálnej štvrti.
 - Bodovanie sa zapisuje k sezóne a ku konkrétnej misii; opakované spracovanie tej istej misie body nepridá druhýkrát.
 - Rebríček zobrazuje rodiny zoradené podľa bodov v každej štvrti. Hráč bez rodiny môže štvrte navštevovať, ale jeho práce sa do rodinného rebríčka nezapočítajú.
