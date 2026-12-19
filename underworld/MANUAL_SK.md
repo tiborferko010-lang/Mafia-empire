@@ -93,14 +93,14 @@ Mapa je ilustrovaná 2D vizualizácia, nie plne simulované 2.5D mesto. Kliknuti
 ## 14. Panel majiteľa
 Panel je dostupný iba účtu s rolou owner. Každý privilegovaný príkaz sa overuje na serveri.
 - **Tím a roly:** priraď zástupcu majiteľa, administrátora alebo moderátora. Rolu owner nemožno delegovať.
-- **Individuálne oprávnenia:** povoľ alebo zakáž konkrétne delegovateľné práva. Zákaz má prednosť.
+- **Individuálne oprávnenia:** povoľ alebo zakáž správu hráčov (mute/ban) a moderovanie chatu (mute). Zákaz má prednosť; ostatné citlivé akcie zostávajú iba majiteľské.
 - **Ekonomika:** pripíš hráčovi hotovosť alebo kredity s dôvodom; transakcia sa zapíše do účtovnej knihy a auditu.
-- **Správa hráčov a profilov:** vyhľadaj hráča, oprav zobrazované meno, životopis, mesto, povolanie, motto alebo súkromie profilu. Používateľské meno a prihlasovacie údaje sa nemenia.\n- **Chat:** zapni/vypni odosielanie, nastav slow mode 0–60 sekúnd a maximálnu dĺžku správy. Server viaže meno, účet a čas správy na prihláseného hráča; klient ich nemôže podvrhnúť.\n- **Moderovanie:** mute alebo ban s dôvodom a časovým limitom; zrušenie obmedzení.
+- **Správa hráčov a profilov:** vyhľadaj hráča, oprav zobrazované meno, životopis, mesto, povolanie, motto alebo súkromie profilu. Používateľské meno a prihlasovacie údaje sa nemenia.\n- **Moderovanie:** mute alebo ban s dôvodom a časovým limitom; zrušenie obmedzení.
 - **Chat – pravidlá:** zapni/vypni odosielanie, nastav slow mode 0–60 sekúnd a maximálnu dĺžku správy 1–300 znakov. Server kontroluje limity aj pri súbežných požiadavkách.
 - **Nastavenia sveta:** nastav klikací cooldown 0–60 sekúnd, regeneráciu a maximum energie, XP potrebné na úroveň a maximálnu úroveň hráča. Zmena XP krivky sa používa pri odmenách z misií, kontraktov, udalostí a pretekov. Energia zostáva zachovaná.
 - **Oznámenia:** publikuj správu, pripni ju alebo nastav expiraciu.
 - **Udalosti:** vytvor koncept, publikuj ho alebo ukonči. Globálnym prepínačom môžeš pozastaviť nové registrácie; hráči, ktorí sa už prihlásili, si môžu vyzdvihnúť platné odmeny.
-- **Katalógy hry:** upravuj misie, podniky, vozidlá, nehnuteľnosti a predmety. ID existujúcej položky sa nemení; položku vypni namiesto vymazania, aby sa zachovali vlastnícke a historické väzby.
+- **Katalógy hry:** upravuj misie, podniky, vozidlá, nehnuteľnosti, predmety a schopnosti. ID existujúcej položky sa nemení; položku vypni namiesto vymazania, aby sa zachovali vlastnícke a historické väzby.
 - **Nové moduly:** nastavuj kontrakty, zberateľský trezor, trate, vplyv štvrtí, burzu a udalosti v príslušných kartách majiteľského panelu. Pri každej zmene sa kontroluje rozsah hodnôt a zapisuje audit.
 - **Audit:** skontroluj posledné citlivé operácie.
 
