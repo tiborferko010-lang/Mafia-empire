@@ -976,12 +976,13 @@ async function renderDistrictInfluencePage() {
   const status=document.createElement("p");status.className="feature-meta";status.textContent="Načítavam sezónu a rebríčky…";box.append(status);
   let board;
   try{board=await districtInfluenceAction("get_board");}catch(error){status.textContent="Vplyv štvrtí sa nepodarilo načítať: "+(error?.message||"chyba servera");return;}
-  if(!board?.enabled){status.textContent="Súťaž o vplyv štvrtí je momentálne vypnutá majiteľom.";return;}
+  const contestEnabled=!!board?.enabled;
+  status.textContent=contestEnabled?"Prehľad sezóny a vplyvu rodín.":"Súťaž o vplyv je vypnutá; cestovanie medzi štvrťami zostáva dostupné.";
   const summary=document.createElement("article");summary.className="panel feature-card";
   const current=document.createElement("h3");current.textContent="Tvoja poloha: "+(board.current_district||"Neznáma štvrť");
   const org=document.createElement("p");org.textContent=board.organization_name?"Rodina: "+board.organization_name:"Nie si členom žiadnej rodiny. Vplyv získavajú iba členovia organizácií.";
   const season=document.createElement("small");season.className="feature-meta";
-  season.textContent="Sezóna: "+new Date(board.season_starts_at).toLocaleDateString("sk-SK")+" – "+new Date(board.season_ends_at).toLocaleDateString("sk-SK")+" · "+board.points_per_mission+" bodov za dokončenú prácu.";
+  season.textContent=contestEnabled?"Sezóna: "+new Date(board.season_starts_at).toLocaleDateString("sk-SK")+" – "+new Date(board.season_ends_at).toLocaleDateString("sk-SK")+" · "+board.points_per_mission+" bodov za dokončenú prácu.":"Bodovacia súťaž je vypnutá. Presuny medzi štvrťami fungujú ďalej.";
   summary.append(current,org,season);box.append(summary);
   const names=["Centrum","Prístav","Malá Itália","Priemyselná zóna","Kasíno","Predmestie"];
   const scores=Array.isArray(board.scores)?board.scores:[];
@@ -989,7 +990,7 @@ async function renderDistrictInfluencePage() {
   for(const district of names){
     const card=document.createElement("article");card.className="panel feature-card";
     const h=document.createElement("h3");h.textContent=district;
-    const entries=scores.filter(item=>item.district===district).slice(0,5);
+    const entries=contestEnabled?scores.filter(item=>item.district===district).slice(0,5):[];
     card.append(h);
     if(entries.length){
       for(const entry of entries){
@@ -997,7 +998,7 @@ async function renderDistrictInfluencePage() {
         row.textContent=entry.rank+". "+entry.organization_name+" · "+formatGrouped(entry.points)+" bodov";card.append(row);
       }
     }else{
-      const empty=document.createElement("p");empty.className="feature-meta";empty.textContent="Zatiaľ bez vplyvu.";card.append(empty);
+      const empty=document.createElement("p");empty.className="feature-meta";empty.textContent=contestEnabled?"Zatiaľ bez vplyvu.":"Bodovanie je vypnuté.";card.append(empty);
     }
     const travel=document.createElement("button");travel.type="button";travel.className="action";
     travel.textContent=board.current_district===district?"Nachádzaš sa tu":"Presunúť sa sem";
@@ -1009,7 +1010,7 @@ async function renderDistrictInfluencePage() {
     });
     card.append(travel);grid.append(card);
   }
-  if(!board.organization_id){const note=document.createElement("p");note.className="feature-meta";note.textContent="Pridaj sa do rodiny, aby sa tvoje dokončené práce započítavali do jej vplyvu.";box.append(note);}
+  if(contestEnabled&&!board.organization_id){const note=document.createElement("p");note.className="feature-meta";note.textContent="Pridaj sa do rodiny, aby sa tvoje dokončené práce započítavali do jej vplyvu.";box.append(note);}
 }
 
 async function renderCollectiblesPage() {
