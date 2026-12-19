@@ -68,6 +68,32 @@ async function districtInfluenceAction(action,payload={}) {
 }
 window.underworldDistrictInfluenceAction=districtInfluenceAction;
 
+async function travelToDistrict(district,refreshInfluence=false) {
+  if(!currentUser)throw new Error("Na cestovanie sa najprv prihlás.");
+  const allowed=["Centrum","Prístav","Malá Itália","Priemyselná zóna","Kasíno","Predmestie"];
+  if(!allowed.includes(district))throw new Error("Neznáma mestská štvrť.");
+  await districtInfluenceAction("travel",{district});
+  window.underworldCurrentDistrict=district;
+  document.querySelectorAll(".map-pin").forEach(pin=>pin.classList.toggle("active",pin.dataset.action===district));
+  const marker=document.querySelector(".player-district-indicator");
+  if(marker)marker.textContent="Štvrť: "+district;
+  showToast("Presunul si sa do štvrte "+district+".");
+  if(refreshInfluence)await renderDistrictInfluencePage();
+  return district;
+}
+window.underworldTravelToDistrict=travelToDistrict;
+document.querySelectorAll(".map-pin").forEach(pin=>{
+  if(pin.dataset.serverTravelAttached)return;
+  pin.dataset.serverTravelAttached="1";
+  pin.addEventListener("click",async event=>{
+    event.preventDefault();
+    pin.disabled=true;
+    try{await travelToDistrict(pin.dataset.action);}
+    catch(error){showToast(error?.message||"Presun sa nepodaril.");}
+    finally{pin.disabled=false;}
+  });
+});
+
 async function collectibleAction() {
   const {data,error}=await supabase.functions.invoke("collectible-action",{body:{}});
   if(error)throw error;
@@ -1006,8 +1032,9 @@ async function renderDistrictInfluencePage() {
     travel.disabled=board.current_district===district;
     travel.addEventListener("click",async()=>{
       travel.disabled=true;
-      try{await districtInfluenceAction("travel",{district});window.underworldCurrentDistrict=district;document.querySelectorAll(".map-pin").forEach(pin=>pin.classList.toggle("active",pin.dataset.action===district));const marker=document.querySelector(".player-district-indicator");if(marker)marker.textContent="Štvrť: "+district;showToast("Presunul si sa do štvrte "+district+".");await renderDistrictInfluencePage();}
-      catch(error){showToast(error?.message||"Presun sa nepodaril.");travel.disabled=false;}
+      try{await travelToDistrict(district,true);}
+      catch(error){showToast(error?.message||"Presun sa nepodaril.");}
+      finally{travel.disabled=false;}
     });
     card.append(travel);grid.append(card);
   }
