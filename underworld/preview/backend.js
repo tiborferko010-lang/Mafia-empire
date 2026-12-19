@@ -1366,6 +1366,45 @@ async function renderOwnerPanel() {
     ["chat:moderate","Moderovať chat (mute)"]
   ];
 
+  const organizationData=await ownerAction("organization_list",{});
+  const organizationCard=card("Rodiny a organizácie","Majiteľ môže upraviť názov, opis a limit členov, pozastaviť alebo obnoviť rodinu, odobrať člena a previesť vedenie.");
+  const organizations=organizationData.organizations||[];
+  if(!organizations.length){const empty=document.createElement("p");empty.textContent="Zatiaľ neexistuje žiadna rodina.";organizationCard.append(empty);}
+  for(const org of organizations){
+    const box=document.createElement("section");box.style.cssText="margin:12px 0;padding:12px;border:1px solid #55432b;border-radius:6px;background:#0d0b0a";
+    const head=document.createElement("strong");head.textContent=org.name+" · "+(org.status==="suspended"?"POZASTAVENÁ":"AKTÍVNA")+" · "+org.member_count+"/"+org.member_limit+" členov";box.append(head);
+    const name=input(box,"Názov rodiny", "text",org.name,40);
+    const description=input(box,"Opis rodiny","text",org.description||"",280);
+    const memberLimit=input(box,"Limit členov (2–100)","number",String(org.member_limit),3);memberLimit.min="2";memberLimit.max="100";
+    const reason=input(box,"Dôvod zmeny (povinný)","text","Nastavenie majiteľom",280);
+    button(box,"Uložiť nastavenia rodiny",async()=>{
+      await ownerAction("organization_update",{organization_id:org.id,name:name.value,description:description.value,member_limit:Number(memberLimit.value),reason:reason.value});
+      showToast("Nastavenia rodiny boli uložené.");await renderOwnerPanel();
+    });
+    button(box,org.status==="suspended"?"Obnoviť rodinu":"Pozastaviť rodinu",async()=>{
+      const action=org.status==="suspended"?"organization_restore":"organization_suspend";
+      await ownerAction(action,{organization_id:org.id,reason:reason.value});
+      showToast(org.status==="suspended"?"Rodina bola obnovená.":"Rodina bola pozastavená.");await renderOwnerPanel();
+    });
+    const membersTitle=document.createElement("p");membersTitle.textContent="Členovia";membersTitle.style.cssText="margin:12px 0 5px;color:#d9bd88;font-weight:700";box.append(membersTitle);
+    for(const member of org.members||[]){
+      const row=document.createElement("div");row.style.cssText="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #30251d";
+      const label=document.createElement("span");label.style.flex="1";label.textContent=(member.username||member.user_id)+" · "+(member.role==="leader"?"vodca":"člen");row.append(label);
+      if(member.role!=="leader"){
+        button(row,"Odobrať člena",async()=>{
+          await ownerAction("organization_remove_member",{organization_id:org.id,target_user_id:member.user_id,reason:reason.value});
+          showToast("Člen bol odobratý.");await renderOwnerPanel();
+        });
+        button(row,"Odovzdať vedenie",async()=>{
+          await ownerAction("organization_transfer_leadership",{organization_id:org.id,target_user_id:member.user_id,reason:reason.value});
+          showToast("Vedenie rodiny bolo prevedené.");await renderOwnerPanel();
+        });
+      }
+      box.append(row);
+    }
+    organizationCard.append(box);
+  }
+
   const roleCard=card("Tím a roly","Priraď zástupcu, administrátora alebo moderátora. Rola majiteľa sa nedá prideliť.");
   if(playerOptions.length){
     const target=select(roleCard,playerOptions);
