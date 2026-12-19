@@ -9,7 +9,7 @@ The matrix below is the target product contract, not a claim that every row is a
 ### Server-backed owner controls currently present in the preview
 - Trusted owner identity and owner-only server authorization.
 - Team roles and per-member permission grants/denies.
-- Player moderation and audited profile corrections.
+- Player moderation, private report queue with owner resolution, and audited profile corrections.
 - Wallet grants and economy ledger visibility.
 - World settings: energy cap/regen, action cooldown, XP per level, maximum level, chat availability/slow mode/message length, and event pause.
 - Core catalog editors: missions, businesses, vehicles, properties and inventory items.
@@ -19,7 +19,7 @@ The matrix below is the target product contract, not a claim that every row is a
 ### Still partial or not implemented as a server-authoritative owner workflow
 - District catalog editing and skill-definition/skill-training administration beyond the global XP curve.
 - Full organization/family administration and territory policy controls.
-- A dedicated jail/appeals system, voice/video calling, player reports/case management and advanced player-history tooling.
+- A dedicated jail/appeals system, voice/video calling, moderator assignment for reports, report attachments and advanced player-history tooling.
 - Scheduled announcement delivery, safe bulk operations, backup/restore and destructive world maintenance.
 - Some demo screens and reset utilities remain local-only; they must not be presented as real account/world operations.
 
