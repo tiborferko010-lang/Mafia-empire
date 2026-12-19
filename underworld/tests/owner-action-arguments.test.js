@@ -22,4 +22,5 @@ test("owner action sends exact arguments for every RPC signature", async () => {
   assert.match(achievements, /underworld_achievement_admin_action\(p_actor_id uuid, p_payload jsonb/);
   assert.match(district, /underworld_district_influence_admin_action\(p_actor_id uuid, p_payload jsonb/);
   assert.match(market, /underworld_market_admin_action\(p_actor_id uuid, p_payload jsonb/);
+  assert.match(organizations, /underworld_organization_admin_action\(p_actor_id uuid,p_action text,p_payload jsonb/);
 });
