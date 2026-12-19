@@ -3,7 +3,7 @@
 ## Prihlásenie majiteľa
 - Majiteľská rola sa odvodzuje z dôveryhodných Supabase app_metadata, nie z formulára v prehliadači.
 - Po pridelení roly sa odhlás a znovu prihlás, aby sa obnovili session claims.
-- Len majiteľ môže meniť roly, individuálne oprávnenia a owner-only nastavenia.
+- Len majiteľ môže meniť roly, individuálne oprávnenia a owner-only nastavenia.\n- Delegovateľné oprávnenia sú zatiaľ správa hráčov (mute/ban) a moderovanie chatu (mute); ostatné citlivé akcie zostávajú iba majiteľské.
 
 ## Hlavné nástroje
 - Tím, roly a individuálne povolenia/zákazy.
