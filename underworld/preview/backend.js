@@ -1344,6 +1344,7 @@ async function renderOwnerPanel() {
   let reportRows=[];
   try{const reportResult=await reportAction("admin_list");reportRows=reportResult?.reports||[];}catch(error){reportRows=[];}
   const reportsCard=card("Nahlásenia hráčov","Súkromná fronta podpory. Hráč vidí iba vlastné nahlásenia; spravovať ich môže iba majiteľ.");
+  const reportsManual=document.createElement("a");reportsManual.href="https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/07-podpora-a-nahlasenia.md";reportsManual.target="_blank";reportsManual.rel="noopener noreferrer";reportsManual.textContent="Manuál podpory ↗";reportsManual.style.cssText="display:block;margin:6px 0;color:#e0b35e;font-size:11px";reportsCard.append(reportsManual);
   if(!reportRows.length){const empty=document.createElement("p");empty.className="feature-meta";empty.textContent="Žiadne otvorené ani historické nahlásenia.";reportsCard.append(empty);}
   for(const report of reportRows){
     const row=document.createElement("div");row.style.cssText="padding:10px 0;border-bottom:1px solid #49372a";
