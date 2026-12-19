@@ -351,3 +351,12 @@ test("player reports are private, rate-limited and owner-resolved with an audit"
   assert.match(migration, /audit_log/);
   assert.match(hardening, /Pred ďalším nahlásením chvíľu počkaj/);
 });
+
+test("support reports have a standalone manual linked from player and owner documentation", async () => {
+  const backend = await readFile(new URL("../preview/backend.js", import.meta.url), "utf8");
+  const mainManual = await readFile(new URL("../MANUAL_SK.md", import.meta.url), "utf8");
+  const manual = await readFile(new URL("../manuals/07-podpora-a-nahlasenia.md", import.meta.url), "utf8");
+  assert.match(backend, /manuals\/07-podpora-a-nahlasenia\.md/);
+  assert.match(mainManual, /manuals\/07-podpora-a-nahlasenia\.md/);
+  assert.match(manual, /Nahlásenia môže spravovať iba účet s dôveryhodnou rolou owner/);
+});
