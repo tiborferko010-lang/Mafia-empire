@@ -1768,6 +1768,7 @@ async function renderOwnerPanel() {
   const moduleGroups=[
     {title:"Aktívne serverové základy",items:[
       ["Účet, profil a postup","Registrácia, profil, úroveň, XP, rešpekt, energia a peňaženka.","Serverové dáta","https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/10-ucet-postava-a-profil.md"],
+      ["Mesto a štvrte","Hlavná mapa, šesť mestských oblastí a serverový presun.","Mapa je vizuálny prototyp; presun je serverový","https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/11-mesto-a-stvrte.md"],
       ["Schopnosti a tréning","Serverový tréning, XP, úrovne a cooldowny; majiteľ spravuje cenu a limity.","Aktívny serverový systém · majiteľský editor","https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/08-schopnosti-a-trening.md"],
       ["Úspechy a odmeny","Serverový postup podľa misií, podnikov, predmetov, pretekov, udalostí a schopností.","Aktívny serverový systém · majiteľ spravuje ciele a odmeny","https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/09-uspechy-a-odmeny.md"],
       ["Misie a mestské práce","Katalóg úloh, prijatie a serverové vyhodnotenie odmien.","Serverové jadro; UI treba E2E overiť","https://github.com/tiborferko010-lang/Mafia-empire/blob/foundation/underworld-owner-panel/underworld/manuals/12-misie-a-postup.md"],
