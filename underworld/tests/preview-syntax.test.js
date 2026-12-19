@@ -326,3 +326,14 @@ test("city map district pins use persistent server-backed travel", async () => {
   assert.match(backend, /underworldDistrictInfluenceAction=districtInfluenceAction/);
   assert.doesNotMatch(html, /Demo: "\+b\.dataset\.action/);
 });
+
+test("owner can pause new event registrations without blocking existing claims", async () => {
+  const backend = await readFile(new URL("../preview/backend.js", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261218235705_owner_event_module_pause_control.sql", import.meta.url), "utf8");
+  assert.match(backend, /Živé udalosti – hlavný prepínač/);
+  assert.match(backend, /events_enabled/);
+  assert.match(migration, /v_events_enabled/);
+  assert.match(migration, /Udalosti sú momentálne vypnuté majiteľom/);
+  assert.match(migration, /claimed_at is null/);
+  assert.match(migration, /can_claim/);
+});
