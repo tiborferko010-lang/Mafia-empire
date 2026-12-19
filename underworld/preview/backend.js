@@ -1757,7 +1757,12 @@ async function renderOwnerPanel() {
     ["Kontrakty","01-kontrakty.md"],["Živé udalosti","02-zive-udalosti.md"],
     ["Zberateľský trezor","03-zberatelsky-trezor.md"],["Vplyv štvrtí","04-vplyv-stvrtí.md"],
     ["Podzemné preteky","05-podzemne-preteky.md"],["Mestská burza a aukcie","06-mestska-burza.md"],
-    ["Podpora a nahlásenia","07-podpora-a-nahlasenia.md"],["Schopnosti a tréning","08-schopnosti-a-trening.md"],["Úspechy a odmeny","09-uspechy-a-odmeny.md"]
+    ["Podpora a nahlásenia","07-podpora-a-nahlasenia.md"],["Schopnosti a tréning","08-schopnosti-a-trening.md"],["Úspechy a odmeny","09-uspechy-a-odmeny.md"],["Účet, postava a profil","10-ucet-postava-a-profil.md"],
+    ["Mesto a štvrte","11-mesto-a-stvrte.md"],["Misie a postup","12-misie-a-postup.md"],
+    ["Podniky a ekonomika","13-podniky-a-ekonomika.md"],["Garáž a vozidlá","14-garaz-a-vozidla.md"],
+    ["Inventár a nehnuteľnosti","15-inventar-a-nehnutelnosti.md"],["Rodiny a organizácie","16-rodiny-a-organizacie.md"],
+    ["Chat a komunita","17-chat-a-komunita.md"],["Panel majiteľa a tím","18-panel-majitela-a-tim.md"],
+    ["Rebríčky a sezóny","19-rebricky-a-sezony.md"],["Energia a časovače","20-energia-a-casovace.md"]
   ];
   const manualsNav=document.createElement("div");manualsNav.style.cssText="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px";
   for(const [label,file] of individualManuals){
