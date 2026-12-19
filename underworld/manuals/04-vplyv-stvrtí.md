@@ -8,7 +8,7 @@
 4. Dokončená práca člena rodiny pridá body jeho organizácii v aktuálnej štvrti.
 5. Rebríček zobrazuje rodiny zoradené podľa bodov v aktuálnej sezóne.
 
-Presun používa spoločný klikací cooldown, ale neodoberá energiu. Hráč bez rodiny môže štvrte navštevovať, no jeho práce sa do rodinného rebríčka nezapočítajú.
+Presun používa spoločný klikací cooldown, ale neodoberá energiu. Vypnutie súťaže majiteľom vypne iba bodovanie a rebríček; cestovanie medzi štvrťami zostáva dostupné. Aktuálna štvrť sa po prihlásení načíta zo servera a zvýrazní sa aj na mape. Hráč bez rodiny môže štvrte navštevovať, no jeho práce sa do rodinného rebríčka nezapočítajú.
 
 ## Majiteľ
 
