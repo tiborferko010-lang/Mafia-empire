@@ -31,7 +31,7 @@ Majiteľský panel v testovacej verzii poskytuje:
 - roly tímu a individuálne povolenia/zákazy;
 - opravy profilov hráčov, moderovanie, súkromné nahlásenia, darovanie meny, nastavenia energie/cooldownu a XP krivky/limitu úrovne;\n- editor schopností s cenou tréningu, XP, cooldownom a maximálnou úrovňou;
 - serverové pravidlá chatu: identita odosielateľa, zapnutie/vypnutie odosielania, slow mode a limit dĺžky správy;
-- editory katalógov misií, podnikov, vozidiel, nehnuteľností a predmetov;
+- editory katalógov misií, podnikov, vozidiel, nehnuteľností, predmetov a schopností;
 - prepínače a editory kontraktov, trezora, pretekárskych tratí, vplyvu štvrtí a burzy;
 - tvorbu/publikovanie/ukončenie udalostí, globálne pozastavenie nových registrácií, oznámenia a audit.
 
