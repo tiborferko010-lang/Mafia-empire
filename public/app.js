@@ -197,6 +197,8 @@ $("authForm").onsubmit = async event => {
 
     render(data.player);
     loadChat();
+    loadMiniChat();
+    startChatStream();
     toast("Vitaj v Nočnom podsvetí!");
   } catch (error) {
     $("authNotice").textContent = error.message;
@@ -369,8 +371,7 @@ if ($("miniChatForm")) $("miniChatForm").onsubmit = async event => {
   try {
     await api("/api/chat", { message });
     input.value = "";
-    await loadMiniChat();
-    await loadChat();
+    if (!chatStream) { await loadMiniChat(); await loadChat(); }
   } catch (error) {
     toast(error.message);
   }
@@ -392,26 +393,31 @@ $("chatForm").onsubmit = async event => {
   }
 };
 
-// Server-Sent Events doručujú správy okamžite všetkým prihláseným hráčom.
-const chatStream = typeof EventSource === "function" ? new EventSource("/api/chat/stream") : null;
-if (chatStream) {
-  chatStream.onmessage = event => {
-    try {
-      const message = JSON.parse(event.data);
-      addMessage(message, "messages");
-      addMessage(message, "miniMessages");
-    } catch (error) {
-      console.error("Neplatná živá správa:", error);
-    }
-  };
-  chatStream.onerror = () => {
-    // EventSource sa automaticky znovu pripojí po krátkom výpadku.
-  };
-} else {
-  // Záložný režim pre prehliadače bez podpory EventSource.
-  setInterval(() => {
-    if (player) { loadChat(); loadMiniChat(); }
-  }, 7000);
+// Živý chat sa pripája až po overení prihlásenia, aby anonymní návštevníci
+// nevytvárali opakované neautorizované EventSource požiadavky.
+let chatStream = null;
+let chatFallbackTimer = null;
+function startChatStream() {
+  if (!player || chatStream || chatFallbackTimer) return;
+  if (typeof EventSource === "function") {
+    chatStream = new EventSource("/api/chat/stream");
+    chatStream.onmessage = event => {
+      try {
+        const message = JSON.parse(event.data);
+        addMessage(message, "messages");
+        addMessage(message, "miniMessages");
+      } catch (error) {
+        console.error("Neplatná živá správa:", error);
+      }
+    };
+    chatStream.onerror = () => {
+      // EventSource sa automaticky znovu pripojí po krátkom výpadku.
+    };
+  } else {
+    chatFallbackTimer = setInterval(() => {
+      if (player) { loadChat(); loadMiniChat(); }
+    }, 7000);
+  }
 }
 
 api("/api/me")
@@ -419,6 +425,7 @@ api("/api/me")
     render(data.player);
     loadChat();
     loadMiniChat();
+    startChatStream();
   })
   .catch(() => {
     // Hráč nie je prihlásený.
