@@ -358,7 +358,7 @@ app.get('/api/overview', async (_req, res) => {
   }
 });
 
-app.post('/api/register', rateLimit({ windowMs: 60 * 60 * 1000, max: 5 }), async (req, res) => {
+app.post('/api/register', rateLimit({ windowMs: 60 * 60 * 1000, max: 5, key: req => 'register:' + (req.ip || req.socket?.remoteAddress || 'unknown') }), async (req, res) => {
   try {
     const username = String(req.body.username || '').trim();
     const email = String(req.body.email || '').trim().toLowerCase();
@@ -413,7 +413,7 @@ app.post('/api/register', rateLimit({ windowMs: 60 * 60 * 1000, max: 5 }), async
   }
 });
 
-app.post('/api/login', rateLimit({ windowMs: 15 * 60 * 1000, max: 12 }), async (req, res) => {
+app.post('/api/login', rateLimit({ windowMs: 15 * 60 * 1000, max: 12, key: req => 'login:' + (req.ip || req.socket?.remoteAddress || 'unknown') }), async (req, res) => {
   try {
     const identifier = String(req.body.identifier || req.body.username || '').trim();
     const password = String(req.body.password || '');
