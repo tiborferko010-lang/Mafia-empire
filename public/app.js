@@ -1586,4 +1586,14 @@ async function loadExchange() {
   }
 }
 
-api("/api/overview").then(data => { setText("online", data.onlinePlayers ?? "LIVE"); setText("onlineCount", data.onlinePlayers ?? "LIVE"); }).catch(()=>{});
+async function refreshOnlineOverview() {
+  try {
+    const data = await api("/api/overview");
+    setText("online", data.onlinePlayers ?? "LIVE");
+    setText("onlineCount", data.onlinePlayers ?? "LIVE");
+  } catch (error) {
+    // Pri výpadku zostane posledná známa hodnota.
+  }
+}
+refreshOnlineOverview();
+setInterval(refreshOnlineOverview, 30000);
