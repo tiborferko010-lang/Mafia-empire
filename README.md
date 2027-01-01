@@ -36,6 +36,7 @@ Tajné kľúče nikdy nepatria do HTML, klientského JavaScriptu ani Git repozit
 - Čierny trh, prístavné udalosti a lúpeže kamiónov.
 - Osobné ciele, denné úlohy, adventný kalendár a záhadné balíčky.
 - Nočný podnik, práca pre mafiu, Faraón a Pope.
+- Rodiny a klany: založenie, verejný zoznam, žiadosti, pozvánky, členovia, hodnosti, vedenie, pokladnica a súkromný rodinný chat.
 - Rebríček, vyhľadávanie hráčov a verejné profily.
 - Mestský chat s okamžitým doručovaním cez Server-Sent Events a záložným pollingom.
 - Majiteľský panel: hráči, tím, nastavenia, audit, moderovanie a správa sveta.
@@ -53,7 +54,7 @@ Supabase tabuľky:
 - `player_fights` — súboje
 - `game_audit_logs` — audit udalostí
 
-SQL migrácie sú v `supabase/migrations/`. Migrácia `20270101000000_account_uniqueness.sql` zabezpečuje jedinečnosť mena a e-mailu bez ohľadu na veľkosť písmen a vytvorenie základného riadku konfigurácie.
+SQL migrácie sú v `supabase/migrations/`. Migrácia `20270101000000_account_uniqueness.sql` zabezpečuje jedinečnosť mena a e-mailu bez ohľadu na veľkosť písmen a vytvorenie základného riadku konfigurácie. Migrácia `20270101010000_families_and_gameplay_integrity.sql` pridáva rodiny, transakčné operácie pokladnice, nábor, pozvánky, rodinný chat a opravuje bezpečnosť vybraných databázových funkcií.
 
 ## Kontrola kódu
 
