@@ -392,16 +392,27 @@ $("chatForm").onsubmit = async event => {
   }
 };
 
-const socket = typeof io === "function" ? io() : null;
-
-if (socket) {
-  socket.on("chat:message", addMessage);
+// Server-Sent Events doručujú správy okamžite všetkým prihláseným hráčom.
+const chatStream = typeof EventSource === "function" ? new EventSource("/api/chat/stream") : null;
+if (chatStream) {
+  chatStream.onmessage = event => {
+    try {
+      const message = JSON.parse(event.data);
+      addMessage(message, "messages");
+      addMessage(message, "miniMessages");
+    } catch (error) {
+      console.error("Neplatná živá správa:", error);
+    }
+  };
+  chatStream.onerror = () => {
+    // EventSource sa automaticky znovu pripojí po krátkom výpadku.
+  };
+} else {
+  // Záložný režim pre prehliadače bez podpory EventSource.
+  setInterval(() => {
+    if (player) { loadChat(); loadMiniChat(); }
+  }, 7000);
 }
-
-// Bez WebSocket servera obnovuj mestský chat pravidelne.
-setInterval(() => {
-  if (player) { loadChat(); loadMiniChat(); }
-}, 7000);
 
 api("/api/me")
   .then(data => {
