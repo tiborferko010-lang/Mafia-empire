@@ -95,6 +95,18 @@ function clearSessionCookie(res, req) {
 // Jednoduchá serverová ochrana proti automatizovanému zahlcovaniu citlivých endpointov.
 // Limity sú nezávislé pre jednotlivé IP adresy alebo prihlásené účty.
 const rateLimitBuckets = new Map();
+const chatSubscribers = new Set();
+function publishChatMessage(message) {
+  const event = 'data: ' + JSON.stringify(message) + '\\n\\n';
+  for (const subscriber of chatSubscribers) {
+    if (subscriber.writableEnded || subscriber.destroyed) {
+      chatSubscribers.delete(subscriber);
+      continue;
+    }
+    try { subscriber.write(event); }
+    catch { chatSubscribers.delete(subscriber); }
+  }
+}
 function rateLimit({ windowMs, max, key }) {
   return (req, res, next) => {
     const identity = String(key ? key(req) : (req.ip || req.socket?.remoteAddress || 'unknown'));
@@ -1946,6 +1958,24 @@ app.get('/api/leaderboard', async (_req, res) => {
   }
 });
 
+app.get('/api/chat/stream', auth, (req, res) => {
+  res.status(200);
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders?.();
+  res.write('retry: 3000\\n\\n');
+  chatSubscribers.add(res);
+  const heartbeat = setInterval(() => {
+    if (!res.writableEnded && !res.destroyed) res.write(': keep-alive\\n\\n');
+  }, 25000);
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    chatSubscribers.delete(res);
+  });
+});
+
 app.get('/api/chat', auth, async (_req, res) => {
   try {
     const { data, error } = await supabase.from('chat_messages')
@@ -1981,8 +2011,10 @@ app.post('/api/chat', auth, rateLimit({ windowMs: 10 * 1000, max: 5, key: req =>
     const { data, error } = await supabase.from('chat_messages')
       .insert({ username: req.username, message }).select('id, username, message, created_at').single();
     if (error) throw error;
+    const liveMessage = { ...data, role: sender?.role || 'player', staff_title: sender?.staff_title || '', staff_color: sender?.staff_color || '', is_vip: sender?.role === 'owner' || Number(sender?.vip_until || 0) > Date.now() };
+    publishChatMessage(liveMessage);
     await writeAudit(req.username, 'chat_message', null, { message_id: data.id, message });
-    res.status(201).json({ message: data });
+    res.status(201).json({ message: liveMessage });
   } catch (error) {
     console.error('Chat odoslanie:', error.message);
     res.status(500).json({ error: 'Správu sa nepodarilo odoslať.' });
