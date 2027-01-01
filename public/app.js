@@ -1774,7 +1774,7 @@ if ($("familyChatForm")) $("familyChatForm").onsubmit = async event => {
   catch (error) { toast(error.message); }
 };
 setInterval(() => {
-  if (player && document.querySelector('[data-page-panel="family"]')?.classList.contains("active")) loadFamilyChat();
+  if (player && $("familyManagement") && !$("familyManagement").hidden && document.querySelector('[data-page-panel="family"]')?.classList.contains("active")) loadFamilyChat();
 }, 8000);
 
 async function refreshOnlineOverview() {
