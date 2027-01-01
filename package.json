@@ -5,7 +5,9 @@
   "description": "Nočné podsvetie — online mafiánska browser hra",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "check": "node --check server.js && node --check public/app.js",
+    "prestart": "npm run check"
   },
   "engines": {
     "node": ">=20"
