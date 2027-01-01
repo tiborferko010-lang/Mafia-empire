@@ -197,7 +197,7 @@ $("authForm").onsubmit = async event => {
 
     render(data.player);
     loadChat();
-    toast("Vitaj v Mafia Empire!");
+    toast("Vitaj v Nočnom podsvetí!");
   } catch (error) {
     $("authNotice").textContent = error.message;
   }
