@@ -391,7 +391,7 @@ app.post('/api/register', rateLimit({ windowMs: 60 * 60 * 1000, max: 5, key: req
     if (existing?.length) return res.status(409).json({ error: 'Toto mafiánske meno už niekto používa.' });
 
     const { data: existingEmail, error: emailError } = await supabase
-      .from('players').select('username').ilike('email', email).limit(1);
+      .from('players').select('username').eq('email', email).limit(1);
     if (emailError) throw emailError;
     if (existingEmail?.length) return res.status(409).json({ error: 'Tento e-mail už má vytvorený účet.' });
 
@@ -438,10 +438,10 @@ app.post('/api/login', rateLimit({ windowMs: 15 * 60 * 1000, max: 12, key: req =
     if (!isEmail && !/^[\p{L}\p{N}_-]{3,20}$/u.test(identifier)) {
       return res.status(400).json({ error: 'Zadaj platný e-mail alebo mafiánske meno.' });
     }
-    const { data: player, error } = await supabase
-      .from('players').select('*')
-      .ilike(isEmail ? 'email' : 'username', identifier)
-      .maybeSingle();
+    const playerQuery = supabase.from('players').select('*');
+    const { data: player, error } = await (isEmail
+      ? playerQuery.eq('email', identifier.toLowerCase())
+      : playerQuery.ilike('username', identifier)).maybeSingle();
     if (error) throw error;
     if (!player || !(await bcrypt.compare(password, player.password_hash))) return res.status(401).json({ error: 'Nesprávne meno alebo heslo.' });
     if (player.is_banned && (!Number(player.ban_until || 0) || Number(player.ban_until) > Date.now())) return res.status(403).json({ error: 'Tento účet je zablokovaný. Dôvod: ' + (player.ban_reason || 'Bez uvedenia dôvodu') });
