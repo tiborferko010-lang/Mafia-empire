@@ -1991,6 +1991,8 @@ app.get('/api/families', async (_req, res) => {
 
 app.get('/api/family', auth, async (req, res) => {
   try {
+    const settings = await getGameSettings();
+    const familySettings = settings.families || DEFAULT_GAME_SETTINGS.families;
     const [membership, inviteResult] = await Promise.all([
       supabase.from('family_members').select('family_id,role,contribution,joined_at').eq('username', req.username).maybeSingle(),
       supabase.from('family_invites').select('id,family_id,invited_by,created_at').eq('invited_username', req.username).eq('status', 'pending').order('created_at', { ascending: false })
@@ -2002,7 +2004,7 @@ app.get('/api/family', auth, async (req, res) => {
     if (inviteFamilies.error) throw inviteFamilies.error;
     const familyById = new Map((inviteFamilies.data || []).map(f => [f.id, f]));
     const invitations = invites.map(i => ({ ...i, family: familyById.get(i.family_id) || null }));
-    if (!membership.data) return res.json({ family: null, invitations, applications: [], messages: [] });
+    if (!membership.data) return res.json({ family: null, invitations, applications: [], messages: [], settings: { families: familySettings } });
 
     const familyId = membership.data.family_id;
     const [familyResult, memberResult, messageResult] = await Promise.all([
@@ -2028,7 +2030,7 @@ app.get('/api/family', auth, async (req, res) => {
       applications: applications.data || [],
       messages: (messageResult.data || []).reverse()
     };
-    res.json({ family: result, invitations, applications: result.applications, messages: result.messages });
+    res.json({ family: result, invitations, applications: result.applications, messages: result.messages, settings: { families: familySettings } });
   } catch (error) {
     console.error('Moja rodina:', error.message);
     res.status(500).json({ error: 'Údaje rodiny sa nepodarilo načítať.' });
