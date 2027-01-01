@@ -324,6 +324,7 @@
     <button data-page="pope">Starý špinavý pápež</button>
   </div>
   <div class="sidebar-group"><span class="sidebar-title">MESTO</span><button data-page="timers">⏱ Čakacie doby</button><button data-page="world">✈ Cestovanie</button></div>
+  <div class="sidebar-group"><span class="sidebar-title">RODINA</span><button data-page="family">⚜ Rodina a klan</button></div>
   <div class="sidebar-group"><span class="sidebar-title">EKONOMIKA</span><button data-page="cars">🚘 Garáž</button><button data-page="shop">Obchod</button><button data-page="exchange">Zmenáreň</button><button data-page="bank">Banka</button></div>
   <div class="sidebar-group"><span class="sidebar-title">HRÁČ</span><button data-page="boxing">🥊 Súboje a box</button><button data-page="profile">Profil</button><button data-page="police">Polícia a väzenie</button></div>
   <div class="sidebar-foot"><span class="sidebar-online"></span><span>MESTO JE ONLINE</span><b>LIVE</b></div>
@@ -335,6 +336,44 @@
 <section class="page-panel" data-page-panel="public-contact"><section class="game-section public-content-panel"><div class="section-head"><div><p class="eyebrow">SPOJENIE S NAMI</p><h3>KONTAKT</h3></div></div><div class="public-copy">Kontaktný e-mail bude doplnený neskôr.</div></section></section>
 <section class="page-panel" data-page-panel="public-rules"><section class="game-section public-content-panel"><div class="section-head"><div><p class="eyebrow">FAIR PLAY</p><h3>PRAVIDLÁ HRY</h3></div></div><div id="publicRulesText" class="public-copy"></div></section></section>
 <section class="page-panel" data-page-panel="public-info"><section class="game-section public-content-panel"><div class="section-head"><div><p class="eyebrow">NOČNÉ PODSVETIE</p><h3>INFORMÁCIE O HRE</h3></div></div><div id="publicInfoText" class="public-copy"></div></section></section>
+<section class="page-panel" data-page-panel="family">
+  <section class="game-section card family-panel">
+    <div class="feature-hero"><span class="feature-icon">⚜</span><div><p class="eyebrow">MOC JE V JEDNOTE</p><h3>RODINY A KLANY</h3><p>Vybuduj vlastnú rodinu, spoj sa s ďalšími hráčmi, spravujte spoločnú pokladnicu a ovládnite mesto.</p></div></div>
+    <div id="familyInvites" class="family-invites" hidden></div>
+    <div id="familyNoMembership">
+      <div class="family-create-card">
+        <div><p class="eyebrow">ZALOŽ VLASTNÚ ORGANIZÁCIU</p><h4>VYTVORIŤ RODINU</h4><p class="owner-help">Vyber meno a skratku, pozvi spojencov a buduj spoločný vplyv.</p></div>
+        <form id="familyCreateForm" class="family-create-form">
+          <label>NÁZOV RODINY<input id="familyName" maxlength="32" minlength="3" required placeholder="Napr. Čierna ruka"></label>
+          <label>SKRATKA (2–5 ZNAKOV)<input id="familyTag" maxlength="5" minlength="2" required placeholder="CRK"></label>
+          <label>POPIS RODINY<input id="familyDescription" maxlength="240" placeholder="Naše mesto, naše pravidlá."></label>
+          <button class="primary" type="submit">ZALOŽIŤ RODINU ↗</button>
+        </form>
+        <small id="familyCreateCost" class="owner-help">Cena založenia: načítavam…</small>
+      </div>
+      <div class="section-head"><div><p class="eyebrow">MESTSKÉ ORGANIZÁCIE</p><h3>AKTÍVNE RODINY</h3></div><span class="tag">VYBER SI STRANU</span></div>
+      <div id="familyBrowseList" class="family-browse-grid"><p class="owner-help">Načítavam rodiny…</p></div>
+    </div>
+    <div id="familyManagement" hidden>
+      <div class="family-banner">
+        <div><p class="eyebrow">TVOJA ORGANIZÁCIA</p><h3><span id="familyTagDisplay">---</span> <b id="familyNameDisplay">Rodina</b></h3><p id="familyDescriptionDisplay" class="owner-help"></p></div>
+        <div class="family-banner-stats"><span>ČLENOVIA <b id="familyMemberCount">0</b></span><span>TVÁ HODNOSŤ <b id="familyMyRole">ČLEN</b></span></div>
+      </div>
+      <div class="family-management-toolbar">
+        <form id="familyInviteForm"><label>POZVAŤ HRÁČA<input id="familyInviteUsername" maxlength="20" required placeholder="Meno hráča"></label><button class="gold-btn" type="submit">ODOSLAŤ POZVÁNKU</button></form>
+        <button id="familyLeave" class="ghost" type="button">OPUSTIŤ RODINU</button>
+        <button id="familyDisband" class="danger-btn" type="button" hidden>ROZPUSTIŤ RODINU</button>
+      </div>
+      <div class="family-content-grid">
+        <section class="family-subpanel"><div class="section-head"><div><p class="eyebrow">POSÁDKA</p><h4>ČLENOVIA RODINY</h4></div></div><div id="familyMembersList" class="family-members-list"></div></section>
+        <section class="family-subpanel"><div class="section-head"><div><p class="eyebrow">NÁBOR</p><h4>ŽIADOSTI O VSTUP</h4></div></div><div id="familyApplicationsList" class="family-applications-list"></div></section>
+        <section class="family-subpanel"><div class="section-head"><div><p class="eyebrow">SPOLOČNÉ FINANCIE</p><h4>RODINNÁ POKLADNICA</h4></div></div><div class="family-treasury"><small>STAV POKLADNICE</small><b id="familyTreasury">0 €</b></div><form id="familyTreasuryForm" class="family-treasury-form"><select id="familyTreasuryDirection"><option value="deposit">VLOŽIŤ</option><option value="withdraw">VYBRAŤ (VEDENIE)</option></select><input id="familyTreasuryAmount" type="number" min="1" max="10000000" required placeholder="Suma (€)"><button class="gold-btn" type="submit">POTVRDIŤ</button></form></section>
+      </div>
+      <section class="family-subpanel family-chat-panel"><div class="section-head"><div><p class="eyebrow">SÚKROMNÁ KOMUNIKÁCIA</p><h4>RODINNÝ CHAT</h4></div><span class="live-dot"></span></div><div id="familyMessages" class="messages"></div><form id="familyChatForm"><input id="familyChatInput" maxlength="240" required placeholder="Napíš správu rodine…"><button class="send" aria-label="Odoslať správu rodine">➤</button></form></section>
+    </div>
+    <p id="familyNotice" class="notice" aria-live="polite"></p>
+  </section>
+</section>
 <section class="page-panel" data-page-panel="home" hidden>
   <div class="home-grid">
     <div class="chat card"><div class="section-head"><div><p class="eyebrow">ŽIVÉ SPOJENIE</p><h3>MESTSKÝ CHAT</h3></div><span class="live-dot"></span></div><div id="messages" class="messages"></div><form id="chatForm"><input id="chatInput" maxlength="240" placeholder="Napíš správu..."><button class="send" aria-label="Odoslať">➤</button></form></div>
