@@ -2863,6 +2863,16 @@ app.post('/api/owner/reset-game', auth, ownerOnly, async (req, res) => {
 });
 
 app.get('/health', (_req, res) => res.json({ ok: true }));
+app.get('/ready', async (_req, res) => {
+  try {
+    const { data, error } = await supabase.from('config').select('id').eq('id', 1).maybeSingle();
+    if (error || !data) throw error || new Error('Game configuration row is missing');
+    res.json({ ok: true, database: 'connected' });
+  } catch (error) {
+    console.error('Readiness check failed:', error.message);
+    res.status(503).json({ ok: false, database: 'unavailable' });
+  }
+});
 
 app.use((error, _req, res, _next) => {
   console.error('Nezachytená chyba:', error);
