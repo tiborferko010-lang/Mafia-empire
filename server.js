@@ -169,6 +169,7 @@ const DEFAULT_GAME_SETTINGS = {
   difficulty: 'medium',
   player_robbery: { enabled:true, success_chance:42, steal_percent_min:5, steal_percent_max:15, jail_seconds:300, max_reward:25000 },
   player_car_theft: { enabled:true, success_chance:32, jail_seconds:480, wanted:12 },
+  families: { enabled:true, creation_cost:100000, max_members:20, invite_only:false },
   jail: { bail_base:0, bail_per_minute:50, bail_max:50000 },
   mission_catalog: [
     {key:'courier',name:'Nočný kuriér',description:'Doruč tajnú zásielku cez mesto.',level:1,successChance:82,rewardMin:120,rewardMax:280,xpMin:8,xpMax:14,jail:120,enabled:true},
@@ -238,6 +239,7 @@ async function getGameSettings() {
     countries: Array.isArray(stored.countries) ? stored.countries : DEFAULT_COUNTRIES,
     player_robbery: { ...DEFAULT_GAME_SETTINGS.player_robbery, ...(stored.player_robbery || {}) },
     player_car_theft: { ...DEFAULT_GAME_SETTINGS.player_car_theft, ...(stored.player_car_theft || {}) },
+    families: { ...DEFAULT_GAME_SETTINGS.families, ...(stored.families || {}) },
     jail: { ...DEFAULT_GAME_SETTINGS.jail, ...(stored.jail || {}) },
     mission_catalog: Array.isArray(stored.mission_catalog) ? stored.mission_catalog : DEFAULT_GAME_SETTINGS.mission_catalog,
     car_theft_catalog: (Array.isArray(stored.car_theft_catalog) ? stored.car_theft_catalog : CAR_THEFT_CATALOG).map(c => ({ ...c, baseChance: Math.max(0, Number(c.baseChance ?? 15)) }))
@@ -492,9 +494,11 @@ app.use('/api', async (req, res, next) => {
     else if (p.startsWith('/mystery-package')) key = 'mystery_package';
     else if (p.startsWith('/pharaoh')) key = 'pharaoh';
     else if (p.startsWith('/pope')) key = 'pope';
+    else if (p.startsWith('/families') || p.startsWith('/family')) key = 'families';
     if (!key) return next();
     const settings = await getGameSettings();
-    if (settings.criminality_features?.[key] === false) {
+    if (key === 'families' && settings.families?.enabled === false) return res.status(403).json({ error: 'Rodiny sú momentálne vypnuté majiteľom hry.' });
+    if (key !== 'families' && settings.criminality_features?.[key] === false) {
       return res.status(403).json({ error: 'Túto funkciu momentálne vypol majiteľ hry.' });
     }
     return next();
@@ -2390,6 +2394,19 @@ app.patch('/api/owner/settings', auth, ownerOnly, async (req, res) => {
     }
     if(input.garage){next.garage={...current.garage};for(const key of ['repair_per_percent','sale_percent','max_cars'])if(input.garage[key]!==undefined)next.garage[key]=numberField(input.garage,key,1,1000000);if(input.garage.cars!==undefined){if(!Array.isArray(input.garage.cars)||input.garage.cars.length<1||input.garage.cars.length>12)throw new Error('Garáž musí mať 1 až 12 modelov áut.');next.garage.cars=input.garage.cars.map(c=>({model:String(c.model||'').slice(0,24),name:String(c.name||'').trim().slice(0,60),price:numberField(c,'price',1,1000000000),speed:numberField(c,'speed',1,20)}));if(next.garage.cars.some(c=>!c.model||!c.name))throw new Error('Každé auto musí mať názov a model.');}}
     if(input.racing){next.racing={...current.racing};for(const key of ['reward_min','reward_max','xp_min','xp_max','track_length','minimum_seconds'])if(input.racing[key]!==undefined)next.racing[key]=numberField(input.racing,key,1,10000000);if(next.racing.reward_max<next.racing.reward_min||next.racing.xp_max<next.racing.xp_min)throw new Error('Skontroluj rozsah odmien za preteky.');}
+    if (input.families) {
+      next.families = { ...current.families };
+      if (input.families.enabled !== undefined) {
+        if (typeof input.families.enabled !== 'boolean') throw new Error('Prepínač rodín musí byť zapnutý alebo vypnutý.');
+        next.families.enabled = input.families.enabled;
+      }
+      if (input.families.invite_only !== undefined) {
+        if (typeof input.families.invite_only !== 'boolean') throw new Error('Režim pozvánok musí byť zapnutý alebo vypnutý.');
+        next.families.invite_only = input.families.invite_only;
+      }
+      if (input.families.creation_cost !== undefined) next.families.creation_cost = numberField(input.families, 'creation_cost', 0, 1000000000);
+      if (input.families.max_members !== undefined) next.families.max_members = numberField(input.families, 'max_members', 2, 100);
+    }
     if (input.vip) {
       next.vip = { ...current.vip };
       for (const key of ['bank_actions','junkyard_hours','garage_slots']) if (input.vip[key] !== undefined)
