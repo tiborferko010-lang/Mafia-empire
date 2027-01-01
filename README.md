@@ -53,6 +53,7 @@ Supabase tabuľky:
 - `group_robbery_rooms` — skupinové lúpeže
 - `player_fights` — súboje
 - `game_audit_logs` — audit udalostí
+- `families`, `family_members`, `family_applications`, `family_invites`, `family_chat_messages` — rodiny, členstvo, nábor, pozvánky a súkromný chat
 
 SQL migrácie sú v `supabase/migrations/`. Migrácia `20270101000000_account_uniqueness.sql` zabezpečuje jedinečnosť mena a e-mailu bez ohľadu na veľkosť písmen a vytvorenie základného riadku konfigurácie. Migrácia `20270101010000_families_and_gameplay_integrity.sql` pridáva rodiny, transakčné operácie pokladnice, nábor, pozvánky, rodinný chat a opravuje bezpečnosť vybraných databázových funkcií.
 
