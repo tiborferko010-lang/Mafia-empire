@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nočné podsvetie</title><link rel="stylesheet" href="/style.css?v=20270101-underworld-v1"><style>.countries-editor{display:grid;gap:12px;margin:12px 0}.country-editor-card{border:1px solid #59422a;border-radius:12px;padding:14px;background:#101010}.country-editor-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}.country-editor-head strong{font-size:16px;color:var(--gold,#d9ae62)}.country-enabled,.country-feature-grid label{display:flex;align-items:center;gap:7px}.country-fee{display:flex;align-items:center;gap:12px;margin:12px 0;max-width:320px}.country-fee input{max-width:150px}.country-feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.country-feature-grid label{font-size:13px}.countries-editor input[type=checkbox]{accent-color:#c99a45}</style></head>
+<html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nočné podsvetie</title><link rel="stylesheet" href="/style.css?v=20270101-families-v2"><style>.countries-editor{display:grid;gap:12px;margin:12px 0}.country-editor-card{border:1px solid #59422a;border-radius:12px;padding:14px;background:#101010}.country-editor-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}.country-editor-head strong{font-size:16px;color:var(--gold,#d9ae62)}.country-enabled,.country-feature-grid label{display:flex;align-items:center;gap:7px}.country-fee{display:flex;align-items:center;gap:12px;margin:12px 0;max-width:320px}.country-fee input{max-width:150px}.country-feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.country-feature-grid label{font-size:13px}.countries-editor input[type=checkbox]{accent-color:#c99a45}</style></head>
 <body>
 <div class="glow"></div><main class="shell">
 <header><div class="brand"><div class="sigil">N</div><div><div class="eyebrow">MESTO BEZ ZÁKONOV</div><h1>NOČNÉ <span>PODSVETIE</span></h1></div></div><div class="header-right"><span class="live-dot"></span> ONLINE MESTO <b id="onlineCount">LIVE</b></div></header>
@@ -113,6 +113,14 @@
     <label>ČLENOVIA TÍMU – jeden člen na riadok vo formáte Meno | Funkcia<textarea id="siteTeamEditor" rows="6" placeholder="Meno | Majiteľ&#10;Meno | Administrátor" style="width:100%;margin:10px 0;padding:14px;background:#0b0b0b;border:1px solid #59422a;color:var(--text)"></textarea></label>
     <label>PRAVIDLÁ HRY<textarea id="siteRulesEditor" rows="8" style="width:100%;margin:10px 0;padding:14px;background:#0b0b0b;border:1px solid #59422a;color:var(--text)"></textarea></label>
     <label>INFORMÁCIE O HRE A OZNAMY<textarea id="siteInfoEditor" rows="8" style="width:100%;margin:10px 0;padding:14px;background:#0b0b0b;border:1px solid #59422a;color:var(--text)"></textarea></label>
+    <h4>RODINY A KLANY</h4>
+    <p class="owner-help">Správa rodinných organizácií, ceny založenia a náborových pravidiel.</p>
+    <div class="owner-fields">
+      <label><input id="familyEnabled" type="checkbox" checked> Povoliť rodiny a klany</label>
+      <label><input id="familyInviteOnly" type="checkbox"> Vstup iba na pozvánky</label>
+      <label>CENA ZALOŽENIA RODINY (€)<input id="familyCreationCost" type="number" min="0" max="1000000000"></label>
+      <label>MAXIMÁLNY POČET ČLENOV<input id="familyMaxMembers" type="number" min="2" max="100"></label>
+    </div>
     <h4>SVET A KRAJINY</h4>
     <p class="owner-help">Spravuj až 100 krajín. Každú krajinu môžeš zapnúť/vypnúť, nastaviť cenu cestovania a určiť, ktoré udalosti sa v nej objavia. Funkcie: mystery_packages (záhadné balíčky), pharaoh (Faraón), misie, zločiny, lúpeže hráčov, krádeže áut, skupinové lúpeže, preteky a strelnica.</p>
     <div class="owner-toolbar"><input id="newCountryName" type="text" maxlength="60" placeholder="Názov novej krajiny"><input id="newCountryFee" type="number" min="0" max="100000000" value="0" placeholder="Cena cesty (€)"><button class="gold-btn" id="addCountryButton" type="button">+ PRIDAŤ KRAJINU</button></div><div id="countriesEditor" class="countries-editor"></div>
@@ -324,6 +332,7 @@
     <button data-page="pope">Starý špinavý pápež</button>
   </div>
   <div class="sidebar-group"><span class="sidebar-title">MESTO</span><button data-page="timers">⏱ Čakacie doby</button><button data-page="world">✈ Cestovanie</button></div>
+  <div class="sidebar-group"><span class="sidebar-title">RODINA</span><button data-page="family">⚜ Rodina a klan</button></div>
   <div class="sidebar-group"><span class="sidebar-title">EKONOMIKA</span><button data-page="cars">🚘 Garáž</button><button data-page="shop">Obchod</button><button data-page="exchange">Zmenáreň</button><button data-page="bank">Banka</button></div>
   <div class="sidebar-group"><span class="sidebar-title">HRÁČ</span><button data-page="boxing">🥊 Súboje a box</button><button data-page="profile">Profil</button><button data-page="police">Polícia a väzenie</button></div>
   <div class="sidebar-foot"><span class="sidebar-online"></span><span>MESTO JE ONLINE</span><b>LIVE</b></div>
@@ -332,9 +341,47 @@
 
 
 <section class="page-panel" data-page-panel="public-team"><section class="game-section public-content-panel"><div class="section-head"><div><p class="eyebrow">NOČNÉ PODSVETIE</p><h3>ČLENOVIA TÍMU</h3></div><span class="tag">NÁŠ TÍM</span></div><div id="publicTeamList" class="public-team-grid"><p class="owner-help">Načítavam členov tímu…</p></div></section></section>
-<section class="page-panel" data-page-panel="public-contact"><section class="game-section public-content-panel"><div class="section-head"><div><p class="eyebrow">SPOJENIE S NAMI</p><h3>KONTAKT</h3></div></div><div class="public-copy">Kontaktný e-mail bude doplnený neskôr.</div></section></section>
+<section class="page-panel" data-page-panel="public-contact"><section class="game-section public-content-panel"><div class="section-head"><div><p class="eyebrow">SPOJENIE S NAMI</p><h3>KONTAKT</h3></div></div><div class="public-copy">Potrebuješ pomoc alebo chceš nahlásiť problém? Po prihlásení kontaktuj majiteľa hry prostredníctvom mestského chatu.</div></section></section>
 <section class="page-panel" data-page-panel="public-rules"><section class="game-section public-content-panel"><div class="section-head"><div><p class="eyebrow">FAIR PLAY</p><h3>PRAVIDLÁ HRY</h3></div></div><div id="publicRulesText" class="public-copy"></div></section></section>
 <section class="page-panel" data-page-panel="public-info"><section class="game-section public-content-panel"><div class="section-head"><div><p class="eyebrow">NOČNÉ PODSVETIE</p><h3>INFORMÁCIE O HRE</h3></div></div><div id="publicInfoText" class="public-copy"></div></section></section>
+<section class="page-panel" data-page-panel="family">
+  <section class="game-section card family-panel">
+    <div class="feature-hero"><span class="feature-icon">⚜</span><div><p class="eyebrow">MOC JE V JEDNOTE</p><h3>RODINY A KLANY</h3><p>Vybuduj vlastnú rodinu, spoj sa s ďalšími hráčmi, spravujte spoločnú pokladnicu a ovládnite mesto.</p></div></div>
+    <div id="familyInvites" class="family-invites" hidden></div>
+    <div id="familyNoMembership">
+      <div class="family-create-card">
+        <div><p class="eyebrow">ZALOŽ VLASTNÚ ORGANIZÁCIU</p><h4>VYTVORIŤ RODINU</h4><p class="owner-help">Vyber meno a skratku, pozvi spojencov a buduj spoločný vplyv.</p></div>
+        <form id="familyCreateForm" class="family-create-form">
+          <label>NÁZOV RODINY<input id="familyName" maxlength="32" minlength="3" required placeholder="Napr. Čierna ruka"></label>
+          <label>SKRATKA (2–5 ZNAKOV)<input id="familyTag" maxlength="5" minlength="2" required placeholder="CRK"></label>
+          <label>POPIS RODINY<input id="familyDescription" maxlength="240" placeholder="Naše mesto, naše pravidlá."></label>
+          <button class="primary" type="submit">ZALOŽIŤ RODINU ↗</button>
+        </form>
+        <small id="familyCreateCost" class="owner-help">Cena založenia: načítavam…</small>
+      </div>
+      <div class="section-head"><div><p class="eyebrow">MESTSKÉ ORGANIZÁCIE</p><h3>AKTÍVNE RODINY</h3></div><span class="tag">VYBER SI STRANU</span></div>
+      <div id="familyBrowseList" class="family-browse-grid"><p class="owner-help">Načítavam rodiny…</p></div>
+    </div>
+    <div id="familyManagement" hidden>
+      <div class="family-banner">
+        <div><p class="eyebrow">TVOJA ORGANIZÁCIA</p><h3><span id="familyTagDisplay">---</span> <b id="familyNameDisplay">Rodina</b></h3><p id="familyDescriptionDisplay" class="owner-help"></p></div>
+        <div class="family-banner-stats"><span>ČLENOVIA <b id="familyMemberCount">0</b></span><span>TVÁ HODNOSŤ <b id="familyMyRole">ČLEN</b></span><span>TVOJE PRÍSPEVKY <b id="familyMyContribution">0 €</b></span></div>
+      </div>
+      <div class="family-management-toolbar">
+        <form id="familyInviteForm"><label>POZVAŤ HRÁČA<input id="familyInviteUsername" maxlength="20" required placeholder="Meno hráča"></label><button class="gold-btn" type="submit">ODOSLAŤ POZVÁNKU</button></form>
+        <button id="familyLeave" class="ghost" type="button">OPUSTIŤ RODINU</button>
+        <button id="familyDisband" class="danger-btn" type="button" hidden>ROZPUSTIŤ RODINU</button>
+      </div>
+      <div class="family-content-grid">
+        <section class="family-subpanel"><div class="section-head"><div><p class="eyebrow">POSÁDKA</p><h4>ČLENOVIA RODINY</h4></div></div><div id="familyMembersList" class="family-members-list"></div></section>
+        <section class="family-subpanel"><div class="section-head"><div><p class="eyebrow">NÁBOR</p><h4>ŽIADOSTI O VSTUP</h4></div></div><div id="familyApplicationsList" class="family-applications-list"></div></section>
+        <section class="family-subpanel"><div class="section-head"><div><p class="eyebrow">SPOLOČNÉ FINANCIE</p><h4>RODINNÁ POKLADNICA</h4></div></div><div class="family-treasury"><small>STAV POKLADNICE</small><b id="familyTreasury">0 €</b></div><form id="familyTreasuryForm" class="family-treasury-form"><select id="familyTreasuryDirection"><option value="deposit">VLOŽIŤ</option><option value="withdraw">VYBRAŤ (VEDENIE)</option></select><input id="familyTreasuryAmount" type="number" min="1" max="10000000" required placeholder="Suma (€)"><button class="gold-btn" type="submit">POTVRDIŤ</button></form></section>
+      </div>
+      <section class="family-subpanel family-chat-panel"><div class="section-head"><div><p class="eyebrow">SÚKROMNÁ KOMUNIKÁCIA</p><h4>RODINNÝ CHAT</h4></div><span class="live-dot"></span></div><div id="familyMessages" class="messages"></div><form id="familyChatForm"><input id="familyChatInput" maxlength="240" required placeholder="Napíš správu rodine…"><button class="send" aria-label="Odoslať správu rodine">➤</button></form></section>
+    </div>
+    <p id="familyNotice" class="notice" aria-live="polite"></p>
+  </section>
+</section>
 <section class="page-panel" data-page-panel="home" hidden>
   <div class="home-grid">
     <div class="chat card"><div class="section-head"><div><p class="eyebrow">ŽIVÉ SPOJENIE</p><h3>MESTSKÝ CHAT</h3></div><span class="live-dot"></span></div><div id="messages" class="messages"></div><form id="chatForm"><input id="chatInput" maxlength="240" placeholder="Napíš správu..."><button class="send" aria-label="Odoslať">➤</button></form></div>
@@ -419,4 +466,4 @@
 </section>
 <div class="mini-chat-slot"><div id="miniChat" class="mini-chat card" hidden><div class="section-head"><div><p class="eyebrow">ŽIVÉ SPOJENIE</p><h3>MINI MESTSKÝ CHAT</h3></div><span class="live-dot"></span></div><div id="miniMessages" class="messages"></div><form id="miniChatForm"><input id="miniChatInput" maxlength="240" placeholder="Napíš správu do mesta..."><button class="send" aria-label="Odoslať správu">➤</button></form></div></div>
 <footer><span>NOČNÉ PODSVETIE © 2027</span><span>VLASTNÉ PODSVETIE. VLASTNÉ PRAVIDLÁ.</span></footer>
-</main><div id="toast" class="toast"></div><script src="/app.js?v=20270101-underworld-v1"></script></body></html>
+</main><div id="toast" class="toast"></div><script src="/app.js?v=20270101-families-v6"></script></body></html>

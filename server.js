@@ -92,6 +92,46 @@ function clearSessionCookie(res, req) {
   );
 }
 
+// Jednoduchá serverová ochrana proti automatizovanému zahlcovaniu citlivých endpointov.
+// Limity sú nezávislé pre jednotlivé IP adresy alebo prihlásené účty.
+const rateLimitBuckets = new Map();
+const chatSubscribers = new Set();
+const activeActionLocks = new Set();
+function publishChatMessage(message) {
+  const event = 'data: ' + JSON.stringify(message) + '\n\n';
+  for (const subscriber of chatSubscribers) {
+    if (subscriber.writableEnded || subscriber.destroyed) {
+      chatSubscribers.delete(subscriber);
+      continue;
+    }
+    try { subscriber.write(event); }
+    catch { chatSubscribers.delete(subscriber); }
+  }
+}
+function rateLimit({ windowMs, max, key }) {
+  return (req, res, next) => {
+    const identity = String(key ? key(req) : (req.ip || req.socket?.remoteAddress || 'unknown'));
+    const bucketKey = identity.slice(0, 180);
+    const now = Date.now();
+    let bucket = rateLimitBuckets.get(bucketKey);
+    if (!bucket || now >= bucket.resetAt) {
+      bucket = { count: 0, resetAt: now + windowMs };
+      rateLimitBuckets.set(bucketKey, bucket);
+    }
+    if (bucket.count >= max) {
+      res.setHeader('Retry-After', String(Math.max(1, Math.ceil((bucket.resetAt - now) / 1000))));
+      return res.status(429).json({ error: 'Príliš veľa pokusov. Skús to znova o chvíľu.' });
+    }
+    bucket.count += 1;
+    if (rateLimitBuckets.size > 5000) {
+      for (const [storedKey, stored] of rateLimitBuckets) {
+        if (now >= stored.resetAt) rateLimitBuckets.delete(storedKey);
+      }
+    }
+    next();
+  };
+}
+
 async function auth(req, res, next) {
   const token = readCookies(req)[COOKIE_NAME];
   if (!token) return res.status(401).json({ error: 'Nie si prihlásený.' });
@@ -129,6 +169,7 @@ const DEFAULT_GAME_SETTINGS = {
   difficulty: 'medium',
   player_robbery: { enabled:true, success_chance:42, steal_percent_min:5, steal_percent_max:15, jail_seconds:300, max_reward:25000 },
   player_car_theft: { enabled:true, success_chance:32, jail_seconds:480, wanted:12 },
+  families: { enabled:true, creation_cost:100000, max_members:20, invite_only:false },
   jail: { bail_base:0, bail_per_minute:50, bail_max:50000 },
   mission_catalog: [
     {key:'courier',name:'Nočný kuriér',description:'Doruč tajnú zásielku cez mesto.',level:1,successChance:82,rewardMin:120,rewardMax:280,xpMin:8,xpMax:14,jail:120,enabled:true},
@@ -198,6 +239,7 @@ async function getGameSettings() {
     countries: Array.isArray(stored.countries) ? stored.countries : DEFAULT_COUNTRIES,
     player_robbery: { ...DEFAULT_GAME_SETTINGS.player_robbery, ...(stored.player_robbery || {}) },
     player_car_theft: { ...DEFAULT_GAME_SETTINGS.player_car_theft, ...(stored.player_car_theft || {}) },
+    families: { ...DEFAULT_GAME_SETTINGS.families, ...(stored.families || {}) },
     jail: { ...DEFAULT_GAME_SETTINGS.jail, ...(stored.jail || {}) },
     mission_catalog: Array.isArray(stored.mission_catalog) ? stored.mission_catalog : DEFAULT_GAME_SETTINGS.mission_catalog,
     car_theft_catalog: (Array.isArray(stored.car_theft_catalog) ? stored.car_theft_catalog : CAR_THEFT_CATALOG).map(c => ({ ...c, baseChance: Math.max(0, Number(c.baseChance ?? 15)) }))
@@ -331,7 +373,7 @@ app.get('/api/overview', async (_req, res) => {
   }
 });
 
-app.post('/api/register', async (req, res) => {
+app.post('/api/register', rateLimit({ windowMs: 60 * 60 * 1000, max: 5, key: req => 'register:' + (req.ip || req.socket?.remoteAddress || 'unknown') }), async (req, res) => {
   try {
     const username = String(req.body.username || '').trim();
     const email = String(req.body.email || '').trim().toLowerCase();
@@ -352,7 +394,7 @@ app.post('/api/register', async (req, res) => {
     if (existing?.length) return res.status(409).json({ error: 'Toto mafiánske meno už niekto používa.' });
 
     const { data: existingEmail, error: emailError } = await supabase
-      .from('players').select('username').ilike('email', email).limit(1);
+      .from('players').select('username').eq('email', email).limit(1);
     if (emailError) throw emailError;
     if (existingEmail?.length) return res.status(409).json({ error: 'Tento e-mail už má vytvorený účet.' });
 
@@ -374,7 +416,7 @@ app.post('/api/register', async (req, res) => {
     }).select('*').single();
 
     if (error) {
-      if (error.code === '23505') return res.status(409).json({ error: 'Toto mafiánske meno už niekto používa.' });
+      if (error.code === '23505') return res.status(409).json({ error: 'Toto mafiánske meno alebo e-mail už niekto používa.' });
       throw error;
     }
     const token = jwt.sign({ username: created.username }, JWT_SECRET, { expiresIn: '90d' });
@@ -386,7 +428,7 @@ app.post('/api/register', async (req, res) => {
   }
 });
 
-app.post('/api/login', async (req, res) => {
+app.post('/api/login', rateLimit({ windowMs: 15 * 60 * 1000, max: 12, key: req => 'login:' + (req.ip || req.socket?.remoteAddress || 'unknown') }), async (req, res) => {
   try {
     const identifier = String(req.body.identifier || req.body.username || '').trim();
     const password = String(req.body.password || '');
@@ -399,10 +441,10 @@ app.post('/api/login', async (req, res) => {
     if (!isEmail && !/^[\p{L}\p{N}_-]{3,20}$/u.test(identifier)) {
       return res.status(400).json({ error: 'Zadaj platný e-mail alebo mafiánske meno.' });
     }
-    const { data: player, error } = await supabase
-      .from('players').select('*')
-      .ilike(isEmail ? 'email' : 'username', identifier)
-      .maybeSingle();
+    const playerQuery = supabase.from('players').select('*');
+    const { data: player, error } = await (isEmail
+      ? playerQuery.eq('email', identifier.toLowerCase())
+      : playerQuery.ilike('username', identifier)).maybeSingle();
     if (error) throw error;
     if (!player || !(await bcrypt.compare(password, player.password_hash))) return res.status(401).json({ error: 'Nesprávne meno alebo heslo.' });
     if (player.is_banned && (!Number(player.ban_until || 0) || Number(player.ban_until) > Date.now())) return res.status(403).json({ error: 'Tento účet je zablokovaný. Dôvod: ' + (player.ban_reason || 'Bez uvedenia dôvodu') });
@@ -452,9 +494,11 @@ app.use('/api', async (req, res, next) => {
     else if (p.startsWith('/mystery-package')) key = 'mystery_package';
     else if (p.startsWith('/pharaoh')) key = 'pharaoh';
     else if (p.startsWith('/pope')) key = 'pope';
+    else if (p.startsWith('/families') || p.startsWith('/family')) key = 'families';
     if (!key) return next();
     const settings = await getGameSettings();
-    if (settings.criminality_features?.[key] === false) {
+    if (key === 'families' && settings.families?.enabled === false) return res.status(403).json({ error: 'Rodiny sú momentálne vypnuté majiteľom hry.' });
+    if (key !== 'families' && settings.criminality_features?.[key] === false) {
       return res.status(403).json({ error: 'Túto funkciu momentálne vypol majiteľ hry.' });
     }
     return next();
@@ -462,6 +506,31 @@ app.use('/api', async (req, res, next) => {
     console.error('Kontrola povolenia funkcie:', error.message);
     return res.status(503).json({ error: 'Nastavenia hry sa dočasne nepodarilo overiť.' });
   }
+});
+
+// Zamedzí súbežnému dvojitému odoslaniu rovnakej hernej akcie jedným účtom.
+app.use('/api', (req, res, next) => {
+  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
+  if (['/register', '/login', '/logout', '/chat'].includes(req.path)) return next();
+  const token = readCookies(req)[COOKIE_NAME];
+  if (!token) return next();
+  let payload;
+  try { payload = jwt.verify(token, JWT_SECRET); }
+  catch { return next(); }
+  const lockKey = String(payload.username || '').toLocaleLowerCase('sk') + ':' + req.method + ':' + req.path;
+  if (activeActionLocks.has(lockKey)) {
+    return res.status(409).json({ error: 'Táto akcia sa už spracúva. Počkaj na jej dokončenie.' });
+  }
+  activeActionLocks.add(lockKey);
+  let released = false;
+  const release = () => {
+    if (released) return;
+    released = true;
+    activeActionLocks.delete(lockKey);
+  };
+  res.on('finish', release);
+  res.on('close', release);
+  next();
 });
 
 app.get('/api/me', auth, async (req, res) => {
@@ -1900,6 +1969,323 @@ app.get('/api/players/search', auth, async (req, res) => {
   }
 });
 
+const FAMILY_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+app.get('/api/families', async (_req, res) => {
+  try {
+    const { data: families, error } = await supabase.from('families')
+      .select('id,name,tag,description,leader_username,created_at')
+      .order('created_at', { ascending: false }).limit(50);
+    if (error) throw error;
+    const ids = (families || []).map(f => f.id);
+    const members = ids.length ? await supabase.from('family_members').select('family_id,username,role').in('family_id', ids) : { data: [], error: null };
+    if (members.error) throw members.error;
+    const counts = new Map();
+    for (const member of members.data || []) counts.set(member.family_id, (counts.get(member.family_id) || 0) + 1);
+    res.json({ families: (families || []).map(f => ({ ...f, member_count: counts.get(f.id) || 0 })) });
+  } catch (error) {
+    console.error('Zoznam rodín:', error.message);
+    res.status(500).json({ error: 'Rodiny sa nepodarilo načítať.' });
+  }
+});
+
+app.get('/api/family', auth, async (req, res) => {
+  try {
+    const settings = await getGameSettings();
+    const familySettings = settings.families || DEFAULT_GAME_SETTINGS.families;
+    const [membership, inviteResult] = await Promise.all([
+      supabase.from('family_members').select('family_id,role,contribution,joined_at').eq('username', req.username).maybeSingle(),
+      supabase.from('family_invites').select('id,family_id,invited_by,created_at').eq('invited_username', req.username).eq('status', 'pending').order('created_at', { ascending: false })
+    ]);
+    if (membership.error || inviteResult.error) throw membership.error || inviteResult.error;
+    const invites = inviteResult.data || [];
+    const inviteFamilyIds = [...new Set(invites.map(i => i.family_id))];
+    const inviteFamilies = inviteFamilyIds.length ? await supabase.from('families').select('id,name,tag,leader_username').in('id', inviteFamilyIds) : { data: [], error: null };
+    if (inviteFamilies.error) throw inviteFamilies.error;
+    const familyById = new Map((inviteFamilies.data || []).map(f => [f.id, f]));
+    const invitations = invites.map(i => ({ ...i, family: familyById.get(i.family_id) || null }));
+    if (!membership.data) return res.json({ family: null, invitations, applications: [], messages: [], settings: { families: familySettings } });
+
+    const familyId = membership.data.family_id;
+    const [familyResult, memberResult, messageResult] = await Promise.all([
+      supabase.from('families').select('id,name,tag,description,leader_username,treasury,created_at').eq('id', familyId).single(),
+      supabase.from('family_members').select('family_id,username,role,contribution,joined_at').eq('family_id', familyId).order('joined_at', { ascending: true }),
+      supabase.from('family_chat_messages').select('id,username,message,created_at').eq('family_id', familyId).order('created_at', { ascending: false }).limit(40)
+    ]);
+    if (familyResult.error || memberResult.error || messageResult.error) throw familyResult.error || memberResult.error || messageResult.error;
+    const usernames = (memberResult.data || []).map(m => m.username);
+    const players = usernames.length ? await supabase.from('players').select('username,level,xp,respect,role,vip_until').in('username', usernames) : { data: [], error: null };
+    if (players.error) throw players.error;
+    const playerByName = new Map((players.data || []).map(p => [p.username, p]));
+    const isManagement = ['leader', 'officer'].includes(membership.data.role);
+    const applications = isManagement ? await supabase.from('family_applications')
+      .select('id,username,message,created_at').eq('family_id', familyId).eq('status', 'pending').order('created_at', { ascending: true }) : { data: [], error: null };
+    if (applications.error) throw applications.error;
+    const result = {
+      ...familyResult.data,
+      member_count: (memberResult.data || []).length,
+      my_role: membership.data.role,
+      my_contribution: Number(membership.data.contribution || 0),
+      members: (memberResult.data || []).map(m => ({ ...m, player: playerByName.get(m.username) || null })),
+      applications: applications.data || [],
+      messages: (messageResult.data || []).reverse()
+    };
+    res.json({ family: result, invitations, applications: result.applications, messages: result.messages, settings: { families: familySettings } });
+  } catch (error) {
+    console.error('Moja rodina:', error.message);
+    res.status(500).json({ error: 'Údaje rodiny sa nepodarilo načítať.' });
+  }
+});
+
+app.post('/api/families/create', auth, async (req, res) => {
+  try {
+    const settings = await getGameSettings();
+    if (settings.families?.enabled === false) return res.status(403).json({ error: 'Zakladanie rodín je vypnuté.' });
+    const name = String(req.body.name || '').trim();
+    const tag = String(req.body.tag || '').trim().toUpperCase();
+    const description = String(req.body.description || '').trim().slice(0, 240);
+    if (name.length < 3 || name.length > 32) return res.status(400).json({ error: 'Názov rodiny musí mať 3 až 32 znakov.' });
+    if (!/^[A-Z0-9]{2,5}$/.test(tag)) return res.status(400).json({ error: 'Skratka musí mať 2 až 5 písmen alebo číslic.' });
+    const { data, error } = await supabase.rpc('create_family', {
+      p_username: req.username, p_name: name, p_tag: tag, p_description: description,
+      p_cost: Number(settings.families.creation_cost || 0)
+    });
+    if (error) return res.status(400).json({ error: error.message || 'Rodinu sa nepodarilo založiť.' });
+    const player = await loadPlayer(req.username);
+    await writeAudit(req.username, 'family_created', req.username, { family_id: data.family_id, name, tag });
+    res.status(201).json({ family_id: data.family_id, player: publicPlayer(player), result: 'Rodina [' + tag + '] ' + name + ' bola založená.' });
+  } catch (error) {
+    console.error('Založenie rodiny:', error.message);
+    res.status(500).json({ error: 'Rodinu sa nepodarilo založiť.' });
+  }
+});
+
+app.post('/api/family/apply', auth, async (req, res) => {
+  try {
+    const familyId = String(req.body.family_id || '');
+    const message = String(req.body.message || '').trim().slice(0, 240);
+    if (!FAMILY_ID_PATTERN.test(familyId)) return res.status(400).json({ error: 'Vyber platnú rodinu.' });
+    const settings = await getGameSettings();
+    if (settings.families?.invite_only) return res.status(403).json({ error: 'Rodiny prijímajú nových členov iba cez pozvánky.' });
+    const member = await supabase.from('family_members').select('family_id').eq('username', req.username).maybeSingle();
+    if (member.error) throw member.error;
+    if (member.data) return res.status(400).json({ error: 'Už si členom rodiny.' });
+    const [family, existing] = await Promise.all([
+      supabase.from('families').select('id').eq('id', familyId).maybeSingle(),
+      supabase.from('family_applications').select('id,status').eq('family_id', familyId).eq('username', req.username).maybeSingle()
+    ]);
+    if (family.error || existing.error) throw family.error || existing.error;
+    if (!family.data) return res.status(404).json({ error: 'Rodina sa nenašla.' });
+    if (existing.data?.status === 'pending') return res.status(409).json({ error: 'Žiadosť už čaká na schválenie.' });
+    const payload = { family_id: familyId, username: req.username, message, status: 'pending', updated_at: new Date().toISOString() };
+    const saved = existing.data
+      ? await supabase.from('family_applications').update(payload).eq('id', existing.data.id).select('id').single()
+      : await supabase.from('family_applications').insert(payload).select('id').single();
+    if (saved.error) throw saved.error;
+    res.status(201).json({ success: true, result: 'Žiadosť o vstup do rodiny bola odoslaná.' });
+  } catch (error) {
+    console.error('Žiadosť do rodiny:', error.message);
+    res.status(400).json({ error: error.message || 'Žiadosť sa nepodarilo odoslať.' });
+  }
+});
+
+app.post('/api/family/invite', auth, async (req, res) => {
+  try {
+    const target = String(req.body.username || '').trim();
+    if (!/^[\p{L}\p{N}_-]{3,20}$/u.test(target) || target.toLowerCase() === req.username.toLowerCase()) return res.status(400).json({ error: 'Zadaj platné meno iného hráča.' });
+    const [membership, targetPlayer] = await Promise.all([
+      supabase.from('family_members').select('family_id,role').eq('username', req.username).maybeSingle(),
+      supabase.from('players').select('username').ilike('username', target).maybeSingle()
+    ]);
+    if (membership.error || targetPlayer.error) throw membership.error || targetPlayer.error;
+    if (!membership.data || !['leader', 'officer'].includes(membership.data.role)) return res.status(403).json({ error: 'Pozývať hráčov môže iba vedenie rodiny.' });
+    if (!targetPlayer.data) return res.status(404).json({ error: 'Hráč sa nenašiel.' });
+    const alreadyMember = await supabase.from('family_members').select('username').eq('username', targetPlayer.data.username).maybeSingle();
+    if (alreadyMember.error) throw alreadyMember.error;
+    if (alreadyMember.data) return res.status(400).json({ error: 'Hráč už patrí do rodiny.' });
+    const invite = await supabase.from('family_invites').upsert({
+      family_id: membership.data.family_id, invited_username: targetPlayer.data.username,
+      invited_by: req.username, status: 'pending', updated_at: new Date().toISOString()
+    }, { onConflict: 'family_id,invited_username' }).select('id').single();
+    if (invite.error) throw invite.error;
+    res.status(201).json({ success: true, result: 'Pozvánka bola odoslaná hráčovi ' + targetPlayer.data.username + '.' });
+  } catch (error) {
+    console.error('Pozvánka do rodiny:', error.message);
+    res.status(400).json({ error: error.message || 'Pozvánku sa nepodarilo odoslať.' });
+  }
+});
+
+app.post('/api/family/invite/respond', auth, async (req, res) => {
+  try {
+    const inviteId = Number(req.body.invite_id);
+    const accept = req.body.accept === true;
+    if (!Number.isSafeInteger(inviteId) || inviteId <= 0) return res.status(400).json({ error: 'Neplatná pozvánka.' });
+    if (accept) {
+      const settings = await getGameSettings();
+      const { data, error } = await supabase.rpc('family_accept_invite', { p_username: req.username, p_invite_id: inviteId, p_max_members: Number(settings.families.max_members || 20) });
+      if (error) return res.status(400).json({ error: error.message });
+      await writeAudit(req.username, 'family_joined', req.username, { family_id: data.family_id, invite_id: inviteId });
+      return res.json({ success: true, result: 'Pridal si sa do rodiny.' });
+    }
+    const { data, error } = await supabase.from('family_invites').update({ status: 'declined', updated_at: new Date().toISOString() })
+      .eq('id', inviteId).eq('invited_username', req.username).eq('status', 'pending').select('id').maybeSingle();
+    if (error) throw error;
+    if (!data) return res.status(404).json({ error: 'Pozvánka sa nenašla alebo už nie je aktívna.' });
+    res.json({ success: true, result: 'Pozvánka bola odmietnutá.' });
+  } catch (error) {
+    console.error('Odpoveď na pozvánku:', error.message);
+    res.status(400).json({ error: error.message || 'Pozvánku sa nepodarilo spracovať.' });
+  }
+});
+
+app.post('/api/family/application/respond', auth, async (req, res) => {
+  try {
+    const applicationId = Number(req.body.application_id);
+    const accept = req.body.accept === true;
+    if (!Number.isSafeInteger(applicationId) || applicationId <= 0) return res.status(400).json({ error: 'Neplatná žiadosť.' });
+    const application = await supabase.from('family_applications').select('id,family_id,username,status').eq('id', applicationId).maybeSingle();
+    if (application.error) throw application.error;
+    if (!application.data || application.data.status !== 'pending') return res.status(404).json({ error: 'Žiadosť sa nenašla alebo už nie je aktívna.' });
+    const membership = await supabase.from('family_members').select('role').eq('family_id', application.data.family_id).eq('username', req.username).maybeSingle();
+    if (membership.error) throw membership.error;
+    if (!membership.data || !['leader', 'officer'].includes(membership.data.role)) return res.status(403).json({ error: 'Na vybavovanie žiadostí nemáš oprávnenie.' });
+    if (accept) {
+      const settings = await getGameSettings();
+      const { error } = await supabase.rpc('family_accept_application', { p_actor: req.username, p_application_id: applicationId, p_max_members: Number(settings.families.max_members || 20) });
+      if (error) return res.status(400).json({ error: error.message });
+      await writeAudit(req.username, 'family_application_accepted', application.data.username, { family_id: application.data.family_id });
+      return res.json({ success: true, result: 'Hráč bol prijatý do rodiny.' });
+    }
+    const { error } = await supabase.from('family_applications').update({ status: 'rejected', updated_at: new Date().toISOString() }).eq('id', applicationId).eq('status', 'pending');
+    if (error) throw error;
+    res.json({ success: true, result: 'Žiadosť bola odmietnutá.' });
+  } catch (error) {
+    console.error('Vybavenie žiadosti:', error.message);
+    res.status(400).json({ error: error.message || 'Žiadosť sa nepodarilo vybaviť.' });
+  }
+});
+
+app.post('/api/family/treasury', auth, async (req, res) => {
+  try {
+    const amount = safeAmount(req.body.amount);
+    const direction = String(req.body.direction || '');
+    if (!amount || !['deposit', 'withdraw'].includes(direction)) return res.status(400).json({ error: 'Zadaj platnú sumu a operáciu.' });
+    const { data, error } = await supabase.rpc('family_treasury', { p_username: req.username, p_direction: direction, p_amount: amount });
+    if (error) return res.status(400).json({ error: error.message });
+    const player = await loadPlayer(req.username);
+    await writeAudit(req.username, 'family_treasury_' + direction, req.username, { amount, family_id: data.family_id });
+    res.json({ player: publicPlayer(player), treasury: data.treasury, result: direction === 'deposit' ? 'Príspevok bol vložený do rodinnej pokladnice.' : 'Peniaze boli vybraté z rodinnej pokladnice.' });
+  } catch (error) {
+    console.error('Rodinná pokladnica:', error.message);
+    res.status(400).json({ error: error.message || 'Transakciu sa nepodarilo vykonať.' });
+  }
+});
+
+app.post('/api/family/leave', auth, async (req, res) => {
+  try {
+    const { error } = await supabase.rpc('family_leave', { p_username: req.username });
+    if (error) return res.status(400).json({ error: error.message });
+    await writeAudit(req.username, 'family_left', req.username, {});
+    res.json({ success: true, result: 'Opustil si rodinu.' });
+  } catch (error) {
+    res.status(400).json({ error: error.message || 'Rodinu sa nepodarilo opustiť.' });
+  }
+});
+
+app.post('/api/family/leadership', auth, async (req, res) => {
+  try {
+    const target = String(req.body.username || '').trim();
+    if (!/^[\p{L}\p{N}_-]{3,20}$/u.test(target)) return res.status(400).json({ error: 'Vyber platného člena rodiny.' });
+    const { error } = await supabase.rpc('family_transfer_leadership', { p_actor: req.username, p_target: target });
+    if (error) return res.status(400).json({ error: error.message });
+    await writeAudit(req.username, 'family_leadership_transferred', target, {});
+    res.json({ success: true, result: 'Vedenie rodiny bolo odovzdané.' });
+  } catch (error) {
+    res.status(400).json({ error: error.message || 'Vedenie sa nepodarilo odovzdať.' });
+  }
+});
+
+app.post('/api/family/role', auth, async (req, res) => {
+  try {
+    const target = String(req.body.username || '').trim();
+    const role = String(req.body.role || '');
+    if (!/^[\p{L}\p{N}_-]{3,20}$/u.test(target) || !['officer', 'member'].includes(role)) return res.status(400).json({ error: 'Neplatná zmena hodnosti.' });
+    const { error } = await supabase.rpc('family_set_role', { p_actor: req.username, p_target: target, p_role: role });
+    if (error) return res.status(400).json({ error: error.message });
+    await writeAudit(req.username, 'family_role_changed', target, { role });
+    res.json({ success: true, result: 'Hodnosť člena bola zmenená.' });
+  } catch (error) {
+    res.status(400).json({ error: error.message || 'Hodnosť sa nepodarilo zmeniť.' });
+  }
+});
+
+app.post('/api/family/disband', auth, async (req, res) => {
+  try {
+    const { error } = await supabase.rpc('family_disband', { p_actor: req.username });
+    if (error) return res.status(400).json({ error: error.message });
+    await writeAudit(req.username, 'family_disbanded', req.username, {});
+    res.json({ success: true, result: 'Rodina bola rozpustená.' });
+  } catch (error) {
+    res.status(400).json({ error: error.message || 'Rodinu sa nepodarilo rozpustiť.' });
+  }
+});
+
+app.post('/api/family/kick', auth, async (req, res) => {
+  try {
+    const target = String(req.body.username || '').trim();
+    if (!/^[\p{L}\p{N}_-]{3,20}$/u.test(target) || target.toLowerCase() === req.username.toLowerCase()) return res.status(400).json({ error: 'Vyber platného člena rodiny.' });
+    const [actor, targetMember] = await Promise.all([
+      supabase.from('family_members').select('family_id,role').eq('username', req.username).maybeSingle(),
+      supabase.from('family_members').select('family_id,role').eq('username', target).maybeSingle()
+    ]);
+    if (actor.error || targetMember.error) throw actor.error || targetMember.error;
+    if (!actor.data || !['leader', 'officer'].includes(actor.data.role)) return res.status(403).json({ error: 'Členov môžu odobrať iba vedúci a dôstojníci.' });
+    if (!targetMember.data || targetMember.data.family_id !== actor.data.family_id) return res.status(404).json({ error: 'Hráč nie je členom tvojej rodiny.' });
+    if (targetMember.data.role === 'leader' || (actor.data.role === 'officer' && targetMember.data.role !== 'member')) return res.status(403).json({ error: 'Na odobratie tohto člena nemáš oprávnenie.' });
+    const { error } = await supabase.from('family_members').delete().eq('family_id', actor.data.family_id).eq('username', target);
+    if (error) throw error;
+    await writeAudit(req.username, 'family_member_removed', target, { family_id: actor.data.family_id });
+    res.json({ success: true, result: 'Člen bol odstránený z rodiny.' });
+  } catch (error) {
+    res.status(400).json({ error: error.message || 'Člena sa nepodarilo odstrániť.' });
+  }
+});
+
+app.get('/api/family/chat', auth, async (req, res) => {
+  try {
+    const membership = await supabase.from('family_members').select('family_id').eq('username', req.username).maybeSingle();
+    if (membership.error) throw membership.error;
+    if (!membership.data) return res.status(403).json({ error: 'Nie si členom rodiny.' });
+    const { data, error } = await supabase.from('family_chat_messages').select('id,username,message,created_at')
+      .eq('family_id', membership.data.family_id).order('created_at', { ascending: false }).limit(50);
+    if (error) throw error;
+    res.json({ messages: (data || []).reverse() });
+  } catch (error) {
+    res.status(500).json({ error: 'Rodinný chat sa nepodarilo načítať.' });
+  }
+});
+
+app.post('/api/family/chat', auth, rateLimit({ windowMs: 10 * 1000, max: 5, key: req => 'family-chat:' + req.username }), async (req, res) => {
+  try {
+    const message = String(req.body.message || '').trim();
+    if (!message || message.length > 240) return res.status(400).json({ error: 'Správa musí mať 1 až 240 znakov.' });
+    const [membership, player] = await Promise.all([
+      supabase.from('family_members').select('family_id').eq('username', req.username).maybeSingle(),
+      loadPlayer(req.username)
+    ]);
+    if (membership.error) throw membership.error;
+    if (!membership.data) return res.status(403).json({ error: 'Nie si členom rodiny.' });
+    if (Number(player?.muted_until || 0) > Date.now()) return res.status(403).json({ error: 'Máš umlčaný chat.' });
+    const { data, error } = await supabase.from('family_chat_messages')
+      .insert({ family_id: membership.data.family_id, username: req.username, message })
+      .select('id,username,message,created_at').single();
+    if (error) throw error;
+    res.status(201).json({ message: data });
+  } catch (error) {
+    res.status(400).json({ error: error.message || 'Správu sa nepodarilo odoslať.' });
+  }
+});
+
 app.get('/api/leaderboard', async (_req, res) => {
   try {
     const { data, error } = await supabase.from('players')
@@ -1917,6 +2303,24 @@ app.get('/api/leaderboard', async (_req, res) => {
     console.error('Rebríček:', error.message);
     res.status(500).json({ error: 'Rebríček sa nepodarilo načítať.' });
   }
+});
+
+app.get('/api/chat/stream', auth, (req, res) => {
+  res.status(200);
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders?.();
+  res.write('retry: 3000\n\n');
+  chatSubscribers.add(res);
+  const heartbeat = setInterval(() => {
+    if (!res.writableEnded && !res.destroyed) res.write(': keep-alive\n\n');
+  }, 25000);
+  res.on('close', () => {
+    clearInterval(heartbeat);
+    chatSubscribers.delete(res);
+  });
 });
 
 app.get('/api/chat', auth, async (_req, res) => {
@@ -1945,7 +2349,7 @@ app.get('/api/chat', auth, async (_req, res) => {
   }
 });
 
-app.post('/api/chat', auth, async (req, res) => {
+app.post('/api/chat', auth, rateLimit({ windowMs: 10 * 1000, max: 5, key: req => 'chat:' + req.username }), async (req, res) => {
   try {
     const message = String(req.body.message || '').trim();
     if (!message || message.length > 240) return res.status(400).json({ error: 'Správa musí mať 1 až 240 znakov.' });
@@ -1954,8 +2358,10 @@ app.post('/api/chat', auth, async (req, res) => {
     const { data, error } = await supabase.from('chat_messages')
       .insert({ username: req.username, message }).select('id, username, message, created_at').single();
     if (error) throw error;
+    const liveMessage = { ...data, role: sender?.role || 'player', staff_title: sender?.staff_title || '', staff_color: sender?.staff_color || '', is_vip: sender?.role === 'owner' || Number(sender?.vip_until || 0) > Date.now() };
+    publishChatMessage(liveMessage);
     await writeAudit(req.username, 'chat_message', null, { message_id: data.id, message });
-    res.status(201).json({ message: data });
+    res.status(201).json({ message: liveMessage });
   } catch (error) {
     console.error('Chat odoslanie:', error.message);
     res.status(500).json({ error: 'Správu sa nepodarilo odoslať.' });
@@ -2305,6 +2711,19 @@ app.patch('/api/owner/settings', auth, ownerOnly, async (req, res) => {
     }
     if(input.garage){next.garage={...current.garage};for(const key of ['repair_per_percent','sale_percent','max_cars'])if(input.garage[key]!==undefined)next.garage[key]=numberField(input.garage,key,1,1000000);if(input.garage.cars!==undefined){if(!Array.isArray(input.garage.cars)||input.garage.cars.length<1||input.garage.cars.length>12)throw new Error('Garáž musí mať 1 až 12 modelov áut.');next.garage.cars=input.garage.cars.map(c=>({model:String(c.model||'').slice(0,24),name:String(c.name||'').trim().slice(0,60),price:numberField(c,'price',1,1000000000),speed:numberField(c,'speed',1,20)}));if(next.garage.cars.some(c=>!c.model||!c.name))throw new Error('Každé auto musí mať názov a model.');}}
     if(input.racing){next.racing={...current.racing};for(const key of ['reward_min','reward_max','xp_min','xp_max','track_length','minimum_seconds'])if(input.racing[key]!==undefined)next.racing[key]=numberField(input.racing,key,1,10000000);if(next.racing.reward_max<next.racing.reward_min||next.racing.xp_max<next.racing.xp_min)throw new Error('Skontroluj rozsah odmien za preteky.');}
+    if (input.families) {
+      next.families = { ...current.families };
+      if (input.families.enabled !== undefined) {
+        if (typeof input.families.enabled !== 'boolean') throw new Error('Prepínač rodín musí byť zapnutý alebo vypnutý.');
+        next.families.enabled = input.families.enabled;
+      }
+      if (input.families.invite_only !== undefined) {
+        if (typeof input.families.invite_only !== 'boolean') throw new Error('Režim pozvánok musí byť zapnutý alebo vypnutý.');
+        next.families.invite_only = input.families.invite_only;
+      }
+      if (input.families.creation_cost !== undefined) next.families.creation_cost = numberField(input.families, 'creation_cost', 0, 1000000000);
+      if (input.families.max_members !== undefined) next.families.max_members = numberField(input.families, 'max_members', 2, 100);
+    }
     if (input.vip) {
       next.vip = { ...current.vip };
       for (const key of ['bank_actions','junkyard_hours','garage_slots']) if (input.vip[key] !== undefined)
@@ -2444,6 +2863,16 @@ app.post('/api/owner/reset-game', auth, ownerOnly, async (req, res) => {
 });
 
 app.get('/health', (_req, res) => res.json({ ok: true }));
+app.get('/ready', async (_req, res) => {
+  try {
+    const { data, error } = await supabase.from('config').select('id').eq('id', 1).maybeSingle();
+    if (error || !data) throw error || new Error('Game configuration row is missing');
+    res.json({ ok: true, database: 'connected' });
+  } catch (error) {
+    console.error('Readiness check failed:', error.message);
+    res.status(503).json({ ok: false, database: 'unavailable' });
+  }
+});
 
 app.use((error, _req, res, _next) => {
   console.error('Nezachytená chyba:', error);

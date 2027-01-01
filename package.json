@@ -5,16 +5,18 @@
   "description": "Nočné podsvetie — online mafiánska browser hra",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "check": "node --check server.js && node --check public/app.js",
+    "prestart": "npm run check"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
-    "@supabase/supabase-js": "2.57.0",
-    "bcryptjs": "2.4.3",
-    "dotenv": "16.4.5",
-    "express": "4.21.2",
-    "jsonwebtoken": "9.0.2"
+    "@supabase/supabase-js": "2.121.0",
+    "bcryptjs": "3.0.3",
+    "dotenv": "18.0.10",
+    "express": "4.22.3",
+    "jsonwebtoken": "9.0.3"
   }
 }

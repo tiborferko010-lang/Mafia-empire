@@ -197,6 +197,8 @@ $("authForm").onsubmit = async event => {
 
     render(data.player);
     loadChat();
+    loadMiniChat();
+    startChatStream();
     toast("Vitaj v Nočnom podsvetí!");
   } catch (error) {
     $("authNotice").textContent = error.message;
@@ -369,8 +371,7 @@ if ($("miniChatForm")) $("miniChatForm").onsubmit = async event => {
   try {
     await api("/api/chat", { message });
     input.value = "";
-    await loadMiniChat();
-    await loadChat();
+    if (!chatStream) { await loadMiniChat(); await loadChat(); }
   } catch (error) {
     toast(error.message);
   }
@@ -392,22 +393,39 @@ $("chatForm").onsubmit = async event => {
   }
 };
 
-const socket = typeof io === "function" ? io() : null;
-
-if (socket) {
-  socket.on("chat:message", addMessage);
+// Živý chat sa pripája až po overení prihlásenia, aby anonymní návštevníci
+// nevytvárali opakované neautorizované EventSource požiadavky.
+let chatStream = null;
+let chatFallbackTimer = null;
+function startChatStream() {
+  if (!player || chatStream || chatFallbackTimer) return;
+  if (typeof EventSource === "function") {
+    chatStream = new EventSource("/api/chat/stream");
+    chatStream.onmessage = event => {
+      try {
+        const message = JSON.parse(event.data);
+        addMessage(message, "messages");
+        addMessage(message, "miniMessages");
+      } catch (error) {
+        console.error("Neplatná živá správa:", error);
+      }
+    };
+    chatStream.onerror = () => {
+      // EventSource sa automaticky znovu pripojí po krátkom výpadku.
+    };
+  } else {
+    chatFallbackTimer = setInterval(() => {
+      if (player) { loadChat(); loadMiniChat(); }
+    }, 7000);
+  }
 }
-
-// Bez WebSocket servera obnovuj mestský chat pravidelne.
-setInterval(() => {
-  if (player) { loadChat(); loadMiniChat(); }
-}, 7000);
 
 api("/api/me")
   .then(data => {
     render(data.player);
     loadChat();
     loadMiniChat();
+    startChatStream();
   })
   .catch(() => {
     // Hráč nie je prihlásený.
@@ -983,6 +1001,7 @@ async function loadOwnerSettings() {
     const s = data.settings;
     const set = (id, value) => { if ($(id)) $(id).value = value ?? 0; };
     if ($("setDifficulty")) $("setDifficulty").value = s.difficulty || "medium";
+    const familySettings=s.families||{};if($("familyEnabled"))$("familyEnabled").checked=familySettings.enabled!==false;if($("familyInviteOnly"))$("familyInviteOnly").checked=familySettings.invite_only===true;set("familyCreationCost",familySettings.creation_cost??100000);set("familyMaxMembers",familySettings.max_members??20);
     const featureSettings=s.criminality_features||{};if($("feature_crimes"))$("feature_crimes").checked=featureSettings.crimes!==false;if($("feature_group_robbery"))$("feature_group_robbery").checked=featureSettings.group_robbery!==false;if($("feature_shooting"))$("feature_shooting").checked=featureSettings.shooting!==false;if($("feature_player_murder"))$("feature_player_murder").checked=featureSettings.player_murder!==false;if($("feature_car_theft"))$("feature_car_theft").checked=featureSettings.car_theft!==false;if($("feature_racing"))$("feature_racing").checked=featureSettings.racing!==false;if($("feature_drugs"))$("feature_drugs").checked=featureSettings.drugs!==false;if($("feature_human_trade"))$("feature_human_trade").checked=featureSettings.human_trade!==false;if($("feature_truck_robbery"))$("feature_truck_robbery").checked=featureSettings.truck_robbery!==false;if($("feature_personal_goals"))$("feature_personal_goals").checked=featureSettings.personal_goals!==false;if($("feature_missions"))$("feature_missions").checked=featureSettings.missions!==false;if($("feature_red_light"))$("feature_red_light").checked=featureSettings.red_light!==false;if($("feature_mafia_work"))$("feature_mafia_work").checked=featureSettings.mafia_work!==false;if($("feature_daily_tasks"))$("feature_daily_tasks").checked=featureSettings.daily_tasks!==false;if($("feature_advent_calendar"))$("feature_advent_calendar").checked=featureSettings.advent_calendar!==false;if($("feature_mystery_package"))$("feature_mystery_package").checked=featureSettings.mystery_package!==false;if($("feature_pharaoh"))$("feature_pharaoh").checked=featureSettings.pharaoh!==false;if($("feature_pope"))$("feature_pope").checked=featureSettings.pope!==false;
     const drugs=s.drugs||{};if($("toggleDrugs"))$("toggleDrugs").checked=drugs.enabled!==false;set("setDrugsCooldown",drugs.cooldown_seconds??600);set("setDrugsCost",drugs.buy_cost??2500);set("setDrugsRewardMin",drugs.reward_min??4000);set("setDrugsRewardMax",drugs.reward_max??12000);set("setDrugsChance",drugs.success_chance??60);set("setDrugsJail",drugs.fail_jail_seconds??300);set("setDrugsWanted",drugs.wanted??5);set("setDrugsXpMin",drugs.xp_min??8);set("setDrugsXpMax",drugs.xp_max??18);
     const rl=s.red_light||{};if($("toggleRedLight"))$("toggleRedLight").checked=rl.enabled!==false;for(const [key,id] of [["open_cost","setRedLightOpenCost"],["max_staff","setRedLightMaxStaff"],["hire_cost","setRedLightHireCost"],["income_per_staff_hour","setRedLightStaffIncome"],["upkeep_per_staff_hour","setRedLightStaffUpkeep"],["base_income_per_level_hour","setRedLightBaseIncome"],["upgrade_cost_base","setRedLightUpgradeCost"],["pope_sale_base","setRedLightPopeBase"],["pope_sale_per_level","setRedLightPopeLevel"],["pope_sale_per_staff","setRedLightPopeStaff"],["pope_cooldown_hours","setRedLightPopeCooldown"]])set(id,rl[key]??({open_cost:50000,max_staff:12,hire_cost:5000,income_per_staff_hour:1200,upkeep_per_staff_hour:250,base_income_per_level_hour:2500,upgrade_cost_base:30000,pope_sale_base:40000,pope_sale_per_level:25000,pope_sale_per_staff:3500,pope_cooldown_hours:168}[key]));
@@ -1035,7 +1054,7 @@ if ($("ownerSaveSettings")) $("ownerSaveSettings").onclick = async () => {
   if(team.length>30){$("ownerSettingsNotice").textContent="Tím môže obsahovať najviac 30 členov.";return;}
   let adventGiftsConfig;try{adventGiftsConfig=JSON.parse($("setAdventGiftsJson")?.value||"[]");if(!Array.isArray(adventGiftsConfig))throw new Error();}catch(e){$("ownerSettingsNotice").textContent="JSON adventných darčekov nie je platný.";return;}
   let personalGoalsConfig;try{personalGoalsConfig=JSON.parse($("setPersonalGoalsJson")?.value||"[]");}catch(e){$("ownerSettingsNotice").textContent="JSON osobných cieľov nie je platný.";return;}
-  const settings={criminality_features:{crimes:$("feature_crimes").checked,group_robbery:$("feature_group_robbery").checked,shooting:$("feature_shooting").checked,player_murder:$("feature_player_murder").checked,car_theft:$("feature_car_theft").checked,racing:$("feature_racing").checked,drugs:$("feature_drugs").checked,human_trade:$("feature_human_trade").checked,truck_robbery:$("feature_truck_robbery").checked,personal_goals:$("feature_personal_goals").checked,missions:$("feature_missions").checked,red_light:$("feature_red_light").checked,mafia_work:$("feature_mafia_work").checked,daily_tasks:$("feature_daily_tasks").checked,advent_calendar:$("feature_advent_calendar").checked,mystery_package:$("feature_mystery_package").checked,pharaoh:$("feature_pharaoh").checked,pope:$("feature_pope").checked},site_content:{team,rules:$("siteRulesEditor")?.value||"",info:$("siteInfoEditor")?.value||""},mafia_work:{enabled:$("toggleMafiaWork").checked,cooldown_minutes:num("setMafiaWorkCooldown"),weekly_hours:num("setMafiaWorkWeekly"),reward_per_hour_base:num("setMafiaWorkBase"),reward_per_rank_step:num("setMafiaWorkRankStep")},pope:{enabled:$("togglePope").checked,cooldown_hours:num("setPopeCooldown"),reward_per_hostess:num("setPopeReward"),max_per_visit:num("setPopeMax")},red_light:{enabled:$("toggleRedLight").checked,open_cost:num("setRedLightOpenCost"),max_staff:num("setRedLightMaxStaff"),hire_cost:num("setRedLightHireCost"),income_per_staff_hour:num("setRedLightStaffIncome"),upkeep_per_staff_hour:num("setRedLightStaffUpkeep"),base_income_per_level_hour:num("setRedLightBaseIncome"),upgrade_cost_base:num("setRedLightUpgradeCost"),pope_sale_base:num("setRedLightPopeBase"),pope_sale_per_level:num("setRedLightPopeLevel"),pope_sale_per_staff:num("setRedLightPopeStaff"),pope_cooldown_hours:num("setRedLightPopeCooldown")},personal_goals:{enabled:$("togglePersonalGoals").checked,goals:personalGoalsConfig},daily_tasks:{enabled:$("toggleDailyTasks").checked,reward_per_task:num("setDailyTaskReward"),completion_bonus:num("setDailyTaskBonus")},advent_calendar:{enabled:$("toggleAdventCalendar").checked,gifts:adventGiftsConfig},countries:countriesConfig,truck_robbery:{enabled:$("toggleTruckRobbery").checked,base_chance:num("setTruckRobberyChance"),reward_min:num("setTruckRobberyRewardMin"),reward_max:num("setTruckRobberyRewardMax"),fail_jail_seconds:num("setTruckRobberyJail")},human_trade:{enabled:$("toggleHumanTrade").checked,cooldown_hours:num("setHumanTradeCooldown"),demand_refresh_hours:num("setHumanTradeRefresh"),fail_jail_seconds:num("setHumanTradeJail"),cash_per_person:num("setHumanTradeCash"),credits_per_person:num("setHumanTradeCredits"),ships:[{key:"skiff",rent:num("setTradeSkiffRent"),capacity:num("setTradeSkiffCapacity"),risk:num("setTradeSkiffRisk")},{key:"coaster",rent:num("setTradeCoasterRent"),capacity:num("setTradeCoasterCapacity"),risk:num("setTradeCoasterRisk")},{key:"freighter",rent:num("setTradeFreighterRent"),capacity:num("setTradeFreighterCapacity"),risk:num("setTradeFreighterRisk")}]},drugs:{enabled:$("toggleDrugs").checked,cooldown_seconds:num("setDrugsCooldown"),buy_cost:num("setDrugsCost"),reward_min:num("setDrugsRewardMin"),reward_max:num("setDrugsRewardMax"),success_chance:num("setDrugsChance"),fail_jail_seconds:num("setDrugsJail"),wanted:num("setDrugsWanted"),xp_min:num("setDrugsXpMin"),xp_max:num("setDrugsXpMax")},mystery_package:{enabled:$("toggleMysteryPackage").checked,cooldown_hours:num("setMysteryCooldown"),cash_min:num("setMysteryCashMin"),cash_max:num("setMysteryCashMax"),credits_min:num("setMysteryCreditsMin"),credits_max:num("setMysteryCreditsMax"),ammo_min:num("setMysteryAmmoMin"),ammo_max:num("setMysteryAmmoMax")},balance:{minimum_success_chance:num("setMinSuccessChance"),maximum_success_chance:num("setMaxSuccessChance"),pity_after_failures:num("setPityFailures")},pharaoh:{enabled:$("togglePharaoh").checked,stone_cost:num("setPharaohStoneCost"),success_chance:num("setPharaohChance"),credits_min:num("setPharaohCreditsMin"),credits_max:num("setPharaohCreditsMax"),cash_min:num("setPharaohCashMin"),cash_max:num("setPharaohCashMax"),cooldown_days:num("setPharaohCooldown"),fail_jail_seconds:num("setPharaohJail")},difficulty:$("setDifficulty").value,mission_catalog:missionCatalog,car_theft_catalog:carTheftCatalog,player_robbery:{enabled:$("togglePlayerRobbery").checked,success_chance:num("setPlayerRobberyChance"),steal_percent_min:num("setPlayerRobberyMin"),steal_percent_max:num("setPlayerRobberyMax"),max_reward:num("setPlayerRobberyCap"),jail_seconds:num("setPlayerRobberyJail")},player_car_theft:{enabled:$("togglePlayerCarTheft").checked,success_chance:num("setPlayerCarChance"),jail_seconds:num("setPlayerCarJail")},jail:{bail_base:num("setBailBase"),bail_per_minute:num("setBailMinute"),bail_max:num("setBailMax")},registration_rewards:{cash:num("setRegCash"),bank:num("setRegBank"),credits:num("setRegCredits"),ammo:num("setRegAmmo"),vip_days:num("setRegVip")},rewards:{mission_cash_min:num("setMissionCashMin"),mission_cash_max:num("setMissionCashMax"),mission_xp_min:num("setMissionXpMin"),mission_xp_max:num("setMissionXpMax")},timers:{attack_seconds:num("setAttackTimer"),mission_seconds:num("setMissionTimer"),surrender_jail_seconds:num("setSurrenderJail"),car_theft_seconds:num("setCarTheftTimer"),race_seconds:num("setRaceTimer"),shooting_seconds:num("setShootingTimer"),boxing_seconds:num("setBoxingTimer"),hi_lo_seconds:num("setHiLoTimer"),safe_seconds:num("setSafeTimer"),case_seconds:num("setCaseTimer"),truck_robbery_seconds:num("setTruckRobberyCooldown"),flight_seconds:num("setFlightTimer"),gym_seconds:num("setGymTimer")},vip:{bank_actions:num("setVipBank"),stock_fee:num("setVipStock")/100,construction_speed:num("setVipBuildSpeed"),construction_discount:num("setVipBuildDiscount")/100,junkyard_hours:num("setVipJunkyard"),garage_slots:num("setVipGarage")},exchange_prices:prices,group_robbery:{enabled:$("toggleGroupRobbery").checked,daily_limit:num("setGroupLimit"),extra_attempts:num("setGroupExtraAttempts"),min_players:num("setGroupMinPlayers"),reward_min:num("setGroupRewardMin"),reward_max:num("setGroupRewardMax"),fail_jail_seconds:num("setGroupFailJail"),success_base_chance:num("setGroupChance"),rank_bonus:num("setGroupRankBonus")},combat:{attack_ammo_cost:num("setAttackAmmoCost"),attack_damage:num("setAttackDamage"),double_attack_damage:num("setDoubleAttackDamage"),attack_min_chance:num("setAttackMinChance"),attack_max_chance:num("setAttackMaxChance"),failed_health_loss:num("setFailedHealthLoss"),attack_xp:num("setAttackXp"),attack_respect:num("setAttackRespect"),max_attacks_per_target_day:num("setAttackTargetLimit")},shooting:{session_seconds:num("setShootingDuration"),xp_per_level:num("setShootingXp"),points_min:num("setShootingMin"),points_max:num("setShootingMax"),civilian_penalty:num("setShootingPenalty")},garage:{repair_per_percent:num("setGarageRepair"),sale_percent:num("setGarageSalePercent"),max_cars:num("setGarageMaxCars"),cars:garageCars},racing:{reward_min:num("setRaceRewardMin"),reward_max:num("setRaceRewardMax"),xp_min:num("setRaceXpMin"),xp_max:num("setRaceXpMax"),track_length:num("setRaceTrack"),minimum_seconds:num("setRaceMinSeconds")}};
+  const settings={criminality_features:{crimes:$("feature_crimes").checked,group_robbery:$("feature_group_robbery").checked,shooting:$("feature_shooting").checked,player_murder:$("feature_player_murder").checked,car_theft:$("feature_car_theft").checked,racing:$("feature_racing").checked,drugs:$("feature_drugs").checked,human_trade:$("feature_human_trade").checked,truck_robbery:$("feature_truck_robbery").checked,personal_goals:$("feature_personal_goals").checked,missions:$("feature_missions").checked,red_light:$("feature_red_light").checked,mafia_work:$("feature_mafia_work").checked,daily_tasks:$("feature_daily_tasks").checked,advent_calendar:$("feature_advent_calendar").checked,mystery_package:$("feature_mystery_package").checked,pharaoh:$("feature_pharaoh").checked,pope:$("feature_pope").checked},site_content:{team,rules:$("siteRulesEditor")?.value||"",info:$("siteInfoEditor")?.value||""},families:{enabled:$("familyEnabled").checked,invite_only:$("familyInviteOnly").checked,creation_cost:num("familyCreationCost"),max_members:num("familyMaxMembers")},mafia_work:{enabled:$("toggleMafiaWork").checked,cooldown_minutes:num("setMafiaWorkCooldown"),weekly_hours:num("setMafiaWorkWeekly"),reward_per_hour_base:num("setMafiaWorkBase"),reward_per_rank_step:num("setMafiaWorkRankStep")},pope:{enabled:$("togglePope").checked,cooldown_hours:num("setPopeCooldown"),reward_per_hostess:num("setPopeReward"),max_per_visit:num("setPopeMax")},red_light:{enabled:$("toggleRedLight").checked,open_cost:num("setRedLightOpenCost"),max_staff:num("setRedLightMaxStaff"),hire_cost:num("setRedLightHireCost"),income_per_staff_hour:num("setRedLightStaffIncome"),upkeep_per_staff_hour:num("setRedLightStaffUpkeep"),base_income_per_level_hour:num("setRedLightBaseIncome"),upgrade_cost_base:num("setRedLightUpgradeCost"),pope_sale_base:num("setRedLightPopeBase"),pope_sale_per_level:num("setRedLightPopeLevel"),pope_sale_per_staff:num("setRedLightPopeStaff"),pope_cooldown_hours:num("setRedLightPopeCooldown")},personal_goals:{enabled:$("togglePersonalGoals").checked,goals:personalGoalsConfig},daily_tasks:{enabled:$("toggleDailyTasks").checked,reward_per_task:num("setDailyTaskReward"),completion_bonus:num("setDailyTaskBonus")},advent_calendar:{enabled:$("toggleAdventCalendar").checked,gifts:adventGiftsConfig},countries:countriesConfig,truck_robbery:{enabled:$("toggleTruckRobbery").checked,base_chance:num("setTruckRobberyChance"),reward_min:num("setTruckRobberyRewardMin"),reward_max:num("setTruckRobberyRewardMax"),fail_jail_seconds:num("setTruckRobberyJail")},human_trade:{enabled:$("toggleHumanTrade").checked,cooldown_hours:num("setHumanTradeCooldown"),demand_refresh_hours:num("setHumanTradeRefresh"),fail_jail_seconds:num("setHumanTradeJail"),cash_per_person:num("setHumanTradeCash"),credits_per_person:num("setHumanTradeCredits"),ships:[{key:"skiff",rent:num("setTradeSkiffRent"),capacity:num("setTradeSkiffCapacity"),risk:num("setTradeSkiffRisk")},{key:"coaster",rent:num("setTradeCoasterRent"),capacity:num("setTradeCoasterCapacity"),risk:num("setTradeCoasterRisk")},{key:"freighter",rent:num("setTradeFreighterRent"),capacity:num("setTradeFreighterCapacity"),risk:num("setTradeFreighterRisk")}]},drugs:{enabled:$("toggleDrugs").checked,cooldown_seconds:num("setDrugsCooldown"),buy_cost:num("setDrugsCost"),reward_min:num("setDrugsRewardMin"),reward_max:num("setDrugsRewardMax"),success_chance:num("setDrugsChance"),fail_jail_seconds:num("setDrugsJail"),wanted:num("setDrugsWanted"),xp_min:num("setDrugsXpMin"),xp_max:num("setDrugsXpMax")},mystery_package:{enabled:$("toggleMysteryPackage").checked,cooldown_hours:num("setMysteryCooldown"),cash_min:num("setMysteryCashMin"),cash_max:num("setMysteryCashMax"),credits_min:num("setMysteryCreditsMin"),credits_max:num("setMysteryCreditsMax"),ammo_min:num("setMysteryAmmoMin"),ammo_max:num("setMysteryAmmoMax")},balance:{minimum_success_chance:num("setMinSuccessChance"),maximum_success_chance:num("setMaxSuccessChance"),pity_after_failures:num("setPityFailures")},pharaoh:{enabled:$("togglePharaoh").checked,stone_cost:num("setPharaohStoneCost"),success_chance:num("setPharaohChance"),credits_min:num("setPharaohCreditsMin"),credits_max:num("setPharaohCreditsMax"),cash_min:num("setPharaohCashMin"),cash_max:num("setPharaohCashMax"),cooldown_days:num("setPharaohCooldown"),fail_jail_seconds:num("setPharaohJail")},difficulty:$("setDifficulty").value,mission_catalog:missionCatalog,car_theft_catalog:carTheftCatalog,player_robbery:{enabled:$("togglePlayerRobbery").checked,success_chance:num("setPlayerRobberyChance"),steal_percent_min:num("setPlayerRobberyMin"),steal_percent_max:num("setPlayerRobberyMax"),max_reward:num("setPlayerRobberyCap"),jail_seconds:num("setPlayerRobberyJail")},player_car_theft:{enabled:$("togglePlayerCarTheft").checked,success_chance:num("setPlayerCarChance"),jail_seconds:num("setPlayerCarJail")},jail:{bail_base:num("setBailBase"),bail_per_minute:num("setBailMinute"),bail_max:num("setBailMax")},registration_rewards:{cash:num("setRegCash"),bank:num("setRegBank"),credits:num("setRegCredits"),ammo:num("setRegAmmo"),vip_days:num("setRegVip")},rewards:{mission_cash_min:num("setMissionCashMin"),mission_cash_max:num("setMissionCashMax"),mission_xp_min:num("setMissionXpMin"),mission_xp_max:num("setMissionXpMax")},timers:{attack_seconds:num("setAttackTimer"),mission_seconds:num("setMissionTimer"),surrender_jail_seconds:num("setSurrenderJail"),car_theft_seconds:num("setCarTheftTimer"),race_seconds:num("setRaceTimer"),shooting_seconds:num("setShootingTimer"),boxing_seconds:num("setBoxingTimer"),hi_lo_seconds:num("setHiLoTimer"),safe_seconds:num("setSafeTimer"),case_seconds:num("setCaseTimer"),truck_robbery_seconds:num("setTruckRobberyCooldown"),flight_seconds:num("setFlightTimer"),gym_seconds:num("setGymTimer")},vip:{bank_actions:num("setVipBank"),stock_fee:num("setVipStock")/100,construction_speed:num("setVipBuildSpeed"),construction_discount:num("setVipBuildDiscount")/100,junkyard_hours:num("setVipJunkyard"),garage_slots:num("setVipGarage")},exchange_prices:prices,group_robbery:{enabled:$("toggleGroupRobbery").checked,daily_limit:num("setGroupLimit"),extra_attempts:num("setGroupExtraAttempts"),min_players:num("setGroupMinPlayers"),reward_min:num("setGroupRewardMin"),reward_max:num("setGroupRewardMax"),fail_jail_seconds:num("setGroupFailJail"),success_base_chance:num("setGroupChance"),rank_bonus:num("setGroupRankBonus")},combat:{attack_ammo_cost:num("setAttackAmmoCost"),attack_damage:num("setAttackDamage"),double_attack_damage:num("setDoubleAttackDamage"),attack_min_chance:num("setAttackMinChance"),attack_max_chance:num("setAttackMaxChance"),failed_health_loss:num("setFailedHealthLoss"),attack_xp:num("setAttackXp"),attack_respect:num("setAttackRespect"),max_attacks_per_target_day:num("setAttackTargetLimit")},shooting:{session_seconds:num("setShootingDuration"),xp_per_level:num("setShootingXp"),points_min:num("setShootingMin"),points_max:num("setShootingMax"),civilian_penalty:num("setShootingPenalty")},garage:{repair_per_percent:num("setGarageRepair"),sale_percent:num("setGarageSalePercent"),max_cars:num("setGarageMaxCars"),cars:garageCars},racing:{reward_min:num("setRaceRewardMin"),reward_max:num("setRaceRewardMax"),xp_min:num("setRaceXpMin"),xp_max:num("setRaceXpMax"),track_length:num("setRaceTrack"),minimum_seconds:num("setRaceMinSeconds")}};
   try { const data=await api("/api/owner/settings",{settings});$("ownerSettingsNotice").textContent=data.result;toast(data.result); }
   catch(e){$("ownerSettingsNotice").textContent=e.message;}
 };
@@ -1357,14 +1376,15 @@ function activatePage(page) {
   if (page === "world") loadWorld();
   if (page === "mystery-package") loadMysteryPackage();
   if (page === "exchange") loadExchange();
+  if (page === "family") loadFamily();
 }
 document.querySelectorAll("[data-page]").forEach(button => button.addEventListener("click", () => activatePage(button.dataset.page)));
 async function loadPublicSiteContent(){
   try{
     const data=await api("/api/site-content");const content=data.site_content||{};
     const team=$("publicTeamList");if(team){const members=Array.isArray(content.team)?content.team:[];team.innerHTML=members.map(member=>{const color=/^#[0-9a-fA-F]{6}$/.test(member.color||"")?member.color:"#b88a43";const owner=member.title==="Majiteľ hry";return '<article class="public-team-card" style="--team-member-color:'+color+';border-color:'+color+';box-shadow:0 0 14px '+color+'55,inset 0 0 18px '+color+'18"><span class="team-avatar" style="background:'+color+'33;border:1px solid '+color+';color:'+color+';box-shadow:0 0 12px '+color+'66">♟</span><div><b style="color:'+color+';text-shadow:0 0 10px '+color+'88">'+esc(member.name)+'</b><small class="'+(owner?"team-role-owner":"")+'" style="'+(!owner?"color:"+color+";text-shadow:0 0 8px "+color+"66;":"")+'">'+esc(member.title)+'</small></div></article>';}).join("")||'<p class="owner-help">Informácie o členoch tímu budú doplnené.</p>';}
-    if($("publicRulesText"))$("publicRulesText").textContent=content.rules||"Pravidlá budú čoskoro doplnené.";
-    if($("publicInfoText"))$("publicInfoText").textContent=content.info||"Informácie o hre budú čoskoro doplnené.";
+    if($("publicRulesText"))$("publicRulesText").textContent=content.rules||"Pravidlá zatiaľ nie sú nastavené.";
+    if($("publicInfoText"))$("publicInfoText").textContent=content.info||"Informácie o hre zatiaľ nie sú nastavené.";
   }catch(error){if($("publicTeamList"))$("publicTeamList").textContent=error.message;}
 }
 if ($("timerGrid")) $("timerGrid").addEventListener("click", event => {
@@ -1568,4 +1588,205 @@ async function loadExchange() {
   }
 }
 
-api("/api/overview").then(data => { setText("online", data.onlinePlayers ?? "LIVE"); setText("onlineCount", data.onlinePlayers ?? "LIVE"); }).catch(()=>{});
+const FAMILY_ROLE_LABELS = { leader: "VODCA", officer: "DÔSTOJNÍK", member: "ČLEN" };
+function familyRoleLabel(role) { return FAMILY_ROLE_LABELS[role] || "ČLEN"; }
+function renderFamilyMessages(messages) {
+  const box = $("familyMessages");
+  if (!box) return;
+  box.innerHTML = "";
+  (messages || []).forEach(message => addMessage(message, "familyMessages"));
+  box.scrollTop = box.scrollHeight;
+}
+async function loadFamilyChat() {
+  if (!player) return;
+  try {
+    const data = await api("/api/family/chat");
+    renderFamilyMessages(data.messages || []);
+  } catch (error) {
+    // Rodinný chat sa obnoví pri ďalšom pokuse.
+  }
+}
+async function loadFamily() {
+  if (!player) return;
+  const notice = $("familyNotice");
+  try {
+    const data = await api("/api/family");
+    const directory = data.family ? { families: [] } : await api("/api/families");
+    const settings = data.settings?.families || {};
+    const family = data.family;
+    const invites = data.invitations || [];
+    const inviteBox = $("familyInvites");
+    if (inviteBox) {
+      inviteBox.hidden = !invites.length;
+      inviteBox.innerHTML = invites.map(invite => {
+        const f = invite.family || {};
+        return '<div class="family-invite-row"><div class="family-member-main"><b>POZVÁNKA · [' + esc(f.tag || "---") + '] ' + esc(f.name || "Rodina") + '</b><small>Pozval ťa: ' + esc(invite.invited_by) + '</small></div><div class="family-row-actions"><button class="primary" data-family-invite-accept="' + invite.id + '">PRIJÍMAM</button><button class="ghost" data-family-invite-decline="' + invite.id + '">ODMIETNUŤ</button></div></div>';
+      }).join("");
+    }
+    $("familyNoMembership").hidden = Boolean(family);
+    $("familyManagement").hidden = !family;
+    setText("familyCreateCost", "Cena založenia: " + money(settings.creation_cost ?? 100000) + (settings.invite_only ? " · vstup iba na pozvánku" : ""));
+    const createButton = $("familyCreateForm")?.querySelector('button[type="submit"]');
+    if (createButton) createButton.disabled = settings.enabled === false;
+    const browse = $("familyBrowseList");
+    if (browse) {
+      const families = directory.families || [];
+      browse.innerHTML = families.length ? families.map(f => '<article class="family-browse-card"><div class="family-browse-main"><b><span class="family-role">[' + esc(f.tag) + ']</span> ' + esc(f.name) + '</b><small>Vodca: ' + esc(f.leader_username) + ' · Členovia: ' + Number(f.member_count || 0) + '</small><p class="owner-help">' + esc(f.description || "Bez popisu.") + '</p></div>' + (settings.invite_only ? '<small class="owner-help">Vstup iba na pozvánku</small>' : '<button class="gold-btn" data-family-apply="' + esc(f.id) + '">POŽIADAŤ O VSTUP</button>') + '</article>').join("") : '<p class="owner-help">Zatiaľ nebola založená žiadna rodina. Buď prvý!</p>';
+    }
+    if (!family) {
+      if (notice) notice.textContent = settings.invite_only ? "Rodiny momentálne prijímajú nových členov iba cez pozvánky." : "";
+      return;
+    }
+    setText("familyTagDisplay", "[" + family.tag + "]");
+    setText("familyNameDisplay", family.name);
+    setText("familyDescriptionDisplay", family.description || "Táto rodina zatiaľ nemá popis.");
+    setText("familyMemberCount", family.member_count || 0);
+    setText("familyMyRole", familyRoleLabel(family.my_role));
+    setText("familyMyContribution", money(family.my_contribution || 0));
+    setText("familyTreasury", money(family.treasury || 0));
+    const leader = family.my_role === "leader";
+    const management = leader || family.my_role === "officer";
+    if ($("familyInviteForm")) $("familyInviteForm").hidden = !management;
+    if ($("familyLeave")) $("familyLeave").hidden = leader;
+    if ($("familyDisband")) $("familyDisband").hidden = !leader;
+    const withdrawOption = $("familyTreasuryDirection")?.querySelector('option[value="withdraw"]');
+    if (withdrawOption) withdrawOption.hidden = !management;
+    const members = $("familyMembersList");
+    if (members) {
+      members.innerHTML = (family.members || []).map(member => {
+        const p = member.player || {};
+        const isSelf = member.username.toLowerCase() === player.username.toLowerCase();
+        const actions = [];
+        if (!isSelf && leader) {
+          actions.push('<button class="ghost" data-family-transfer="' + esc(member.username) + '">ODOVZDAŤ VEDENIE</button>');
+          actions.push('<button class="ghost" data-family-role="' + esc(member.username) + '" data-role="' + (member.role === "officer" ? "member" : "officer") + '">' + (member.role === "officer" ? "ODVOLÁŤ" : "POVÝŠIŤ") + '</button>');
+        }
+        if (!isSelf && management && member.role !== "leader" && (leader || member.role === "member")) actions.push('<button class="danger-btn" data-family-kick="' + esc(member.username) + '">ODSTRÁNIŤ</button>');
+        return '<div class="family-member-row"><div class="family-member-main"><b>' + esc(member.username) + (isSelf ? ' <span class="family-role">(TY)</span>' : '') + '</b><small>' + familyRoleLabel(member.role) + ' · Úroveň ' + Number(p.level || 1) + ' · Rešpekt ' + Number(p.respect || 0) + ' · Príspevok ' + money(member.contribution || 0) + '</small></div><div class="family-row-actions">' + actions.join("") + '</div></div>';
+      }).join("");
+    }
+    const applications = $("familyApplicationsList");
+    if (applications) {
+      applications.innerHTML = management && (family.applications || []).length ? family.applications.map(a => '<div class="family-application-row"><div class="family-member-main"><b>' + esc(a.username) + '</b><small>' + esc(a.message || "Bez správy") + '</small></div><div class="family-row-actions"><button class="primary" data-family-application-accept="' + a.id + '">PRIJAŤ</button><button class="ghost" data-family-application-reject="' + a.id + '">ODMIETNUŤ</button></div></div>').join("") : '<p class="owner-help">' + (management ? "Žiadne čakajúce žiadosti." : "Žiadosti môže spravovať vedenie rodiny.") + '</p>';
+    }
+    renderFamilyMessages(data.messages || []);
+    if (notice) notice.textContent = "";
+  } catch (error) {
+    if (notice) notice.textContent = error.message || "Rodinné údaje sa nepodarilo načítať.";
+  }
+}
+
+if ($("familyCreateForm")) $("familyCreateForm").onsubmit = async event => {
+  event.preventDefault();
+  try {
+    const data = await api("/api/families/create", { name: $("familyName").value.trim(), tag: $("familyTag").value.trim().toUpperCase(), description: $("familyDescription").value.trim() });
+    if (data.player) render(data.player);
+    $("familyCreateForm").reset();
+    toast(data.result || "Rodina bola založená.");
+    await loadFamily();
+  } catch (error) { setText("familyNotice", error.message); }
+};
+if ($("familyBrowseList")) $("familyBrowseList").addEventListener("click", async event => {
+  const button = event.target.closest("[data-family-apply]");
+  if (!button) return;
+  button.disabled = true;
+  try {
+    const data = await api("/api/family/apply", { family_id: button.dataset.familyApply, message: "" });
+    toast(data.result || "Žiadosť odoslaná.");
+    await loadFamily();
+  } catch (error) { toast(error.message); button.disabled = false; }
+});
+if ($("familyInvites")) $("familyInvites").addEventListener("click", async event => {
+  const accept = event.target.closest("[data-family-invite-accept]");
+  const decline = event.target.closest("[data-family-invite-decline]");
+  const button = accept || decline;
+  if (!button) return;
+  try {
+    const data = await api("/api/family/invite/respond", { invite_id: Number(button.dataset.familyInviteAccept || button.dataset.familyInviteDecline), accept: Boolean(accept) });
+    toast(data.result || "Pozvánka spracovaná.");
+    await loadFamily();
+  } catch (error) { toast(error.message); }
+});
+if ($("familyInviteForm")) $("familyInviteForm").onsubmit = async event => {
+  event.preventDefault();
+  try {
+    const data = await api("/api/family/invite", { username: $("familyInviteUsername").value.trim() });
+    $("familyInviteForm").reset();
+    toast(data.result || "Pozvánka odoslaná.");
+    await loadFamily();
+  } catch (error) { toast(error.message); }
+};
+if ($("familyApplicationsList")) $("familyApplicationsList").addEventListener("click", async event => {
+  const accept = event.target.closest("[data-family-application-accept]");
+  const reject = event.target.closest("[data-family-application-reject]");
+  const button = accept || reject;
+  if (!button) return;
+  try {
+    const id = Number(button.dataset.familyApplicationAccept || button.dataset.familyApplicationReject);
+    const data = await api("/api/family/application/respond", { application_id: id, accept: Boolean(accept) });
+    toast(data.result || "Žiadosť spracovaná.");
+    await loadFamily();
+  } catch (error) { toast(error.message); }
+});
+if ($("familyMembersList")) $("familyMembersList").addEventListener("click", async event => {
+  const transfer = event.target.closest("[data-family-transfer]");
+  const role = event.target.closest("[data-family-role]");
+  const kick = event.target.closest("[data-family-kick]");
+  try {
+    let data;
+    if (transfer) {
+      if (!confirm("Naozaj chceš odovzdať vedenie rodiny hráčovi " + transfer.dataset.familyTransfer + "?")) return;
+      data = await api("/api/family/leadership", { username: transfer.dataset.familyTransfer });
+    } else if (role) {
+      data = await api("/api/family/role", { username: role.dataset.familyRole, role: role.dataset.role });
+    } else if (kick) {
+      if (!confirm("Naozaj chceš odstrániť hráča " + kick.dataset.familyKick + " z rodiny?")) return;
+      data = await api("/api/family/kick", { username: kick.dataset.familyKick });
+    } else return;
+    toast(data.result || "Zmena bola uložená.");
+    await loadFamily();
+  } catch (error) { toast(error.message); }
+});
+if ($("familyTreasuryForm")) $("familyTreasuryForm").onsubmit = async event => {
+  event.preventDefault();
+  try {
+    const data = await api("/api/family/treasury", { direction: $("familyTreasuryDirection").value, amount: $("familyTreasuryAmount").value });
+    if (data.player) render(data.player);
+    $("familyTreasuryAmount").value = "";
+    toast(data.result || "Pokladnica aktualizovaná.");
+    await loadFamily();
+  } catch (error) { toast(error.message); }
+};
+if ($("familyLeave")) $("familyLeave").onclick = async () => {
+  if (!confirm("Naozaj chceš opustiť svoju rodinu?")) return;
+  try { const data = await api("/api/family/leave", {}); toast(data.result); await loadFamily(); }
+  catch (error) { toast(error.message); }
+};
+if ($("familyDisband")) $("familyDisband").onclick = async () => {
+  if (!confirm("Rozpustenie rodiny odstráni všetkých členov, chat aj pokladnicu. Pokračovať?")) return;
+  try { const data = await api("/api/family/disband", {}); toast(data.result); await loadFamily(); }
+  catch (error) { toast(error.message); }
+};
+if ($("familyChatForm")) $("familyChatForm").onsubmit = async event => {
+  event.preventDefault();
+  const input = $("familyChatInput");
+  const message = input.value.trim();
+  if (!message) return;
+  try { await api("/api/family/chat", { message }); input.value = ""; await loadFamilyChat(); }
+  catch (error) { toast(error.message); }
+};
+setInterval(() => {
+  if (player && $("familyManagement") && !$("familyManagement").hidden && document.querySelector('[data-page-panel="family"]')?.classList.contains("active")) loadFamilyChat();
+}, 8000);
+
+async function refreshOnlineOverview() {
+  try {
+    const data = await api("/api/overview");
+    setText("online", data.onlinePlayers ?? "LIVE");
+    setText("onlineCount", data.onlinePlayers ?? "LIVE");
+  } catch (error) {
+    // Pri výpadku zostane posledná známa hodnota.
+  }
+}
+refreshOnlineOverview();
+setInterval(refreshOnlineOverview, 30000);
