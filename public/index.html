@@ -113,6 +113,14 @@
     <label>ČLENOVIA TÍMU – jeden člen na riadok vo formáte Meno | Funkcia<textarea id="siteTeamEditor" rows="6" placeholder="Meno | Majiteľ&#10;Meno | Administrátor" style="width:100%;margin:10px 0;padding:14px;background:#0b0b0b;border:1px solid #59422a;color:var(--text)"></textarea></label>
     <label>PRAVIDLÁ HRY<textarea id="siteRulesEditor" rows="8" style="width:100%;margin:10px 0;padding:14px;background:#0b0b0b;border:1px solid #59422a;color:var(--text)"></textarea></label>
     <label>INFORMÁCIE O HRE A OZNAMY<textarea id="siteInfoEditor" rows="8" style="width:100%;margin:10px 0;padding:14px;background:#0b0b0b;border:1px solid #59422a;color:var(--text)"></textarea></label>
+    <h4>RODINY A KLANY</h4>
+    <p class="owner-help">Správa rodinných organizácií, ceny založenia a náborových pravidiel.</p>
+    <div class="owner-fields">
+      <label><input id="familyEnabled" type="checkbox" checked> Povoliť rodiny a klany</label>
+      <label><input id="familyInviteOnly" type="checkbox"> Vstup iba na pozvánky</label>
+      <label>CENA ZALOŽENIA RODINY (€)<input id="familyCreationCost" type="number" min="0" max="1000000000"></label>
+      <label>MAXIMÁLNY POČET ČLENOV<input id="familyMaxMembers" type="number" min="2" max="100"></label>
+    </div>
     <h4>SVET A KRAJINY</h4>
     <p class="owner-help">Spravuj až 100 krajín. Každú krajinu môžeš zapnúť/vypnúť, nastaviť cenu cestovania a určiť, ktoré udalosti sa v nej objavia. Funkcie: mystery_packages (záhadné balíčky), pharaoh (Faraón), misie, zločiny, lúpeže hráčov, krádeže áut, skupinové lúpeže, preteky a strelnica.</p>
     <div class="owner-toolbar"><input id="newCountryName" type="text" maxlength="60" placeholder="Názov novej krajiny"><input id="newCountryFee" type="number" min="0" max="100000000" value="0" placeholder="Cena cesty (€)"><button class="gold-btn" id="addCountryButton" type="button">+ PRIDAŤ KRAJINU</button></div><div id="countriesEditor" class="countries-editor"></div>
