@@ -264,3 +264,13 @@ revoke all on function public.join_group_robbery_global(text,integer,text,intege
 grant execute on function public.join_group_robbery_global(text,integer,text,integer) to service_role;
 
 create unique index if not exists player_cars_username_car_key_uidx on public.player_cars(username,car_key);
+
+-- Keep every RPC used by the backend private to the server-side service role.
+revoke all on function public.rename_player_account(text,text,integer) from public, anon, authenticated;
+grant execute on function public.rename_player_account(text,text,integer) to service_role;
+revoke all on function public.train_player_box(text) from public, anon, authenticated;
+grant execute on function public.train_player_box(text) to service_role;
+revoke all on function public.purchase_player_car(text,text) from public, anon, authenticated;
+grant execute on function public.purchase_player_car(text,text) to service_role;
+revoke all on function public.set_active_player_car(text,text) from public, anon, authenticated;
+grant execute on function public.set_active_player_car(text,text) to service_role;
