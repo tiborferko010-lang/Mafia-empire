@@ -92,6 +92,33 @@ function clearSessionCookie(res, req) {
   );
 }
 
+// Jednoduchá serverová ochrana proti automatizovanému zahlcovaniu citlivých endpointov.
+// Limity sú nezávislé pre jednotlivé IP adresy alebo prihlásené účty.
+const rateLimitBuckets = new Map();
+function rateLimit({ windowMs, max, key }) {
+  return (req, res, next) => {
+    const identity = String(key ? key(req) : (req.ip || req.socket?.remoteAddress || 'unknown'));
+    const bucketKey = identity.slice(0, 180);
+    const now = Date.now();
+    let bucket = rateLimitBuckets.get(bucketKey);
+    if (!bucket || now >= bucket.resetAt) {
+      bucket = { count: 0, resetAt: now + windowMs };
+      rateLimitBuckets.set(bucketKey, bucket);
+    }
+    if (bucket.count >= max) {
+      res.setHeader('Retry-After', String(Math.max(1, Math.ceil((bucket.resetAt - now) / 1000))));
+      return res.status(429).json({ error: 'Príliš veľa pokusov. Skús to znova o chvíľu.' });
+    }
+    bucket.count += 1;
+    if (rateLimitBuckets.size > 5000) {
+      for (const [storedKey, stored] of rateLimitBuckets) {
+        if (now >= stored.resetAt) rateLimitBuckets.delete(storedKey);
+      }
+    }
+    next();
+  };
+}
+
 async function auth(req, res, next) {
   const token = readCookies(req)[COOKIE_NAME];
   if (!token) return res.status(401).json({ error: 'Nie si prihlásený.' });
@@ -331,7 +358,7 @@ app.get('/api/overview', async (_req, res) => {
   }
 });
 
-app.post('/api/register', async (req, res) => {
+app.post('/api/register', rateLimit({ windowMs: 60 * 60 * 1000, max: 5 }), async (req, res) => {
   try {
     const username = String(req.body.username || '').trim();
     const email = String(req.body.email || '').trim().toLowerCase();
@@ -374,7 +401,7 @@ app.post('/api/register', async (req, res) => {
     }).select('*').single();
 
     if (error) {
-      if (error.code === '23505') return res.status(409).json({ error: 'Toto mafiánske meno už niekto používa.' });
+      if (error.code === '23505') return res.status(409).json({ error: 'Toto mafiánske meno alebo e-mail už niekto používa.' });
       throw error;
     }
     const token = jwt.sign({ username: created.username }, JWT_SECRET, { expiresIn: '90d' });
@@ -386,7 +413,7 @@ app.post('/api/register', async (req, res) => {
   }
 });
 
-app.post('/api/login', async (req, res) => {
+app.post('/api/login', rateLimit({ windowMs: 15 * 60 * 1000, max: 12 }), async (req, res) => {
   try {
     const identifier = String(req.body.identifier || req.body.username || '').trim();
     const password = String(req.body.password || '');
@@ -1945,7 +1972,7 @@ app.get('/api/chat', auth, async (_req, res) => {
   }
 });
 
-app.post('/api/chat', auth, async (req, res) => {
+app.post('/api/chat', auth, rateLimit({ windowMs: 10 * 1000, max: 5, key: req => 'chat:' + req.username }), async (req, res) => {
   try {
     const message = String(req.body.message || '').trim();
     if (!message || message.length > 240) return res.status(400).json({ error: 'Správa musí mať 1 až 240 znakov.' });
