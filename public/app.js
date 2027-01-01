@@ -1642,6 +1642,7 @@ async function loadFamily() {
     setText("familyDescriptionDisplay", family.description || "Táto rodina zatiaľ nemá popis.");
     setText("familyMemberCount", family.member_count || 0);
     setText("familyMyRole", familyRoleLabel(family.my_role));
+    setText("familyMyContribution", money(family.my_contribution || 0));
     setText("familyTreasury", money(family.treasury || 0));
     const leader = family.my_role === "leader";
     const management = leader || family.my_role === "officer";
@@ -1661,7 +1662,7 @@ async function loadFamily() {
           actions.push('<button class="ghost" data-family-role="' + esc(member.username) + '" data-role="' + (member.role === "officer" ? "member" : "officer") + '">' + (member.role === "officer" ? "ODVOLÁŤ" : "POVÝŠIŤ") + '</button>');
         }
         if (!isSelf && management && member.role !== "leader" && (leader || member.role === "member")) actions.push('<button class="danger-btn" data-family-kick="' + esc(member.username) + '">ODSTRÁNIŤ</button>');
-        return '<div class="family-member-row"><div class="family-member-main"><b>' + esc(member.username) + (isSelf ? ' <span class="family-role">(TY)</span>' : '') + '</b><small>' + familyRoleLabel(member.role) + ' · Úroveň ' + Number(p.level || 1) + ' · Rešpekt ' + Number(p.respect || 0) + '</small></div><div class="family-row-actions">' + actions.join("") + '</div></div>';
+        return '<div class="family-member-row"><div class="family-member-main"><b>' + esc(member.username) + (isSelf ? ' <span class="family-role">(TY)</span>' : '') + '</b><small>' + familyRoleLabel(member.role) + ' · Úroveň ' + Number(p.level || 1) + ' · Rešpekt ' + Number(p.respect || 0) + ' · Príspevok ' + money(member.contribution || 0) + '</small></div><div class="family-row-actions">' + actions.join("") + '</div></div>';
       }).join("");
     }
     const applications = $("familyApplicationsList");
