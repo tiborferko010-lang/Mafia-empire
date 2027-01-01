@@ -296,3 +296,30 @@ begin
   return jsonb_build_object('family_id',v_app.family_id,'username',v_app.username);
 end;
 $$;
+
+-- Track each member's lifetime contribution to the shared family treasury.
+create or replace function public.family_treasury(p_username text, p_direction text, p_amount bigint)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_member public.family_members%rowtype; v_family public.families%rowtype; v_player public.players%rowtype;
+begin
+  if p_amount <= 0 or p_amount > 10000000 then raise exception 'Zadaj platnú sumu.'; end if;
+  select * into v_member from public.family_members where username=p_username;
+  if not found then raise exception 'Nie si členom žiadnej rodiny.'; end if;
+  select * into v_family from public.families where id=v_member.family_id for update;
+  select * into v_player from public.players where username=p_username for update;
+  if p_direction='deposit' then
+    if coalesce(v_player.cash,0)<p_amount then raise exception 'Nemáš dostatok hotovosti.'; end if;
+    update public.players set cash=cash-p_amount where username=p_username;
+    update public.family_members set contribution=contribution+p_amount where family_id=v_family.id and username=p_username;
+    update public.families set treasury=treasury+p_amount,updated_at=now() where id=v_family.id returning * into v_family;
+  elsif p_direction='withdraw' then
+    if v_member.role not in ('leader','officer') then raise exception 'Pokladnicu môžu vyberať iba vedenie rodiny.'; end if;
+    if v_family.treasury<p_amount then raise exception 'V pokladnici nie je dostatok peňazí.'; end if;
+    update public.families set treasury=treasury-p_amount,updated_at=now() where id=v_family.id returning * into v_family;
+    update public.players set cash=cash+p_amount where username=p_username;
+  else
+    raise exception 'Neplatný typ transakcie.';
+  end if;
+  return jsonb_build_object('family_id',v_family.id,'treasury',v_family.treasury);
+end;
+$$;
