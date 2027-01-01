@@ -274,3 +274,25 @@ revoke all on function public.purchase_player_car(text,text) from public, anon, 
 grant execute on function public.purchase_player_car(text,text) to service_role;
 revoke all on function public.set_active_player_car(text,text) from public, anon, authenticated;
 grant execute on function public.set_active_player_car(text,text) to service_role;
+
+-- Ensure a missing family role cannot pass the application approval check.
+create or replace function public.family_accept_application(p_actor text, p_application_id bigint, p_max_members integer)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_app public.family_applications%rowtype; v_family public.families%rowtype; v_role text; v_count integer;
+begin
+  select * into v_app from public.family_applications where id=p_application_id for update;
+  if not found or v_app.status <> 'pending' then raise exception 'Žiadosť už nie je aktívna.'; end if;
+  select * into v_family from public.families where id=v_app.family_id for update;
+  if not found then raise exception 'Rodina už neexistuje.'; end if;
+  select role into v_role from public.family_members where family_id=v_app.family_id and username=p_actor;
+  if coalesce(v_role,'') not in ('leader','officer') then raise exception 'Na prijímanie členov nemáš oprávnenie.'; end if;
+  if exists (select 1 from public.family_members where username=v_app.username) then raise exception 'Hráč už patrí do rodiny.'; end if;
+  select count(*) into v_count from public.family_members where family_id=v_app.family_id;
+  if v_count >= greatest(2,least(100,coalesce(p_max_members,20))) then raise exception 'Rodina už dosiahla maximálny počet členov.'; end if;
+  insert into public.family_members(family_id,username,role) values(v_app.family_id,v_app.username,'member');
+  update public.family_applications set status='accepted',updated_at=now() where id=v_app.id;
+  update public.family_applications set status='rejected',updated_at=now() where username=v_app.username and status='pending' and id<>v_app.id;
+  update public.family_invites set status='expired',updated_at=now() where invited_username=v_app.username and status='pending';
+  return jsonb_build_object('family_id',v_app.family_id,'username',v_app.username);
+end;
+$$;
