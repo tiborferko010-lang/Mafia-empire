@@ -837,3 +837,41 @@ button:focus-visible,a:focus-visible{outline:2px solid #f06b76;outline-offset:3p
 .family-invites{display:grid;gap:8px}
 .family-invite-row{border-color:#704b27}
 @media(max-width:760px){.family-create-card{grid-template-columns:1fr}.family-content-grid{grid-template-columns:1fr}.family-banner{align-items:flex-start;flex-direction:column}.family-management-toolbar form{grid-template-columns:1fr}.family-treasury-form{grid-template-columns:1fr 1fr}.family-treasury-form button{grid-column:1/-1}.family-member-row,.family-application-row{align-items:flex-start;flex-direction:column}.family-row-actions{justify-content:flex-start}}
+
+
+/* Chat zostáva pripnutý naspodku pri každej hernej sekcii. */
+.mini-chat-slot{
+  position:fixed;z-index:45;left:max(270px,calc((100vw - 1540px)/2 + 270px));
+  right:max(18px,calc((100vw - 1540px)/2 + 18px));bottom:0;width:auto;
+  margin:0;padding:0 0 env(safe-area-inset-bottom);
+}
+.mini-chat{
+  display:flex;flex-direction:column;gap:8px;max-width:none;width:100%;
+  padding:12px 16px 10px;border:1px solid #78313a;border-bottom:0;
+  border-radius:12px 12px 0 0;background:linear-gradient(180deg,#171317f7,#0d0e12f7);
+  box-shadow:0 -12px 38px #0009;backdrop-filter:blur(12px);
+}
+.mini-chat[hidden]{display:none!important}
+.mini-chat .section-head{margin:0;min-height:24px}
+.mini-chat .section-head h3{font-size:14px;letter-spacing:1.6px}
+.mini-chat .messages{height:142px;min-height:100px;max-height:142px;overflow-y:auto;padding:8px 10px;border:1px solid #30242a;border-radius:6px;background:#090a0d99}
+.mini-chat form{display:flex;gap:8px;margin:0;padding:0;border:0}
+.mini-chat form input{flex:1;min-width:0;margin:0;padding:11px 14px}
+.mini-chat .send{flex:0 0 48px}
+body{padding-bottom:210px}
+.home-grid>.chat{display:none}
+@media(max-width:900px){
+  .mini-chat-slot{left:14px;right:14px;bottom:0}
+  .mini-chat .messages{height:112px;min-height:80px;max-height:112px}
+  body{padding-bottom:185px}
+}
+@media(max-width:520px){
+  .mini-chat-slot{left:0;right:0}
+  .mini-chat{padding:9px 10px calc(8px + env(safe-area-inset-bottom))}
+  .mini-chat .messages{height:88px;min-height:70px;max-height:88px}
+  .mini-chat .section-head h3{font-size:12px}
+  body{padding-bottom:165px}
+}
+.owner-float{bottom:225px}
+@media(max-width:900px){.owner-float{bottom:195px}}
+@media(max-width:520px){.owner-float{bottom:175px}}

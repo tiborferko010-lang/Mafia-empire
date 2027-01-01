@@ -1424,7 +1424,51 @@ function moveShootingTargets(){shootingTargets().forEach(target=>{if(target.disa
 function startShootingMovement(){if(shootingMoveHandle)clearInterval(shootingMoveHandle);shootingTargets().forEach(target=>{target.disabled=false;target.style.opacity='1';});moveShootingTargets();shootingMoveHandle=setInterval(moveShootingTargets,1150);}
 function stopShootingMovement(){if(shootingMoveHandle){clearInterval(shootingMoveHandle);shootingMoveHandle=null;}shootingTargets().forEach(target=>{target.disabled=true;});}
 function updateShootingClock(){const left=Math.max(0,Math.ceil((shootingSessionUntil-Date.now())/1000));setText("shootingTime",left);if(left<=0&&shootingSessionUntil){$("shootingFire").disabled=true;stopShootingMovement();$("shootingStartOverlay").hidden=false;$("shootingStartOverlay").innerHTML='<span class="start-scope">✓</span><b>VÝZVA DOKONČENÁ</b><small>SKÓRE: '+shootingScore+' XP · SKÚS ZNOVA PO OBNOVENÍ</small>';if(!shootingFinished){shootingFinished=true;setText("shootingResult","Čas vypršal! Tvoje skóre: "+shootingScore+" XP.");}if(shootingTimerHandle){clearInterval(shootingTimerHandle);shootingTimerHandle=null;}}}
-async function loadShooting(){if(!player)return;try{const d=await api("/api/shooting");setText("shootingSkill",d.skill);setText("shootingRank",shootingRankName(d.skill));setText("shootingXp",d.xp+" / "+d.xpToNext+" XP do ďalšej úrovne");setText("shootingAmmo",d.ammo);$("shootingProgress").style.width=Math.min(100,d.xp/d.xpToNext*100)+"%";shootingSessionUntil=d.sessionUntil||0;setShootingTargetSpeed(d.skill);$("shootingFire").disabled=shootingSessionUntil<=Date.now()||d.ammo<=0;$("shootingStart").disabled=shootingSessionUntil>Date.now()||d.nextAt>Date.now()||d.ammo<=0;$("shootingStartOverlay").hidden=shootingSessionUntil>Date.now();shootingTargets().forEach(t=>t.disabled=shootingSessionUntil<=Date.now()||d.ammo<=0);if(shootingSessionUntil>Date.now()){startShootingMovement();if(!shootingTimerHandle)shootingTimerHandle=setInterval(updateShootingClock,250);}updateShootingClock();}catch(e){$("shootingResult").textContent=e.message;}}
+async function loadShooting(){
+  if(!player)return;
+  const start=$("shootingStart"),overlay=$("shootingStartOverlay"),fire=$("shootingFire");
+  try{
+    const d=await api("/api/shooting");
+    setText("shootingSkill",d.skill);
+    setText("shootingRank",shootingRankName(d.skill));
+    setText("shootingXp",d.xp+" / "+d.xpToNext+" XP do ďalšej úrovne");
+    setText("shootingAmmo",d.ammo);
+    const progress=$("shootingProgress");
+    if(progress)progress.style.width=Math.min(100,d.xp/Math.max(1,d.xpToNext)*100)+"%";
+    shootingSessionUntil=Number(d.sessionUntil||0);
+    shootingFinished=false;
+    setShootingTargetSpeed(d.skill);
+    const active=shootingSessionUntil>Date.now();
+    const waiting=Number(d.nextAt||0)>Date.now();
+    if(fire)fire.disabled=!active||Number(d.ammo)<=0;
+    if(start)start.disabled=active||waiting||Number(d.ammo)<=0;
+    if(overlay){
+      overlay.hidden=active;
+      overlay.disabled=false;
+      if(!active){
+        overlay.innerHTML=waiting
+          ? '<span class="start-scope">◷</span><b>STREĽBA SA OBNOVÍ NESKÔR</b><small>ČAS: '+formatCountdown(Math.ceil((Number(d.nextAt)-Date.now())/1000))+'</small>'
+          : '<span class="start-scope">◎</span><b>VSTÚPIŤ NA STRELNICU</b><small>KLIKNI A ZAČNI PRIAMU STREĽBU</small>';
+      }
+    }
+    shootingTargets().forEach(t=>{t.disabled=!active||Number(d.ammo)<=0;t.style.opacity=active&&Number(d.ammo)>0?"1":"";});
+    if(active){
+      startShootingMovement();
+      if(!shootingTimerHandle)shootingTimerHandle=setInterval(updateShootingClock,250);
+    }else{
+      stopShootingMovement();
+      if(shootingTimerHandle){clearInterval(shootingTimerHandle);shootingTimerHandle=null;}
+      setText("shootingTime",Math.max(0,Math.ceil((shootingSessionUntil-Date.now())/1000)));
+    }
+    updateShootingClock();
+    if(!Number(d.ammo))setText("shootingResult","Nemáš náboje. Doplň si ich v hre a potom sa vráť na strelnicu.");
+    else if(waiting&&!active)setText("shootingResult","Ďalšia streľba bude dostupná o "+formatCountdown(Math.ceil((Number(d.nextAt)-Date.now())/1000))+".");
+  }catch(e){
+    setText("shootingResult","Strelnicu sa nepodarilo načítať: "+e.message);
+    if(start)start.disabled=true;
+    if(fire)fire.disabled=true;
+  }
+}
 async function beginShooting(){
   if(shootingBusy||shootingSessionUntil>Date.now())return;
   shootingBusy=true;
@@ -1456,31 +1500,54 @@ async function beginShooting(){
 }
 if($("shootingStart"))$("shootingStart").addEventListener("click",event=>{event.preventDefault();beginShooting();});
 if($("shootingStartOverlay"))$("shootingStartOverlay").addEventListener("click",event=>{event.preventDefault();beginShooting();});
-const shootingRange=$("shootingRange");
-if(shootingRange)shootingRange.addEventListener("click",async event=>{
-  const target=event.target.closest(".range-target");
+async function shootAtTarget(targetType,target){
   if(shootingBusy||!shootingSessionUntil||shootingSessionUntil<=Date.now()||$("shootingFire")?.disabled)return;
-  if(event.target.closest('.shooting-start-overlay'))return;
-  shootingBusy=true;if(target)target.disabled=true;
-  const targetType=target?.dataset.tier||'miss';
+  if(target?.disabled)return;
+  shootingBusy=true;
+  if(target)target.disabled=true;
   try{
-    const d=await api("/api/shooting/fire",{targetType});
+    const d=await api("/api/shooting/fire",{targetType:targetType||"miss"});
     if(d.player)render(d.player);
     shootingScore+=Number(d.points||0);
-    setText("shootingScore",shootingScore);setText("shootingResult",d.result);
-    setText("shootingAmmo",d.ammo);setText("shootingSkill",d.skill);setText("shootingRank",shootingRankName(d.skill));
+    setText("shootingScore",shootingScore);
+    setText("shootingResult",d.result||"Výstrel bol zaznamenaný.");
+    setText("shootingAmmo",d.ammo);
+    setText("shootingSkill",d.skill);
+    setText("shootingRank",shootingRankName(d.skill));
     setText("shootingXp",d.xp+" / "+(d.xpToNext||100)+" XP do ďalšej úrovne");
     const progress=$("shootingProgress");
     if(progress)progress.style.width=Math.min(100,d.xp/(d.xpToNext||100)*100)+"%";
     setShootingTargetSpeed(d.skill);
-    if(target){target.classList.add("hit");setTimeout(()=>target.classList.remove("hit"),130);}
-    if(d.remaining<=0||d.ammo<=0){if($("shootingFire"))$("shootingFire").disabled=true;stopShootingMovement();loadShooting();}
-  }catch(e){setText("shootingResult",e.message);loadShooting();}
-  finally{shootingBusy=false;if(target&&shootingSessionUntil>Date.now()&&Number($("shootingAmmo")?.textContent||0)>0)target.disabled=false;}
-});
+    if(target){target.classList.add("hit");setTimeout(()=>target.classList.remove("hit"),160);}
+    if(Number(d.remaining)<=0||Number(d.ammo)<=0){
+      if($("shootingFire"))$("shootingFire").disabled=true;
+      stopShootingMovement();
+      await loadShooting();
+    }
+  }catch(e){
+    setText("shootingResult","Výstrel sa nepodaril: "+e.message);
+    await loadShooting();
+  }finally{
+    shootingBusy=false;
+    if(target&&shootingSessionUntil>Date.now()&&Number($("shootingAmmo")?.textContent||0)>0)target.disabled=false;
+  }
+}
+const shootingRange=$("shootingRange");
+if(shootingRange){
+  shootingTargets().forEach(target=>target.addEventListener("click",event=>{
+    event.preventDefault();
+    event.stopPropagation();
+    shootAtTarget(target.dataset.tier||"miss",target);
+  }));
+  shootingRange.addEventListener("click",event=>{
+    if(event.target.closest(".shooting-start-overlay"))return;
+    if(!event.target.closest(".range-target")&&shootingSessionUntil>Date.now())shootAtTarget("miss",null);
+  });
+}
 if($("shootingFire"))$("shootingFire").onclick=()=>{
-  const target=shootingTargets().find(t=>!t.disabled);
-  if(target)target.click();
+  const targets=shootingTargets().filter(t=>!t.disabled);
+  if(targets.length)targets[0].click();
+  else setText("shootingResult","Streľba nie je aktívna alebo už nemáš náboje.");
 };
 async function loadBoxing() {
   if (!player) return;
