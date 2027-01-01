@@ -922,3 +922,49 @@ body{padding-bottom:210px}
   .game-right-sidebar{margin-left:10px;margin-right:10px;padding:9px;gap:7px}
   .game-right-sidebar button{font-size:10px;padding:9px 5px}
 }
+
+
+/* STORM THEME + NON-OVERLAPPING THREE-COLUMN GAME LAYOUT */
+body{background-color:#07090e;background-image:radial-gradient(ellipse at 50% -10%,#26364b 0,transparent 42%),radial-gradient(ellipse at 88% 18%,#4b1820 0,transparent 34%),linear-gradient(180deg,#090b11,#07080c 65%,#0b090b)}
+.glow{z-index:0;inset:0;opacity:.38;background:radial-gradient(ellipse at 78% 12%,#a7c8ff16,transparent 22%),linear-gradient(115deg,transparent 40%,#c02a3210 62%,transparent 80%);animation:stormGlow 13s ease-in-out infinite}
+@keyframes stormGlow{0%,88%,100%{opacity:.24}90%{opacity:.72}92%{opacity:.32}94%{opacity:.58}96%{opacity:.24}}
+body:before{content:"";position:fixed;z-index:0;pointer-events:none;top:0;right:9%;width:170px;height:340px;opacity:0;background:linear-gradient(180deg,#e9f4ff,#8cbcff 38%,transparent 88%);clip-path:polygon(55% 0,100% 0,64% 38%,84% 38%,20% 100%,39% 51%,12% 51%);filter:drop-shadow(0 0 18px #9bcaff);animation:lightningFlash 17s linear infinite}
+@keyframes lightningFlash{0%,89%,91%,94%,100%{opacity:0}89.3%,90.2%{opacity:.9}90.6%{opacity:.08}91.2%{opacity:.72}92%{opacity:0}}
+#game:not([hidden]){display:grid;grid-template-columns:minmax(190px,228px) minmax(0,1fr) minmax(190px,228px);column-gap:18px;row-gap:16px;align-items:start;min-width:0;position:relative;z-index:1}
+#game>.welcome,#game>.empire-topnav,#game>#gameStatus{grid-column:1/-1;min-width:0}
+#game>.welcome{margin:24px 0 4px}
+#game>.empire-topnav{margin:0}
+#game>.game-sidebar{position:sticky;grid-column:1;grid-row:4;top:14px;left:auto;right:auto;bottom:auto;width:auto;max-height:calc(100vh - 28px);overflow-y:auto;z-index:3;margin:0;padding:13px;background:linear-gradient(180deg,#17171d,#0c0d12);border:1px solid #343744;border-top:3px solid #a72c38;border-radius:10px;box-shadow:0 16px 38px #0009}
+#game>.game-right-sidebar{position:sticky;grid-column:3;grid-row:4;top:14px;right:auto;bottom:auto;width:auto;max-height:calc(100vh - 28px);overflow-y:auto;z-index:3;margin:0;padding:13px;background:linear-gradient(180deg,#17171d,#0c0d12);border:1px solid #343744;border-top:3px solid #a72c38;border-radius:10px;box-shadow:0 16px 38px #0009}
+#game>.page-panel,#game>#ownerPanel{grid-column:2;min-width:0;width:100%;max-width:100%}
+#game>.owner-float{z-index:8}
+#game .page-panel .game-section,#game .page-panel .card{min-width:0}
+#game .mini-chat-slot{position:relative;width:100%;margin:22px 0 0;grid-column:2;min-width:0}
+#game .mini-chat{position:relative;padding:20px;border:1px solid #5a4650;border-top:3px solid #a72c38;border-radius:12px;background:linear-gradient(145deg,#191a22f5,#0b0d13f7);box-shadow:0 18px 48px #0008,inset 0 1px #ffffff0a;overflow:hidden}
+#game .mini-chat:before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,#9bcaff99,#d44c55,transparent)}
+#game .mini-chat .messages{height:260px;min-height:180px;max-height:42vh;padding:12px;background:linear-gradient(180deg,#080a0f99,#11131a66);border:1px solid #343744;border-radius:8px}
+#game .mini-chat .message{padding:7px 9px;border-bottom:1px solid #ffffff0a}
+#game .mini-chat form{padding-top:12px;margin-top:12px}
+#game .mini-chat form input{border:1px solid #414655;background:#080a10;border-radius:6px}
+#game .mini-chat .send{width:48px;flex-basis:48px;border-radius:6px;background:linear-gradient(135deg,#9f2634,#5a1b29);box-shadow:0 4px 14px #0007}
+#game .timer-grid{min-width:0}
+#game .page-panel{min-width:0}
+#game .card,#game .game-section{border-color:#333743}
+#game .game-status{grid-column:1/-1}
+@media(max-width:1050px){
+ #game:not([hidden]){grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:12px}
+ #game>.welcome,#game>.empire-topnav,#game>#gameStatus{grid-column:1/-1}
+ #game>.game-sidebar{grid-column:1;grid-row:auto;position:relative;top:auto;max-height:420px}
+ #game>.game-right-sidebar{grid-column:2;grid-row:auto;position:relative;top:auto;max-height:420px}
+ #game>.page-panel,#game>#ownerPanel{grid-column:1/-1;grid-row:auto}
+ #game .mini-chat-slot{grid-column:1/-1}
+}
+@media(max-width:640px){
+ #game:not([hidden]){grid-template-columns:minmax(0,1fr);row-gap:12px}
+ #game>.welcome,#game>.empire-topnav,#game>#gameStatus,#game>.game-sidebar,#game>.game-right-sidebar,#game>.page-panel,#game>#ownerPanel{grid-column:1;grid-row:auto}
+ #game>.game-sidebar,#game>.game-right-sidebar{max-height:none;position:relative}
+ #game>.game-sidebar{display:block}
+ #game .mini-chat{padding:13px}
+ #game .mini-chat .messages{height:210px;max-height:35vh}
+}
+@media(prefers-reduced-motion:reduce){.glow,body:before{animation:none!important;opacity:.12!important}}
