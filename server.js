@@ -97,7 +97,7 @@ function clearSessionCookie(res, req) {
 const rateLimitBuckets = new Map();
 const chatSubscribers = new Set();
 function publishChatMessage(message) {
-  const event = 'data: ' + JSON.stringify(message) + '\\n\\n';
+  const event = 'data: ' + JSON.stringify(message) + '\n\n';
   for (const subscriber of chatSubscribers) {
     if (subscriber.writableEnded || subscriber.destroyed) {
       chatSubscribers.delete(subscriber);
@@ -1965,12 +1965,12 @@ app.get('/api/chat/stream', auth, (req, res) => {
   res.setHeader('Connection', 'keep-alive');
   res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders?.();
-  res.write('retry: 3000\\n\\n');
+  res.write('retry: 3000\n\n');
   chatSubscribers.add(res);
   const heartbeat = setInterval(() => {
-    if (!res.writableEnded && !res.destroyed) res.write(': keep-alive\\n\\n');
+    if (!res.writableEnded && !res.destroyed) res.write(': keep-alive\n\n');
   }, 25000);
-  req.on('close', () => {
+  res.on('close', () => {
     clearInterval(heartbeat);
     chatSubscribers.delete(res);
   });
