@@ -96,6 +96,7 @@ function clearSessionCookie(res, req) {
 // Limity sú nezávislé pre jednotlivé IP adresy alebo prihlásené účty.
 const rateLimitBuckets = new Map();
 const chatSubscribers = new Set();
+const activeActionLocks = new Set();
 function publishChatMessage(message) {
   const event = 'data: ' + JSON.stringify(message) + '\n\n';
   for (const subscriber of chatSubscribers) {
@@ -501,6 +502,31 @@ app.use('/api', async (req, res, next) => {
     console.error('Kontrola povolenia funkcie:', error.message);
     return res.status(503).json({ error: 'Nastavenia hry sa dočasne nepodarilo overiť.' });
   }
+});
+
+// Zamedzí súbežnému dvojitému odoslaniu rovnakej hernej akcie jedným účtom.
+app.use('/api', (req, res, next) => {
+  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
+  if (['/register', '/login', '/logout', '/chat'].includes(req.path)) return next();
+  const token = readCookies(req)[COOKIE_NAME];
+  if (!token) return next();
+  let payload;
+  try { payload = jwt.verify(token, JWT_SECRET); }
+  catch { return next(); }
+  const lockKey = String(payload.username || '').toLocaleLowerCase('sk') + ':' + req.method + ':' + req.path;
+  if (activeActionLocks.has(lockKey)) {
+    return res.status(409).json({ error: 'Táto akcia sa už spracúva. Počkaj na jej dokončenie.' });
+  }
+  activeActionLocks.add(lockKey);
+  let released = false;
+  const release = () => {
+    if (released) return;
+    released = true;
+    activeActionLocks.delete(lockKey);
+  };
+  res.on('finish', release);
+  res.on('close', release);
+  next();
 });
 
 app.get('/api/me', auth, async (req, res) => {
