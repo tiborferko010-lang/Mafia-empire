@@ -323,3 +323,10 @@ begin
   return jsonb_build_object('family_id',v_family.id,'treasury',v_family.treasury);
 end;
 $$;
+
+-- The application talks to Supabase only from the server with its secret key.
+-- Browser roles must not read or write family data directly.
+revoke all on table public.families, public.family_members, public.family_applications, public.family_invites, public.family_chat_messages from public, anon, authenticated;
+grant all on table public.families, public.family_members, public.family_applications, public.family_invites, public.family_chat_messages to service_role;
+revoke all on sequence public.family_applications_id_seq, public.family_invites_id_seq, public.family_chat_messages_id_seq from public, anon, authenticated;
+grant usage, select on sequence public.family_applications_id_seq, public.family_invites_id_seq, public.family_chat_messages_id_seq to service_role;
