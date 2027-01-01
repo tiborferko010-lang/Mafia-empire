@@ -1375,6 +1375,7 @@ function activatePage(page) {
   if (page === "world") loadWorld();
   if (page === "mystery-package") loadMysteryPackage();
   if (page === "exchange") loadExchange();
+  if (page === "family") loadFamily();
 }
 document.querySelectorAll("[data-page]").forEach(button => button.addEventListener("click", () => activatePage(button.dataset.page)));
 async function loadPublicSiteContent(){
@@ -1585,6 +1586,195 @@ async function loadExchange() {
     setText("exchangeNotice",error.message);
   }
 }
+
+const FAMILY_ROLE_LABELS = { leader: "VODCA", officer: "DÔSTOJNÍK", member: "ČLEN" };
+function familyRoleLabel(role) { return FAMILY_ROLE_LABELS[role] || "ČLEN"; }
+function renderFamilyMessages(messages) {
+  const box = $("familyMessages");
+  if (!box) return;
+  box.innerHTML = "";
+  (messages || []).forEach(message => addMessage(message, "familyMessages"));
+  box.scrollTop = box.scrollHeight;
+}
+async function loadFamilyChat() {
+  if (!player) return;
+  try {
+    const data = await api("/api/family/chat");
+    renderFamilyMessages(data.messages || []);
+  } catch (error) {
+    // Rodinný chat sa obnoví pri ďalšom pokuse.
+  }
+}
+async function loadFamily() {
+  if (!player) return;
+  const notice = $("familyNotice");
+  try {
+    const [data, directory] = await Promise.all([api("/api/family"), api("/api/families")]);
+    const settings = data.settings?.families || {};
+    const family = data.family;
+    const invites = data.invitations || [];
+    const inviteBox = $("familyInvites");
+    if (inviteBox) {
+      inviteBox.hidden = !invites.length;
+      inviteBox.innerHTML = invites.map(invite => {
+        const f = invite.family || {};
+        return '<div class="family-invite-row"><div class="family-member-main"><b>POZVÁNKA · [' + esc(f.tag || "---") + '] ' + esc(f.name || "Rodina") + '</b><small>Pozval ťa: ' + esc(invite.invited_by) + '</small></div><div class="family-row-actions"><button class="primary" data-family-invite-accept="' + invite.id + '">PRIJÍMAM</button><button class="ghost" data-family-invite-decline="' + invite.id + '">ODMIETNUŤ</button></div></div>';
+      }).join("");
+    }
+    $("familyNoMembership").hidden = Boolean(family);
+    $("familyManagement").hidden = !family;
+    setText("familyCreateCost", "Cena založenia: " + money(settings.creation_cost ?? 100000) + (settings.invite_only ? " · vstup iba na pozvánku" : ""));
+    const createButton = $("familyCreateForm")?.querySelector('button[type="submit"]');
+    if (createButton) createButton.disabled = settings.enabled === false;
+    const browse = $("familyBrowseList");
+    if (browse) {
+      const families = directory.families || [];
+      browse.innerHTML = families.length ? families.map(f => '<article class="family-browse-card"><div class="family-browse-main"><b><span class="family-role">[' + esc(f.tag) + ']</span> ' + esc(f.name) + '</b><small>Vodca: ' + esc(f.leader_username) + ' · Členovia: ' + Number(f.member_count || 0) + '</small><p class="owner-help">' + esc(f.description || "Bez popisu.") + '</p></div>' + (settings.invite_only ? '<small class="owner-help">Vstup iba na pozvánku</small>' : '<button class="gold-btn" data-family-apply="' + esc(f.id) + '">POŽIADAŤ O VSTUP</button>') + '</article>').join("") : '<p class="owner-help">Zatiaľ nebola založená žiadna rodina. Buď prvý!</p>';
+    }
+    if (!family) {
+      if (notice) notice.textContent = settings.invite_only ? "Rodiny momentálne prijímajú nových členov iba cez pozvánky." : "";
+      return;
+    }
+    setText("familyTagDisplay", "[" + family.tag + "]");
+    setText("familyNameDisplay", family.name);
+    setText("familyDescriptionDisplay", family.description || "Táto rodina zatiaľ nemá popis.");
+    setText("familyMemberCount", family.member_count || 0);
+    setText("familyMyRole", familyRoleLabel(family.my_role));
+    setText("familyTreasury", money(family.treasury || 0));
+    const leader = family.my_role === "leader";
+    const management = leader || family.my_role === "officer";
+    if ($("familyInviteForm")) $("familyInviteForm").hidden = !management;
+    if ($("familyLeave")) $("familyLeave").hidden = leader;
+    if ($("familyDisband")) $("familyDisband").hidden = !leader;
+    const withdrawOption = $("familyTreasuryDirection")?.querySelector('option[value="withdraw"]');
+    if (withdrawOption) withdrawOption.hidden = !management;
+    const members = $("familyMembersList");
+    if (members) {
+      members.innerHTML = (family.members || []).map(member => {
+        const p = member.player || {};
+        const isSelf = member.username.toLowerCase() === player.username.toLowerCase();
+        const actions = [];
+        if (!isSelf && leader) {
+          actions.push('<button class="ghost" data-family-transfer="' + esc(member.username) + '">ODOVZDAŤ VEDENIE</button>');
+          actions.push('<button class="ghost" data-family-role="' + esc(member.username) + '" data-role="' + (member.role === "officer" ? "member" : "officer") + '">' + (member.role === "officer" ? "ODVOLÁŤ" : "POVÝŠIŤ") + '</button>');
+        }
+        if (!isSelf && management && member.role !== "leader" && (leader || member.role === "member")) actions.push('<button class="danger-btn" data-family-kick="' + esc(member.username) + '">ODSTRÁNIŤ</button>');
+        return '<div class="family-member-row"><div class="family-member-main"><b>' + esc(member.username) + (isSelf ? ' <span class="family-role">(TY)</span>' : '') + '</b><small>' + familyRoleLabel(member.role) + ' · Úroveň ' + Number(p.level || 1) + ' · Rešpekt ' + Number(p.respect || 0) + '</small></div><div class="family-row-actions">' + actions.join("") + '</div></div>';
+      }).join("");
+    }
+    const applications = $("familyApplicationsList");
+    if (applications) {
+      applications.innerHTML = management && (family.applications || []).length ? family.applications.map(a => '<div class="family-application-row"><div class="family-member-main"><b>' + esc(a.username) + '</b><small>' + esc(a.message || "Bez správy") + '</small></div><div class="family-row-actions"><button class="primary" data-family-application-accept="' + a.id + '">PRIJAŤ</button><button class="ghost" data-family-application-reject="' + a.id + '">ODMIETNUŤ</button></div></div>').join("") : '<p class="owner-help">' + (management ? "Žiadne čakajúce žiadosti." : "Žiadosti môže spravovať vedenie rodiny.") + '</p>';
+    }
+    renderFamilyMessages(data.messages || []);
+    if (notice) notice.textContent = "";
+  } catch (error) {
+    if (notice) notice.textContent = error.message || "Rodinné údaje sa nepodarilo načítať.";
+  }
+}
+
+if ($("familyCreateForm")) $("familyCreateForm").onsubmit = async event => {
+  event.preventDefault();
+  try {
+    const data = await api("/api/families/create", { name: $("familyName").value.trim(), tag: $("familyTag").value.trim().toUpperCase(), description: $("familyDescription").value.trim() });
+    if (data.player) render(data.player);
+    $("familyCreateForm").reset();
+    toast(data.result || "Rodina bola založená.");
+    await loadFamily();
+  } catch (error) { setText("familyNotice", error.message); }
+};
+if ($("familyBrowseList")) $("familyBrowseList").addEventListener("click", async event => {
+  const button = event.target.closest("[data-family-apply]");
+  if (!button) return;
+  button.disabled = true;
+  try {
+    const data = await api("/api/family/apply", { family_id: button.dataset.familyApply, message: "" });
+    toast(data.result || "Žiadosť odoslaná.");
+    await loadFamily();
+  } catch (error) { toast(error.message); button.disabled = false; }
+});
+if ($("familyInvites")) $("familyInvites").addEventListener("click", async event => {
+  const accept = event.target.closest("[data-family-invite-accept]");
+  const decline = event.target.closest("[data-family-invite-decline]");
+  const button = accept || decline;
+  if (!button) return;
+  try {
+    const data = await api("/api/family/invite/respond", { invite_id: Number(button.dataset.familyInviteAccept || button.dataset.familyInviteDecline), accept: Boolean(accept) });
+    toast(data.result || "Pozvánka spracovaná.");
+    await loadFamily();
+  } catch (error) { toast(error.message); }
+});
+if ($("familyInviteForm")) $("familyInviteForm").onsubmit = async event => {
+  event.preventDefault();
+  try {
+    const data = await api("/api/family/invite", { username: $("familyInviteUsername").value.trim() });
+    $("familyInviteForm").reset();
+    toast(data.result || "Pozvánka odoslaná.");
+    await loadFamily();
+  } catch (error) { toast(error.message); }
+};
+if ($("familyApplicationsList")) $("familyApplicationsList").addEventListener("click", async event => {
+  const accept = event.target.closest("[data-family-application-accept]");
+  const reject = event.target.closest("[data-family-application-reject]");
+  const button = accept || reject;
+  if (!button) return;
+  try {
+    const id = Number(button.dataset.familyApplicationAccept || button.dataset.familyApplicationReject);
+    const data = await api("/api/family/application/respond", { application_id: id, accept: Boolean(accept) });
+    toast(data.result || "Žiadosť spracovaná.");
+    await loadFamily();
+  } catch (error) { toast(error.message); }
+});
+if ($("familyMembersList")) $("familyMembersList").addEventListener("click", async event => {
+  const transfer = event.target.closest("[data-family-transfer]");
+  const role = event.target.closest("[data-family-role]");
+  const kick = event.target.closest("[data-family-kick]");
+  try {
+    let data;
+    if (transfer) {
+      if (!confirm("Naozaj chceš odovzdať vedenie rodiny hráčovi " + transfer.dataset.familyTransfer + "?")) return;
+      data = await api("/api/family/leadership", { username: transfer.dataset.familyTransfer });
+    } else if (role) {
+      data = await api("/api/family/role", { username: role.dataset.familyRole, role: role.dataset.role });
+    } else if (kick) {
+      if (!confirm("Naozaj chceš odstrániť hráča " + kick.dataset.familyKick + " z rodiny?")) return;
+      data = await api("/api/family/kick", { username: kick.dataset.familyKick });
+    } else return;
+    toast(data.result || "Zmena bola uložená.");
+    await loadFamily();
+  } catch (error) { toast(error.message); }
+});
+if ($("familyTreasuryForm")) $("familyTreasuryForm").onsubmit = async event => {
+  event.preventDefault();
+  try {
+    const data = await api("/api/family/treasury", { direction: $("familyTreasuryDirection").value, amount: $("familyTreasuryAmount").value });
+    if (data.player) render(data.player);
+    $("familyTreasuryAmount").value = "";
+    toast(data.result || "Pokladnica aktualizovaná.");
+    await loadFamily();
+  } catch (error) { toast(error.message); }
+};
+if ($("familyLeave")) $("familyLeave").onclick = async () => {
+  if (!confirm("Naozaj chceš opustiť svoju rodinu?")) return;
+  try { const data = await api("/api/family/leave", {}); toast(data.result); await loadFamily(); }
+  catch (error) { toast(error.message); }
+};
+if ($("familyDisband")) $("familyDisband").onclick = async () => {
+  if (!confirm("Rozpustenie rodiny odstráni všetkých členov, chat aj pokladnicu. Pokračovať?")) return;
+  try { const data = await api("/api/family/disband", {}); toast(data.result); await loadFamily(); }
+  catch (error) { toast(error.message); }
+};
+if ($("familyChatForm")) $("familyChatForm").onsubmit = async event => {
+  event.preventDefault();
+  const input = $("familyChatInput");
+  const message = input.value.trim();
+  if (!message) return;
+  try { await api("/api/family/chat", { message }); input.value = ""; await loadFamilyChat(); }
+  catch (error) { toast(error.message); }
+};
+setInterval(() => {
+  if (player && document.querySelector('[data-page-panel="family"]')?.classList.contains("active")) loadFamilyChat();
+}, 8000);
 
 async function refreshOnlineOverview() {
   try {
