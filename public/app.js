@@ -1610,7 +1610,8 @@ async function loadFamily() {
   if (!player) return;
   const notice = $("familyNotice");
   try {
-    const [data, directory] = await Promise.all([api("/api/family"), api("/api/families")]);
+    const data = await api("/api/family");
+    const directory = data.family ? { families: [] } : await api("/api/families");
     const settings = data.settings?.families || {};
     const family = data.family;
     const invites = data.invitations || [];
