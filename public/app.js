@@ -358,23 +358,16 @@ function addMessage(message, targetId = "messages") {
   if (message.id !== undefined && message.id !== null) element.dataset.messageId = String(message.id);
 
   const role = message.role || "player";
-  const roleLabels = { owner: "MAJITEĽ", admin: "ADMIN", moderator: "MODERÁTOR", team: "TÍM" };
   const username = document.createElement("b");
   username.textContent = message.username;
-  if (message.is_vip || role === "owner" || String(message.username).toLowerCase() === "sergio") {
-    const star = document.createElement("span");
-    star.className = "vip-star";
-    star.textContent = " ★";
-    star.title = "VIP účet";
-    username.appendChild(star);
-  }
   if (["owner", "admin", "moderator", "team"].includes(role)) {
     username.classList.add("chat-staff-name");
     const color = role === "owner" ? "#ff5757" : role === "admin" ? "#55d68b" : role === "moderator" ? "#65a9ff" : (/^#[0-9a-fA-F]{6}$/.test(message.staff_color || "") ? message.staff_color : "#d7b16c");
     username.style.color = color;
     const badge = document.createElement("small");
     badge.className = "chat-role-badge";
-    badge.textContent = message.staff_title || roleLabels[role] || "TÍM";
+    badge.textContent = role === "owner" ? "💫" : role === "admin" ? "🏢" : role === "moderator" ? "🎤" : (message.staff_title || "🛡️");
+    badge.title = role === "owner" ? "Majiteľ" : role === "admin" ? "Administrátor" : role === "moderator" ? "Moderátor" : (message.staff_title || "Člen tímu");
     badge.style.color = color;
     badge.style.borderColor = color;
     element.append(username, badge);
