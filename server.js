@@ -491,7 +491,7 @@ app.post('/api/password-reset/request', rateLimit({ windowMs: 60 * 60 * 1000, ma
     });
     if (insertError) throw insertError;
 
-    const baseUrl = String(process.env.PUBLIC_APP_URL || 'https://mafia-empire.onrender.com').replace(/\\/$/, '');
+    const baseUrl = String(process.env.PUBLIC_APP_URL || 'https://mafia-empire.onrender.com').replace(/\/$/, '');
     const resetUrl = baseUrl + '/?reset=' + encodeURIComponent(rawToken);
     const from = process.env.RESEND_FROM || 'Mafia Empire <onboarding@resend.dev>';
     const mail = await fetch('https://api.resend.com/emails', {
