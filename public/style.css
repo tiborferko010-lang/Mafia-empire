@@ -882,3 +882,9 @@ footer>span:first-child{text-align:left}
 footer>span:last-child{text-align:right}
 .footer-game-stats{font-size:11px;font-weight:800;letter-spacing:1px;line-height:1.6;background:linear-gradient(90deg,#ffd34f 0%,#ffb52e 42%,#e83b32 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 14px #e94b3030;white-space:normal}
 @media(max-width:760px){footer{grid-template-columns:1fr;gap:9px}footer>span:first-child,footer>span:last-child{text-align:center}.footer-game-stats{order:2}}
+
+.auth-link-button{display:block;width:100%;margin:12px 0 4px;padding:8px;border:0;background:transparent;color:#e3b75f;font-size:11px;font-weight:800;letter-spacing:1px;cursor:pointer}
+.auth-link-button:hover{text-decoration:underline;color:#ffcf70}
+#forgotPasswordForm,#newPasswordForm{display:flex;flex-direction:column;gap:14px}
+#forgotPasswordForm h3,#newPasswordForm h3{margin:0;color:var(--gold,#d9ae62);letter-spacing:1px}
+#forgotPasswordForm p,#newPasswordForm p{font-size:13px;line-height:1.6;color:var(--muted,#aaa)}
