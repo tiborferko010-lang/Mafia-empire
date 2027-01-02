@@ -456,3 +456,75 @@ footer{color:#9e8f82!important;border-color:#49352a!important}
  #miniChat .mini-chat-messages{height:180px!important;max-height:32vh!important}
  .section-head h3{font-size:19px!important}
 }
+
+
+/* MAFIA EMPIRE — pergamenové menu a tmavé kovové herné panely */
+:root{
+ --parchment-light:#e5d3a6;--parchment-dark:#cbb380;--parchment-text:#2a2115;
+ --parchment-border:#8c7448;--crimson-top:#7d1a1f;--crimson-bottom:#470c0f;
+ --gold-accent:#d4a64a;--green-bar:#3fa34d;--orange-bar:#d97a26;
+}
+body{background-color:#101215!important;background-image:radial-gradient(circle at top,#282420 0%,#0d0f12 80%)!important;color:#e6e8ec!important;font-size:13px!important}
+main.shell{max-width:1450px!important;padding:15px!important}
+header{background:linear-gradient(180deg,#1d1a17 0%,#12100e 100%)!important;border:1px solid #3d352d!important;border-bottom:2px solid var(--gold-accent)!important;border-radius:6px 6px 0 0!important;padding:14px 20px!important}
+.brand-name{font-family:Georgia,'Times New Roman',serif!important;color:#f0dfb4!important;letter-spacing:2px!important;text-shadow:2px 2px 4px #000!important}
+.brand .eyebrow,.eyebrow{color:#c6a66f!important}
+.sigil,.brand .sigil{background:linear-gradient(135deg,#2b2316,#14110b)!important;border:1px solid var(--gold-accent)!important;border-radius:5px!important;color:var(--gold-accent)!important;box-shadow:none!important}
+.header-right{background:#171a1f!important;border:1px solid #383e47!important;border-radius:4px!important;color:#e6e8ec!important}
+#game{grid-template-columns:205px minmax(0,1fr) 205px!important;gap:14px!important}
+#game>.welcome,#game>.empire-topnav{grid-column:1/-1!important}
+#game>.empire-topnav{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0 0 2px!important;gap:5px!important}
+#game>.empire-topnav button{background:linear-gradient(180deg,var(--crimson-top),var(--crimson-bottom))!important;border:1px solid #9c2c32!important;color:#fff!important;padding:8px 13px!important;border-radius:3px!important;font-weight:800!important}
+#game>.empire-topnav button:hover,#game>.empire-topnav button.active{background:linear-gradient(180deg,#992228,#5e1115)!important;color:var(--gold-accent)!important;border-color:#b23b32!important}
+.game-sidebar{grid-column:1!important;grid-row:3!important;position:relative!important;inset:auto!important;width:auto!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;display:flex!important;flex-direction:column!important;gap:10px!important;background:transparent!important;border:0!important;box-shadow:none!important}
+.game-sidebar .sidebar-group,.game-sidebar .crime-nav{background:linear-gradient(135deg,var(--parchment-light),var(--parchment-dark))!important;color:var(--parchment-text)!important;border:1px solid var(--parchment-border)!important;border-radius:3px!important;overflow:hidden!important;box-shadow:0 4px 10px #0008,inset 0 0 18px #664b2228!important;padding:0!important}
+.game-sidebar .sidebar-title{background:transparent!important;color:#21190e!important;border:0!important;border-bottom:2px solid #8c7448!important;padding:9px 12px 6px!important;font: bold 15px Georgia,serif!important;letter-spacing:.3px!important}
+.game-sidebar .sidebar-title .crime-title-text{color:#21190e!important}
+.game-sidebar button{display:flex!important;justify-content:space-between!important;align-items:center!important;width:100%!important;padding:6px 12px!important;background:transparent!important;color:#2f2517!important;border:0!important;border-bottom:1px dashed #5e492726!important;border-radius:0!important;text-align:left!important;font:600 11px var(--font-ui)!important}
+.game-sidebar button:last-child{border-bottom:0!important}
+.game-sidebar button:hover{padding-left:16px!important;background:#5e492726!important;color:#000!important;transform:none!important}
+.game-sidebar button.active{background:#5e492726!important;color:#000!important;border-left:3px solid #8c7448!important}
+.game-sidebar .sidebar-foot{background:#cbb380!important;color:#2a2115!important;border:0!important;border-top:1px solid #8c7448!important}
+.page-panel.active{grid-column:2!important;grid-row:3!important;min-width:0!important}
+#gameStatus.game-status{grid-column:3!important;grid-row:3!important;position:relative!important;inset:auto!important;width:auto!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;background:#1b1e23!important;border:1px solid #383e47!important;border-radius:4px!important;box-shadow:0 4px 12px #0008!important}
+#gameStatus .game-status-heading{padding:9px 12px!important;margin:0!important;background:linear-gradient(180deg,#2b3038,#1c2026)!important;border-bottom:1px solid #454c57!important}
+#gameStatus .game-status-heading h3{font: bold 15px Georgia,serif!important;color:#e6d3a7!important}
+#gameStatus .game-status-heading .eyebrow{display:none!important}
+#gameStatus .game-status-grid{grid-template-columns:1fr!important;gap:0!important;padding:7px 12px!important;margin:0!important}
+#gameStatus .game-status-item{display:flex!important;flex-direction:row!important;align-items:center!important;gap:8px!important;padding:6px 0!important;border:0!important;border-bottom:1px solid #2b3038!important;border-radius:0!important;background:transparent!important}
+#gameStatus .game-status-icon{width:24px!important;height:24px!important;border-radius:3px!important;background:#23272e!important}
+#gameStatus .game-status-item small{font-size:9px!important;color:#9aa0a6!important}
+#gameStatus .game-status-item strong{font-size:11px!important;color:#d4a64a!important}
+#gameStatus .game-status-xp{margin:8px!important;padding:8px!important;background:#14171b!important;border:1px solid #383e47!important;border-radius:3px!important}
+.page-panel>.game-section,.page-panel>.card,.page-panel>.owner-panel,.game-section{background:#1b1e23!important;border:1px solid #383e47!important;border-radius:4px!important;box-shadow:0 4px 12px #0008!important}
+.section-head{background:linear-gradient(180deg,#2b3038,#1c2026)!important;border-bottom:1px solid #454c57!important;padding:8px 14px!important;margin-bottom:10px!important}
+.section-head h3,.owner-tab h4{font-family:Georgia,'Times New Roman',serif!important;color:#e6d3a7!important;font-size:17px!important}
+.owner-help,.section-head+p{color:#9aa0a6!important}
+.timer-row,.action-card,.stat,.profile-meta,.leader-row,.tip{background:#23272e!important;border:1px solid #383e47!important;border-radius:4px!important}
+.timer-row strong{color:#8f96a3!important}.timer-row.active strong{color:#f0b24a!important}
+.primary,.send{background:linear-gradient(180deg,#7d1a1f,#470c0f)!important;border:1px solid #9c2c32!important;color:#fff!important;box-shadow:inset 0 1px #ffffff33!important}
+.gold-btn{background:linear-gradient(180deg,#8c6a23,#523b0d)!important;border:1px solid #d4a64a!important;color:#fff!important}
+.ghost{background:#23272e!important;border:1px solid #383e47!important;color:#e6e8ec!important}
+input,select,textarea{background:#101215!important;border:1px solid #383e47!important;color:#e6e8ec!important;border-radius:3px!important}
+.message{background:#23272e!important;border:1px solid #383e47!important;border-radius:3px!important}
+.message b,#miniChat .chat-staff-name{color:#d4a64a!important}
+#miniChat.mini-chat-dock{grid-column:2!important;width:auto!important;margin:12px 0 0!important;background:#1b1e23!important;border:1px solid #383e47!important;border-radius:4px!important}
+#miniChat .mini-chat-head{background:linear-gradient(180deg,#2b3038,#1c2026)!important}
+#miniChat .mini-chat-head strong{color:#e6d3a7!important}
+#miniChat .mini-chat-form input{color:#fff!important}
+@media(max-width:1100px) and (min-width:761px){
+ #game{grid-template-columns:185px minmax(0,1fr)!important}
+ #gameStatus.game-status{grid-column:1/-1!important;grid-row:3!important}
+ .game-sidebar{grid-column:1!important;grid-row:4!important}
+ .page-panel.active{grid-column:2!important;grid-row:4!important}
+ #miniChat.mini-chat-dock{grid-column:2!important;margin:12px 0 0!important}
+}
+@media(max-width:760px){
+ #game{display:flex!important;flex-direction:column!important;gap:10px!important}
+ #game>.welcome,#game>.empire-topnav,.game-sidebar,#gameStatus.game-status,.page-panel.active,#miniChat.mini-chat-dock{width:100%!important}
+ #game>.empire-topnav{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #gameStatus.game-status{order:2!important}
+ .game-sidebar{order:3!important;max-height:360px!important;overflow:auto!important}
+ .page-panel.active{order:4!important}
+ #miniChat.mini-chat-dock{order:5!important;margin:10px 0 0!important}
+}
