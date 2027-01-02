@@ -159,3 +159,8 @@ button{font-size:12px}
  .timer-row{grid-template-columns:28px minmax(0,1fr) auto!important;padding:10px!important}
  .timer-row b{font-size:12px!important}
 }
+
+
+.brand:after{content:none!important;display:none!important}
+.brand-copy{display:flex;flex-direction:column;gap:4px}
+.brand-name{font:950 clamp(22px,2.1vw,30px)/1 var(--font-ui);letter-spacing:1.5px;color:#f5f8ff;text-shadow:0 3px 20px #000}
