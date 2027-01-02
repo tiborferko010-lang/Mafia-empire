@@ -205,6 +205,61 @@ $("authForm").onsubmit = async event => {
   }
 };
 
+
+if ($("forgotPasswordButton")) $("forgotPasswordButton").onclick = () => {
+  if (mode !== "login") {
+    document.querySelector('[data-mode="login"]').click();
+  }
+  $("authForm").hidden = true;
+  $("forgotPasswordForm").hidden = false;
+  $("resetEmail").value = $("username").value.includes("@") ? $("username").value.trim() : "";
+  $("forgotNotice").textContent = "";
+};
+if ($("backToLogin")) $("backToLogin").onclick = () => {
+  $("forgotPasswordForm").hidden = true;
+  $("authForm").hidden = false;
+};
+if ($("forgotPasswordForm")) $("forgotPasswordForm").onsubmit = async event => {
+  event.preventDefault();
+  $("forgotNotice").textContent = "Odosielam žiadosť…";
+  try {
+    const result = await api("/api/password-reset/request", { email: $("resetEmail").value.trim() });
+    $("forgotNotice").textContent = result.message || "Ak účet existuje, odkaz bol odoslaný.";
+  } catch (error) {
+    $("forgotNotice").textContent = error.message;
+  }
+};
+const resetTokenFromUrl = new URLSearchParams(location.search).get("reset");
+if (resetTokenFromUrl) {
+  $("authForm").hidden = true;
+  $("forgotPasswordForm").hidden = true;
+  $("newPasswordForm").hidden = false;
+}
+if ($("newPasswordForm")) $("newPasswordForm").onsubmit = async event => {
+  event.preventDefault();
+  $("newPasswordNotice").textContent = "";
+  const password = $("newPassword").value;
+  if (password !== $("newPasswordConfirm").value) {
+    $("newPasswordNotice").textContent = "Zadané heslá sa nezhodujú.";
+    return;
+  }
+  try {
+    const result = await api("/api/password-reset/confirm", { token: resetTokenFromUrl, password });
+    $("newPasswordNotice").textContent = result.message || "Heslo bolo zmenené.";
+    if (result.success) {
+      history.replaceState(null, "", "/");
+      setTimeout(() => {
+        $("newPasswordForm").hidden = true;
+        $("authForm").hidden = false;
+        $("username").value = $("resetEmail").value || "";
+        $("password").value = "";
+      }, 1800);
+    }
+  } catch (error) {
+    $("newPasswordNotice").textContent = error.message;
+  }
+};
+
 $("logout").onclick = async () => {
   try {
     await api("/api/logout", {});
