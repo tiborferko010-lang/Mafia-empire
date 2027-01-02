@@ -354,15 +354,18 @@ app.get('/api/site-content', async (_req, res) => {
 
 app.get('/api/overview', async (_req, res) => {
   try {
-    const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();
-    const [{ count: totalPlayers, error: totalError }, { count: onlinePlayers, error: onlineError }, { data: config, error: configError }] = await Promise.all([
+    const onlineSince = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+    const activeSince = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const [{ count: totalPlayers, error: totalError }, { count: onlinePlayers, error: onlineError }, { count: activePlayers, error: activeError }, { data: config, error: configError }] = await Promise.all([
       supabase.from('players').select('username', { count: 'exact', head: true }),
-      supabase.from('players').select('username', { count: 'exact', head: true }).gte('last_active', since),
+      supabase.from('players').select('username', { count: 'exact', head: true }).gte('last_active', onlineSince),
+      supabase.from('players').select('username', { count: 'exact', head: true }).gte('last_active', activeSince),
       supabase.from('config').select('*').eq('id', 1).maybeSingle()
     ]);
-    if (totalError || onlineError || configError) throw totalError || onlineError || configError;
+    if (totalError || onlineError || activeError || configError) throw totalError || onlineError || activeError || configError;
     res.json({
       totalPlayers: totalPlayers || 0,
+      activePlayers: activePlayers || 0,
       onlinePlayers: onlinePlayers || 0,
       happyHour: Number(config?.happy_hour_multiplier || 1) > 1,
       announcement: config?.announcement || ''
