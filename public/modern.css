@@ -261,3 +261,25 @@ button{font-size:12px}
 #miniChat .mini-chat-messages{height:210px!important;max-height:34vh!important}
 @media(max-width:900px){#miniChat.mini-chat-dock{width:98%!important;margin:12px auto 3px!important;padding:10px!important}#miniChat .mini-chat-messages{height:175px!important;max-height:29vh!important}}
 @media(max-width:520px){#miniChat .mini-chat-messages{height:150px!important;max-height:26vh!important}}
+
+
+/* Compact cooldown area and persistent city chat on every game page */
+[data-page-panel="timers"] > .game-section{padding:12px!important}
+[data-page-panel="timers"] .section-head{margin-bottom:6px!important}
+[data-page-panel="timers"] .section-head h3{font-size:15px!important}
+[data-page-panel="timers"] .game-section>.owner-help{font-size:11px!important;margin:4px 0 8px!important;line-height:1.35!important}
+[data-page-panel="timers"] .timer-grid{gap:6px!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+[data-page-panel="timers"] .timer-row{padding:7px 9px!important;grid-template-columns:27px minmax(0,1fr) auto!important;border-radius:9px!important}
+[data-page-panel="timers"] .timer-row b{font-size:11px!important}
+[data-page-panel="timers"] .timer-row strong{font-size:10px!important}
+#miniChat.mini-chat-dock{position:fixed!important;inset:auto 18px 16px auto!important;z-index:120!important;width:320px!important;max-width:calc(100vw - 28px)!important;margin:0!important;padding:12px!important;box-shadow:0 16px 48px #000b!important}
+#miniChat .mini-chat-messages{height:245px!important;max-height:38vh!important}
+@media(max-width:900px){
+ [data-page-panel="timers"] .timer-grid{grid-template-columns:1fr!important}
+ #miniChat.mini-chat-dock{inset:auto 10px 10px auto!important;width:300px!important;max-width:calc(100vw - 20px)!important}
+ #miniChat .mini-chat-messages{height:190px!important;max-height:32vh!important}
+}
+@media(max-width:520px){
+ #miniChat.mini-chat-dock{inset:auto 8px 8px auto!important;width:270px!important;max-width:calc(100vw - 16px)!important;padding:9px!important}
+ #miniChat .mini-chat-messages{height:160px!important;max-height:28vh!important}
+}
