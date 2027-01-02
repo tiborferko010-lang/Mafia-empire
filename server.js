@@ -2587,6 +2587,22 @@ app.get('/api/owner/audit', auth, ownerOnly, async (req, res) => {
   }
 });
 
+app.post('/api/owner/delete-chat-message', auth, ownerOnly, async (req, res) => {
+  try {
+    const id = Number(req.body.id);
+    if (!Number.isSafeInteger(id) || id <= 0) return res.status(400).json({ error: 'Neplatná správa.' });
+    const { data, error } = await supabase.from('chat_messages').delete().eq('id', id).select('id, username, message').maybeSingle();
+    if (error) throw error;
+    if (!data) return res.status(404).json({ error: 'Správa už neexistuje.' });
+    await writeAudit(req.username, 'chat_message_deleted', data.username, { message_id: data.id, message: data.message });
+    publishChatMessage({ type: 'delete', id: data.id });
+    res.json({ success: true, result: 'Správa bola odstránená z chatu.' });
+  } catch (error) {
+    console.error('Majiteľ - mazanie správy:', error.message);
+    res.status(500).json({ error: 'Správu sa nepodarilo odstrániť.' });
+  }
+});
+
 app.get('/api/owner/chat-history', auth, ownerOnly, async (_req, res) => {
   try {
     const { data, error } = await supabase.from('chat_messages')
