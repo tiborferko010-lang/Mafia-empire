@@ -390,12 +390,7 @@
 <section class="page-panel active" data-page-panel="timers">
   <section class="game-section"><div class="section-head"><div><p class="eyebrow">MESTO</p><h3>ČAKACIE DOBY</h3></div><span class="tag">ODPOČÍTAVANIE DO ĎALŠEJ AKCIE</span></div><p class="owner-help">Tu vidíš, kedy môžeš znovu vykonať jednotlivé činnosti. Časovače sa obnovujú automaticky.</p><p class="notice action-result" id="crimeTimerResult" aria-live="assertive"></p><div id="timerGrid" class="timer-grid"></div>
 
-  <aside id="miniChat" class="mini-chat-dock" hidden aria-label="Mestský chat pod čakacími dobami">
-      <div class="mini-chat-head"><div><span class="mini-chat-live"></span><strong>💬 MESTSKÝ CHAT</strong><small>RÝCHLE SPRÁVY HRÁČOV</small></div><span class="mini-chat-pin" title="Pripnutý chat">📌</span></div>
-      <div id="miniMessages" class="mini-chat-messages messages" aria-live="polite"></div>
-      <div class="mini-chat-emojis" aria-label="Smajlíky"><button type="button" data-chat-emoji="😀">😀</button><button type="button" data-chat-emoji="😂">😂</button><button type="button" data-chat-emoji="😍">😍</button><button type="button" data-chat-emoji="😎">😎</button><button type="button" data-chat-emoji="😡">😡</button><button type="button" data-chat-emoji="❤️">❤️</button><button type="button" data-chat-emoji="🔥">🔥</button><button type="button" data-chat-emoji="👍">👍</button><button type="button" data-chat-emoji="🤣">🤣</button><button type="button" data-chat-emoji="😆">😆</button><button type="button" data-chat-emoji="😜">😜</button><button type="button" data-chat-emoji="🤪">🤪</button><button type="button" data-chat-emoji="🤡">🤡</button><button type="button" data-chat-emoji="💀">💀</button><button type="button" data-chat-emoji="😭">😭</button><button type="button" data-chat-emoji="😱">😱</button><button type="button" data-chat-emoji="🙃">🙃</button><button type="button" data-chat-emoji="😏">😏</button><button type="button" data-chat-emoji="🥳">🥳</button><button type="button" data-chat-emoji="🤯">🤯</button><button type="button" data-chat-emoji="👻">👻</button><button type="button" data-chat-emoji="💩">💩</button><button type="button" data-chat-emoji="🫡">🫡</button><button type="button" data-chat-emoji="🤝">🤝</button><button type="button" data-chat-emoji="👏">👏</button><button type="button" data-chat-emoji="🙏">🙏</button><button type="button" data-chat-emoji="💸">💸</button><button type="button" data-chat-emoji="🍻">🍻</button></div>
-      <form id="miniChatForm" class="mini-chat-form"><input id="miniChatInput" maxlength="240" autocomplete="off" placeholder="Napíš správu…"><button class="send" type="submit" aria-label="Odoslať správu">➤</button></form>
-    </aside>
+  
 
   </section>
 </section>
@@ -472,8 +467,15 @@
 </section>
 
 
+<aside id="miniChat" class="mini-chat-dock" hidden aria-label="Vždy dostupný mestský chat">
+      <div class="mini-chat-head"><div><span class="mini-chat-live"></span><strong>💬 MESTSKÝ CHAT</strong><small>RÝCHLE SPRÁVY HRÁČOV</small></div><span class="mini-chat-pin" title="Pripnutý chat">📌</span></div>
+      <div id="miniMessages" class="mini-chat-messages messages" aria-live="polite"></div>
+      <div class="mini-chat-emojis" aria-label="Smajlíky"><button type="button" data-chat-emoji="😀">😀</button><button type="button" data-chat-emoji="😂">😂</button><button type="button" data-chat-emoji="😍">😍</button><button type="button" data-chat-emoji="😎">😎</button><button type="button" data-chat-emoji="😡">😡</button><button type="button" data-chat-emoji="❤️">❤️</button><button type="button" data-chat-emoji="🔥">🔥</button><button type="button" data-chat-emoji="👍">👍</button><button type="button" data-chat-emoji="🤣">🤣</button><button type="button" data-chat-emoji="😆">😆</button><button type="button" data-chat-emoji="😜">😜</button><button type="button" data-chat-emoji="🤪">🤪</button><button type="button" data-chat-emoji="🤡">🤡</button><button type="button" data-chat-emoji="💀">💀</button><button type="button" data-chat-emoji="😭">😭</button><button type="button" data-chat-emoji="😱">😱</button><button type="button" data-chat-emoji="🙃">🙃</button><button type="button" data-chat-emoji="😏">😏</button><button type="button" data-chat-emoji="🥳">🥳</button><button type="button" data-chat-emoji="🤯">🤯</button><button type="button" data-chat-emoji="👻">👻</button><button type="button" data-chat-emoji="💩">💩</button><button type="button" data-chat-emoji="🫡">🫡</button><button type="button" data-chat-emoji="🤝">🤝</button><button type="button" data-chat-emoji="👏">👏</button><button type="button" data-chat-emoji="🙏">🙏</button><button type="button" data-chat-emoji="💸">💸</button><button type="button" data-chat-emoji="🍻">🍻</button></div>
+      <form id="miniChatForm" class="mini-chat-form"><input id="miniChatInput" maxlength="240" autocomplete="off" placeholder="Napíš správu…"><button class="send" type="submit" aria-label="Odoslať správu">➤</button></form>
+    </aside>
+
 <footer><span>MAFIA EMPIRE © 2027</span><span id="footerGameStats" class="footer-game-stats" aria-live="polite">HRÁČI V HRE: — &nbsp; • &nbsp; ONLINE: — &nbsp; • &nbsp; REGISTROVANÍ: —</span><span>VLASTNÉ PODSVETIE. VLASTNÉ PRAVIDLÁ.</span></footer>
 </main><div id="toast" class="toast"></div>
-<script src="/app.js?v=20270102-chat-dock-v4"></script><script>
+<script src="/app.js?v=20270102-chat-persistent-v5"></script><script>
 document.addEventListener("click",event=>{const button=event.target.closest("[data-chat-emoji]");if(!button)return;const input=document.getElementById("miniChatInput");if(!input)return;const emoji=button.dataset.chatEmoji;const start=input.selectionStart??input.value.length;const end=input.selectionEnd??input.value.length;input.value=input.value.slice(0,start)+emoji+input.value.slice(end);input.focus();input.setSelectionRange(start+emoji.length,start+emoji.length);});
 </script></body></html>
