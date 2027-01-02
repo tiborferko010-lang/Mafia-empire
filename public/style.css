@@ -875,3 +875,10 @@ body{padding-bottom:210px}
 .owner-float{bottom:225px}
 @media(max-width:900px){.owner-float{bottom:195px}}
 @media(max-width:520px){.owner-float{bottom:175px}}
+
+/* Public player statistics centered in the footer */
+footer{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;text-align:center}
+footer>span:first-child{text-align:left}
+footer>span:last-child{text-align:right}
+.footer-game-stats{font-size:11px;font-weight:800;letter-spacing:1px;line-height:1.6;background:linear-gradient(90deg,#ffd34f 0%,#ffb52e 42%,#e83b32 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 14px #e94b3030;white-space:normal}
+@media(max-width:760px){footer{grid-template-columns:1fr;gap:9px}footer>span:first-child,footer>span:last-child{text-align:center}.footer-game-stats{order:2}}
