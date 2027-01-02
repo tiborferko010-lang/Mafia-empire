@@ -218,3 +218,22 @@ button{font-size:12px}
   .empire-topnav .nav-logout{grid-column:span 2}
   .welcome h2{font-size:20px!important}
 }
+
+
+/* Pinned compact city chat dock */
+.mini-chat-dock{position:fixed!important;right:18px!important;bottom:16px!important;width:300px!important;max-width:calc(100vw - 24px)!important;z-index:80!important;padding:10px!important;border:1px solid #47749a!important;border-top:3px solid #42d6a0!important;border-radius:14px!important;background:linear-gradient(155deg,#172b43f5,#0b1422f7)!important;box-shadow:0 16px 48px #000b!important;backdrop-filter:blur(14px)!important}
+.mini-chat-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 3px 8px;border-bottom:1px solid #ffffff1b}
+.mini-chat-head>div{display:grid;grid-template-columns:9px 1fr;align-items:center;column-gap:7px}
+.mini-chat-head strong{font-size:11px;letter-spacing:.5px;color:#eaf5ff}
+.mini-chat-head small{grid-column:2;font-size:8px;color:#91a9c2;letter-spacing:.7px}
+.mini-chat-live{width:8px;height:8px;border-radius:50%;background:#42d6a0;box-shadow:0 0 10px #42d6a0}
+.mini-chat-pin{font-size:14px}
+.mini-chat-messages{height:170px!important;max-height:28vh!important;overflow-y:auto!important;padding:8px 3px!important;display:flex;flex-direction:column;gap:5px}
+.mini-chat-messages .message{font-size:11px!important;padding:6px 8px!important;line-height:1.35!important}
+.mini-chat-emojis{display:flex;justify-content:space-between;gap:3px;padding:5px 0}
+.mini-chat-emojis button{padding:3px 4px!important;min-width:0!important;font-size:15px!important;line-height:1.2!important;background:#223a55!important;border:1px solid #385878!important;border-radius:7px!important}
+.mini-chat-form{display:flex;gap:6px;border-top:1px solid #ffffff18;padding-top:7px}
+.mini-chat-form input{min-width:0;flex:1;padding:8px 10px!important;font-size:11px!important}
+.mini-chat-form .send{padding:7px 12px!important;font-size:12px!important}
+@media(max-width:900px){.mini-chat-dock{right:10px!important;bottom:10px!important;width:min(330px,calc(100vw - 20px))!important}.mini-chat-messages{height:125px!important;max-height:22vh!important}.mini-chat-dock{box-shadow:0 8px 30px #000c!important}}
+@media(max-width:520px){.mini-chat-dock{right:8px!important;bottom:8px!important;width:calc(100vw - 16px)!important}.mini-chat-messages{height:105px!important}}
