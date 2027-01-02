@@ -290,10 +290,14 @@ button{font-size:12px}
 
 
 /* Persistent city chat: stays available while switching game sections. */
-#miniChat.mini-chat-dock{position:fixed!important;right:18px!important;bottom:16px!important;left:auto!important;top:auto!important;z-index:90!important;width:310px!important;max-width:calc(100vw - 24px)!important;margin:0!important;padding:11px!important;border:1px solid #b88a4355!important;border-radius:13px!important;background:linear-gradient(145deg,#171b24f5,#0d111af5)!important;box-shadow:0 12px 36px #0009!important}
+#miniChat.mini-chat-dock{position:relative!important;right:auto!important;bottom:auto!important;left:auto!important;top:auto!important;z-index:2!important;width:96%!important;max-width:none!important;margin:14px auto 16px!important;padding:11px!important;border:1px solid #b88a4355!important;border-radius:13px!important;background:linear-gradient(145deg,#171b24f5,#0d111af5)!important;box-shadow:0 10px 28px #0005!important}
 #miniChat .mini-chat-head{padding:2px 3px 8px!important}
 #miniChat .mini-chat-messages{height:205px!important;max-height:34vh!important;overflow-y:auto!important}
 #miniChat .mini-chat-emojis{max-height:42px!important;overflow-y:auto!important}
 #miniChat .mini-chat-form{margin-top:7px!important}
-@media(max-width:900px){#miniChat.mini-chat-dock{right:10px!important;bottom:10px!important;width:285px!important}#miniChat .mini-chat-messages{height:165px!important;max-height:28vh!important}}
-@media(max-width:520px){#miniChat.mini-chat-dock{right:8px!important;bottom:8px!important;width:min(270px,calc(100vw - 16px))!important;padding:9px!important}#miniChat .mini-chat-messages{height:135px!important;max-height:25vh!important}}
+@media(max-width:900px){#miniChat.mini-chat-dock{width:98%!important;margin:12px auto 14px!important}#miniChat .mini-chat-messages{height:165px!important;max-height:28vh!important}}
+@media(max-width:520px){#miniChat.mini-chat-dock{width:98%!important;padding:9px!important;margin:10px auto 12px!important}#miniChat .mini-chat-messages{height:135px!important;max-height:25vh!important}}
+
+/* Distinct, readable staff identities in city chat. */
+#miniChat .chat-staff-name{font-weight:800!important;text-shadow:0 0 8px currentColor!important;letter-spacing:.15px}
+#miniChat .chat-role-badge{display:inline-flex!important;align-items:center!important;margin:0 6px!important;padding:1px 5px!important;border:1px solid currentColor!important;border-radius:6px!important;background:#080d16!important;font-size:10px!important;font-weight:800!important}
