@@ -301,3 +301,158 @@ button{font-size:12px}
 /* Distinct, readable staff identities in city chat. */
 #miniChat .chat-staff-name{font-weight:800!important;text-shadow:0 0 8px currentColor!important;letter-spacing:.15px}
 #miniChat .chat-role-badge{display:inline-flex!important;align-items:center!important;margin:0 6px!important;padding:1px 5px!important;border:1px solid currentColor!important;border-radius:6px!important;background:#080d16!important;font-size:10px!important;font-weight:800!important}
+
+
+/* MAFIA EMPIRE — warm classic underworld theme inspired by supplied mockup */
+:root{
+ --bg:#16110e;--panel:#241b16;--panel2:#1e1612;--line:#49352a;
+ --text:#e5d7ca;--muted:#a8988a;--gold:#e6b45e;--red:#8a241e;
+ --green:#6bc96e;--blue:#567b9e;--font-ui:"Segoe UI",Tahoma,Geneva,Verdana,sans-serif;
+ --accent-red:#a8322b;--accent-gold:#e6b45e;--accent-green:#6bc96e;--accent-blue:#668caf;
+}
+html,body{min-height:100%;background:#16110e!important;color:#d4c5b9!important}
+body{
+ background-image:radial-gradient(circle at top,#2c2019 0%,#0d0a08 100%)!important;
+ color:#d4c5b9!important;font-family:var(--font-ui)!important;font-size:13px!important;
+}
+body:before{display:none!important}
+main.shell{width:100%!important;max-width:1450px!important;margin:0 auto!important;padding:15px!important}
+header{
+ display:flex!important;justify-content:space-between!important;align-items:flex-end!important;
+ padding:15px 20px!important;margin-bottom:10px!important;
+ background:linear-gradient(180deg,#20171266 0%,#140f0ceb 100%)!important;
+ border:0!important;border-bottom:2px solid #5a1815!important;border-radius:6px 6px 0 0!important;
+ min-height:unset!important;
+}
+.brand:after{display:none!important}
+.brand-name{font-family:Impact,"Arial Black",sans-serif!important;font-size:clamp(25px,3vw,36px)!important;
+ color:#e6d5b8!important;letter-spacing:2px!important;text-shadow:3px 3px #000,0 0 10px #e6b45e55!important}
+.brand .eyebrow,.eyebrow{color:#c49b71!important;letter-spacing:1.5px!important}
+.sigil,.brand .sigil{background:linear-gradient(180deg,#7a1c17,#460e0b)!important;border:1px solid #962922!important;border-radius:3px!important;box-shadow:none!important}
+.header-right{background:#1b1713!important;border:1px solid #57412f!important;border-radius:3px!important;color:#d8c8b9!important}
+#game{display:grid!important;grid-template-columns:200px minmax(0,1fr) 220px!important;gap:12px!important;align-items:start!important}
+#game>.welcome,#game>.empire-topnav{grid-column:1/-1!important}
+#game>.welcome{margin:5px 0 0!important}
+#game>.welcome h2{font-family:Impact,"Arial Black",sans-serif!important;color:#f0e4d8!important;font-size:27px!important;letter-spacing:1px!important}
+#game>.empire-topnav{
+ display:flex!important;flex-wrap:wrap!important;gap:4px!important;padding:0!important;margin:0 0 2px!important;
+ border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+}
+#game>.empire-topnav button{
+ background:linear-gradient(180deg,#7a1c17 0%,#460e0b 100%)!important;border:1px solid #962922!important;
+ color:#fff!important;padding:8px 13px!important;font-weight:800!important;text-transform:uppercase!important;
+ font-size:11px!important;border-radius:3px 3px 0 0!important;box-shadow:inset 0 1px #ffffff33!important;
+}
+#game>.empire-topnav button.active,#game>.empire-topnav button:hover{
+ background:linear-gradient(180deg,#96241d,#5c120e)!important;color:#ffd700!important;border-color:#b23b32!important;
+}
+#gameStatus.game-status{
+ position:relative!important;inset:auto!important;grid-column:3!important;grid-row:3!important;
+ width:auto!important;max-height:none!important;overflow:visible!important;margin:0!important;
+ padding:0!important;background:#241b16!important;border:1px solid #49352a!important;
+ border-top:0!important;border-radius:3px!important;box-shadow:0 4px 10px #0009!important;
+}
+#gameStatus .game-status-heading{padding:7px 10px!important;margin:0!important;gap:4px!important;
+ background:linear-gradient(180deg,#8c6a23,#523b0d)!important;border-bottom:1px solid #000!important}
+#gameStatus .game-status-heading h3{font-size:12px!important;color:#fff!important;letter-spacing:.5px!important}
+#gameStatus .game-status-heading .eyebrow{display:none!important}
+#gameStatus .game-status-live{padding:2px 6px!important;font-size:8px!important;background:#254327!important;border:1px solid #3b713e!important}
+#gameStatus .game-status-grid{grid-template-columns:1fr!important;gap:0!important;padding:7px 10px!important;margin:0!important}
+#gameStatus .game-status-item{display:flex!important;flex-direction:row!important;align-items:center!important;gap:8px!important;
+ padding:5px 0!important;border:0!important;border-bottom:1px dashed #49372b!important;border-radius:0!important;background:transparent!important}
+#gameStatus .game-status-icon{width:22px!important;height:22px!important;font-size:14px!important;background:#38291f!important;border-radius:3px!important}
+#gameStatus .game-status-item small{font-size:9px!important;color:#b9a99a!important}
+#gameStatus .game-status-item strong{font-size:11px!important;color:#ffd700!important}
+#gameStatus .game-status-xp{margin:0 8px 8px!important;padding:8px!important;background:#1e1612!important;border:1px solid #49352a!important;border-radius:3px!important}
+#gameStatus .game-status-xp span,#gameStatus .game-status-xp small{font-size:8px!important;color:#b9a99a!important}
+#gameStatus .status-meter{height:8px!important;background:#120d0a!important;border:1px solid #49352a!important;border-radius:2px!important}
+#gameStatus .status-meter span{background:linear-gradient(180deg,#4a90e2,#225596)!important}
+.game-sidebar{
+ position:relative!important;inset:auto!important;grid-column:1!important;grid-row:3!important;
+ width:auto!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;
+ display:flex!important;flex-direction:column!important;gap:10px!important;
+ background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+}
+.game-sidebar .sidebar-group,.game-sidebar .crime-nav{
+ padding:0!important;margin:0!important;overflow:hidden!important;background:#241b16!important;
+ border:1px solid #49352a!important;border-radius:3px!important;box-shadow:0 4px 10px #0009!important;
+}
+.game-sidebar .sidebar-title{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ padding:7px 10px!important;background:linear-gradient(180deg,#8a241e,#52130f)!important;
+ color:#fff!important;border:0!important;border-bottom:1px solid #000!important;
+ font:800 11px var(--font-ui)!important;letter-spacing:.5px!important;
+}
+.game-sidebar .sidebar-group:nth-child(2) .sidebar-title{background:linear-gradient(180deg,#8a241e,#52130f)!important}
+.game-sidebar .sidebar-group:nth-child(3) .sidebar-title{background:linear-gradient(180deg,#2d6a31,#1a401d)!important}
+.game-sidebar .sidebar-group:nth-child(4) .sidebar-title{background:linear-gradient(180deg,#8c6a23,#523b0d)!important}
+.game-sidebar .sidebar-group:nth-child(5) .sidebar-title{background:linear-gradient(180deg,#2b4560,#19293a)!important}
+.game-sidebar button{
+ display:flex!important;justify-content:space-between!important;align-items:center!important;width:100%!important;
+ padding:6px 10px!important;border:0!important;border-bottom:1px solid #33261f!important;border-radius:0!important;
+ background:transparent!important;color:#c9bbae!important;text-align:left!important;font:600 11px var(--font-ui)!important;
+}
+.game-sidebar button:hover{padding-left:14px!important;background:#362820!important;color:#fff!important;transform:none!important}
+.game-sidebar button.active{background:#362820!important;color:#ffd17c!important;border-left:3px solid #a8322b!important}
+.game-sidebar .sidebar-foot{padding:7px 10px!important;background:#1e1612!important;border:1px solid #49352a!important;border-radius:3px!important}
+.page-panel.active{
+ grid-column:2!important;grid-row:3!important;min-width:0!important;max-width:none!important;
+ margin:0!important;padding:0!important;
+}
+.page-panel>.game-section,.page-panel>.card,.page-panel>.owner-panel{
+ background:#241b16!important;border:1px solid #49352a!important;border-radius:3px!important;
+ box-shadow:0 4px 10px #0009!important;
+}
+.page-panel>.game-section{padding:12px!important}
+.section-head{margin-bottom:8px!important;padding:7px 10px!important;background:linear-gradient(180deg,#2b211b,#201711)!important;border-bottom:1px solid #000!important}
+.section-head h3,.owner-tab h4{font-family:Impact,"Arial Black",sans-serif!important;font-size:22px!important;color:#f0e4d8!important;letter-spacing:1px!important}
+.section-head .eyebrow{color:#c49b71!important}
+.owner-help,.section-head+p{font-size:12px!important;color:#a8988a!important}
+.tag{background:#140e0b!important;border:1px solid #49352a!important;color:#e6a84c!important;border-radius:2px!important}
+.card,.stat,.action-card,.profile-card,.tip,.chat,.leaderboard,.panel{
+ background:#241b16!important;border:1px solid #49352a!important;border-radius:3px!important;box-shadow:0 4px 10px #0009!important
+}
+.action-card{background:#1e1612!important;padding:12px!important}
+.action-icon{background:#362820!important;color:#e6b45e!important;border-radius:3px!important}
+button,.primary,.gold-btn,.ghost,.send,.nav-logout{border-radius:3px!important}
+.primary,.send{background:linear-gradient(180deg,#8a241e,#52130f)!important;border:1px solid #962922!important;color:#fff!important;box-shadow:none!important}
+.gold-btn{background:linear-gradient(180deg,#8c6a23,#523b0d)!important;border:1px solid #9a7837!important;color:#fff!important}
+.ghost{background:#30231b!important;border:1px solid #5a4030!important;color:#e1d0c0!important}
+input,select,textarea{background:#140e0b!important;border:1px solid #49352a!important;border-radius:3px!important;color:#e8d9cb!important}
+.message{background:#1e1612!important;border:1px solid #49352a!important;border-radius:3px!important}
+.message b{color:#ffd700!important}
+.timer-grid{gap:8px!important}
+.timer-row{background:#1e1612!important;border:1px solid #3a2c23!important;border-radius:3px!important;padding:8px 10px!important}
+.timer-row b{color:#e5d7ca!important;font-size:12px!important}
+.timer-row strong{color:#6bc96e!important;font-size:12px!important}
+footer{color:#9e8f82!important;border-color:#49352a!important}
+#miniChat.mini-chat-dock{
+ position:relative!important;inset:auto!important;grid-column:2!important;width:auto!important;max-width:none!important;
+ margin:12px 0 0 212px!important;padding:0!important;background:#241b16!important;border:1px solid #49352a!important;
+ border-radius:3px!important;box-shadow:0 4px 10px #0009!important;
+}
+#miniChat .mini-chat-head{padding:7px 10px!important;background:linear-gradient(180deg,#2b4560,#19293a)!important}
+#miniChat .mini-chat-head strong{font-size:12px!important;color:#fff!important}
+#miniChat .mini-chat-head small{color:#c0b1a3!important}
+#miniChat .mini-chat-messages{height:250px!important;max-height:38vh!important}
+@media(max-width:1100px) and (min-width:761px){
+ #game{grid-template-columns:185px minmax(0,1fr)!important}
+ #gameStatus.game-status{grid-column:1/-1!important;grid-row:3!important}
+ .game-sidebar{grid-column:1!important;grid-row:4!important}
+ .page-panel.active{grid-column:2!important;grid-row:4!important}
+ #miniChat.mini-chat-dock{margin-left:197px!important;margin-right:0!important}
+}
+@media(max-width:760px){
+ main.shell{padding:10px!important}
+ header{align-items:center!important;flex-direction:column!important;gap:10px!important;padding:12px!important}
+ #game{display:flex!important;flex-direction:column!important;gap:10px!important}
+ #game>.welcome,#game>.empire-topnav,.game-sidebar,#gameStatus.game-status,.page-panel.active{width:100%!important;order:initial!important}
+ #game>.welcome{order:0!important}
+ #game>.empire-topnav{order:1!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #gameStatus.game-status{order:2!important}
+ .game-sidebar{order:3!important;max-height:360px!important;overflow:auto!important}
+ .page-panel.active{order:4!important}
+ #miniChat.mini-chat-dock{width:100%!important;margin:10px 0 0!important}
+ #miniChat .mini-chat-messages{height:180px!important;max-height:32vh!important}
+ .section-head h3{font-size:19px!important}
+}
