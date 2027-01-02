@@ -471,7 +471,7 @@ app.post('/api/password-reset/request', rateLimit({ windowMs: 60 * 60 * 1000, ma
   const genericMessage = 'Ak účet s touto e-mailovou adresou existuje, bol odoslaný odkaz na obnovu hesla.';
   try {
     const email = String(req.body.email || '').trim().toLowerCase();
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
       return res.status(200).json({ message: genericMessage });
     }
     const apiKey = process.env.RESEND_API_KEY;
