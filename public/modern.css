@@ -1,0 +1,47 @@
+/* Modern Mafia Empire theme — visual-only override */
+:root{--bg:#080d18;--panel:#111a2b;--panel2:#17243a;--line:#2b405e;--red:#f04452;--gold:#ffc45c;--blue:#55b7ff;--green:#42d6a0;--muted:#91a1b9;--text:#edf4ff}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:radial-gradient(ellipse at 12% 0%,#18385a 0,transparent 36%),radial-gradient(ellipse at 92% 18%,#4a1b36 0,transparent 30%),linear-gradient(145deg,#080d18,#0c1423 58%,#090f1b)!important;color:var(--text)!important;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif!important}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.12;background-image:linear-gradient(#8db8e50b 1px,transparent 1px),linear-gradient(90deg,#8db8e50b 1px,transparent 1px);background-size:34px 34px;z-index:0}
+.shell{max-width:1480px!important;padding:24px clamp(12px,3vw,42px)!important}
+header{border-bottom:1px solid #ffffff18!important;padding-bottom:18px}
+.brand .sigil,.sigil{border-radius:15px!important;background:linear-gradient(145deg,#f04d5d,#a21e43)!important;box-shadow:0 8px 26px #e63b5840!important}
+.eyebrow{color:var(--blue)!important;letter-spacing:2px}
+.header-right{border:1px solid #42d6a044!important;border-radius:999px!important;background:#42d6a010!important}
+.welcome{margin:30px 0 20px}
+.welcome h2{letter-spacing:-1px}
+.card,.stat,.action-card,.profile-card,.tip,.chat,.leaderboard,.page-nav,.game-nav,.page-panel,.game-status,.panel{background:linear-gradient(145deg,#152238ed,#0f1929f5)!important;border:1px solid #314766!important;border-radius:17px!important;box-shadow:0 16px 42px #0006}
+.auth{border-radius:24px!important;overflow:hidden}
+.auth-art{background:radial-gradient(circle at 75% 15%,#e94d6038,transparent 36%),linear-gradient(145deg,#1b3150,#101827)!important}
+.auth-art h2{letter-spacing:-2px}
+.auth-art em,.welcome h2 em{color:var(--gold)!important}
+.tabs{border-bottom-color:#ffffff20!important}
+.tab.active{color:var(--gold)!important;border-color:var(--red)!important}
+label{color:#aabbd2!important}
+input,select,textarea{background:#0a1322!important;border:1px solid #344a69!important;border-radius:11px!important;color:var(--text)!important;padding:12px 14px!important}
+input:focus,select:focus,textarea:focus{border-color:var(--blue)!important;box-shadow:0 0 0 3px #55b7ff20!important;outline:none}
+button,.primary,.gold-btn,.ghost,.send,.nav-logout{border-radius:11px!important;transition:filter .18s,transform .18s,background .18s}
+button:hover,.action-card:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.primary,.send{background:linear-gradient(110deg,#f04452,#b92e59)!important;box-shadow:0 8px 24px #e9445833!important}
+.gold-btn{background:linear-gradient(110deg,#ffd27b,#e8a93f)!important;color:#182033!important}
+.ghost{background:#182941!important;border:1px solid #3a5578!important;color:#c5dcf5!important}
+.auth-link-button{color:var(--blue)!important}
+.empire-topnav,.page-nav,.game-nav{display:flex;flex-wrap:wrap;gap:8px;padding:10px!important;margin-bottom:20px!important;background:#101b2c!important;border:1px solid #2c4260!important;border-radius:16px!important}
+.empire-topnav button,.page-nav button,.game-nav a{background:transparent!important;color:#aebfd4!important;border:1px solid transparent!important;padding:11px 14px!important;font-size:10px;font-weight:850;letter-spacing:.6px;text-decoration:none}
+.empire-topnav button.active,.empire-topnav button:hover,.page-nav button.active,.page-nav button:hover,.game-nav a:hover{background:#253955!important;border-color:#496b94!important;color:#fff!important}
+.nav-logout{background:#451e30!important;color:#ff9ba7!important}
+.stat{padding:16px!important}.stat strong{color:var(--gold)!important}
+.action-card{padding:17px!important;background:linear-gradient(110deg,#192b43,#111c2e)!important}
+.action-card:hover{border-color:#5b8fbd!important;box-shadow:0 16px 38px #0008!important}
+.action-icon{border-radius:13px!important;background:#284463!important;color:#9bd5ff!important}
+.action-copy p,.tip p{color:#a9bad0!important}
+.messages{scrollbar-color:#45617f #101a2a}
+.message{background:#192940!important;border:1px solid #263d5a!important;border-radius:10px!important}
+.message b,.rank{color:var(--gold)!important}
+.chat form{border-color:#293e5b!important}
+.section-head h3{color:#f5f8ff!important}
+footer{border-color:#ffffff18!important;color:#8192a9!important}
+table{border-collapse:separate!important;border-spacing:0!important}
+td,th{border-bottom:1px solid #ffffff12!important;padding:10px!important}
+@media(max-width:760px){.shell{padding:14px 10px!important}.auth{grid-template-columns:1fr!important;margin:18px auto!important}.auth-art{padding:24px!important}.auth-art h2{font-size:35px!important}.auth form{padding:22px!important}.empire-topnav{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}.empire-topnav button{padding:11px 7px!important;font-size:9px!important}.nav-logout{grid-column:span 2}.home-grid,.columns{grid-template-columns:1fr!important}.stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}.action-card{padding:13px!important}.messages{height:260px!important}}
