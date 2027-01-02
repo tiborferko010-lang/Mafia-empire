@@ -237,3 +237,20 @@ button{font-size:12px}
 .mini-chat-form .send{padding:7px 12px!important;font-size:12px!important}
 @media(max-width:900px){.mini-chat-dock{right:10px!important;bottom:10px!important;width:min(330px,calc(100vw - 20px))!important}.mini-chat-messages{height:125px!important;max-height:22vh!important}.mini-chat-dock{box-shadow:0 8px 30px #000c!important}}
 @media(max-width:520px){.mini-chat-dock{right:8px!important;bottom:8px!important;width:calc(100vw - 16px)!important}.mini-chat-messages{height:105px!important}}
+
+
+/* Smaller pinned chat: keep sidebar and game content clear */
+.mini-chat-dock{width:238px!important;right:12px!important;bottom:12px!important;padding:7px!important;border-radius:11px!important;opacity:.97}
+.mini-chat-head{padding:1px 2px 6px}
+.mini-chat-head strong{font-size:9px!important}
+.mini-chat-head small{font-size:7px!important}
+.mini-chat-messages{height:112px!important;max-height:19vh!important;padding:6px 2px!important;gap:4px!important}
+.mini-chat-messages .message{font-size:10px!important;padding:5px 6px!important}
+.mini-chat-emojis{gap:2px!important;padding:3px 0!important}
+.mini-chat-emojis button{font-size:12px!important;padding:2px!important}
+.mini-chat-form{gap:4px!important;padding-top:5px!important}
+.mini-chat-form input{padding:6px 7px!important;font-size:10px!important}
+.mini-chat-form .send{padding:5px 8px!important;font-size:10px!important}
+@media(min-width:901px){.mini-chat-dock{right:12px!important;bottom:12px!important;width:220px!important}}
+@media(max-width:900px){.mini-chat-dock{right:8px!important;bottom:8px!important;width:220px!important;max-width:calc(100vw - 16px)!important}.mini-chat-messages{height:88px!important;max-height:16vh!important}}
+@media(max-width:520px){.mini-chat-dock{width:194px!important;right:6px!important;bottom:6px!important}.mini-chat-messages{height:76px!important;max-height:14vh!important}}
