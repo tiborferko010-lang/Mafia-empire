@@ -355,6 +355,7 @@ function addMessage(message, targetId = "messages") {
 
   const element = document.createElement("div");
   element.className = "message";
+  if (message.id !== undefined && message.id !== null) element.dataset.messageId = String(message.id);
 
   const role = message.role || "player";
   const roleLabels = { owner: "MAJITEĽ", admin: "ADMIN", moderator: "MODERÁTOR", team: "TÍM" };
@@ -459,6 +460,10 @@ function startChatStream() {
     chatStream.onmessage = event => {
       try {
         const message = JSON.parse(event.data);
+        if (message?.type === "delete" && message.id !== undefined) {
+          document.querySelectorAll('[data-message-id="' + String(message.id).replace(/["\\\\]/g, "") + '"]').forEach(el => el.remove());
+          return;
+        }
         addMessage(message, "messages");
         addMessage(message, "miniMessages");
       } catch (error) {
@@ -1364,9 +1369,20 @@ async function loadOwnerAudit() {
 async function loadOwnerChatHistory() {
   try {
     const data = await api("/api/owner/chat-history");
-    $("ownerChatList").innerHTML = (data.messages || []).map(m => '<div class="owner-log-row"><b>' + esc(m.username) + '</b><span>' + esc(m.message) + '</span><small>' + new Date(m.created_at).toLocaleString("sk-SK") + '</small></div>').join("") || '<p class="owner-help">Chat je zatiaľ prázdny.</p>';
+    $("ownerChatList").innerHTML = (data.messages || []).map(m => '<div class="owner-log-row"><b>' + esc(m.username) + '</b><span>' + esc(m.message) + '</span><small>' + new Date(m.created_at).toLocaleString("sk-SK") + '</small><button type="button" class="danger-btn" data-owner-chat-delete="' + esc(m.id) + '">VYMAZAŤ SPRÁVU</button></div>').join("") || '<p class="owner-help">Chat je zatiaľ prázdny.</p>';
   } catch(e) { $("ownerChatList").textContent = e.message; }
 }
+if ($("ownerChatList")) $("ownerChatList").addEventListener("click", async event => {
+  const button = event.target.closest("[data-owner-chat-delete]");
+  if (!button) return;
+  if (!confirm("Naozaj chceš odstrániť túto správu z verejného chatu?")) return;
+  button.disabled = true;
+  try {
+    const data = await api("/api/owner/delete-chat-message", { id: Number(button.dataset.ownerChatDelete) });
+    toast(data.result || "Správa bola odstránená.");
+    await loadOwnerChatHistory();
+  } catch (error) { toast(error.message); button.disabled = false; }
+});
 
 function formatCountdown(seconds) {
   const s=Math.max(0,Number(seconds||0));
