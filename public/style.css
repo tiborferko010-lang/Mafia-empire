@@ -888,3 +888,110 @@ footer>span:last-child{text-align:right}
 #forgotPasswordForm,#newPasswordForm{display:flex;flex-direction:column;gap:14px}
 #forgotPasswordForm h3,#newPasswordForm h3{margin:0;color:var(--gold,#d9ae62);letter-spacing:1px}
 #forgotPasswordForm p,#newPasswordForm p{font-size:13px;line-height:1.6;color:var(--muted,#aaa)}
+
+
+/* Compact modern Mafia Empire interface: tighter spacing, clearer typography. */
+:root{
+  --bg:#090b10;--panel:#12151d;--panel2:#191e28;--line:#303747;
+  --red:#dc4053;--gold:#e4b85e;--muted:#9ba4b4;--text:#edf1f7;
+}
+body{
+  font-family:Inter,"Segoe UI",Arial,sans-serif;
+  font-size:13px;
+  background:radial-gradient(ellipse at 70% -15%,#3b1725 0,transparent 38%),linear-gradient(180deg,#0d1017,#080a0e 75%);
+}
+.shell{max-width:1540px}
+header{padding-bottom:13px}
+.sigil{width:42px;height:42px;font-size:23px;border-radius:9px}
+h1{font-size:19px;letter-spacing:1.8px}
+.eyebrow{font-size:8px;letter-spacing:1.6px;margin-bottom:5px}
+.header-right{font-size:9px;padding:7px 10px}
+.empire-topnav{margin:11px 0 14px;padding:5px;gap:3px}
+.empire-topnav button{padding:8px 10px;font-size:9px;letter-spacing:.7px}
+.welcome{margin:17px 0 12px}
+.welcome h2{font-size:26px;letter-spacing:.4px}
+.game-status{padding:12px 14px;margin-bottom:14px;border-radius:8px}
+.game-status-heading{margin-bottom:8px}
+.game-status-heading h3{font-size:16px}
+.game-status-live{padding:5px 8px;font-size:8px}
+.game-status-grid{gap:6px}
+.game-status-item{padding:8px 9px;gap:8px}
+.game-status-icon{width:27px;height:27px;font-size:15px}
+.game-status-item small{font-size:7px;letter-spacing:.6px}
+.game-status-item strong{font:600 13px Inter,"Segoe UI",Arial,sans-serif}
+.game-status-xp{margin-top:7px;padding:8px 10px}
+.page-nav{gap:4px;margin-bottom:15px;padding:7px}
+.page-nav button{padding:8px 10px;font-size:9px;letter-spacing:.6px}
+.page-panel.active{max-width:1180px}
+.section-head{margin-bottom:9px}
+.section-head h3{font-size:16px;letter-spacing:.5px}
+.stats{gap:8px;margin-bottom:18px}
+.stat{min-height:82px;padding:11px 13px;gap:3px;border-radius:7px}
+.stat span{font-size:8px;letter-spacing:1px}
+.stat strong{font-size:22px}
+.columns,.home-grid{gap:13px}
+.action-grid{gap:8px;margin-bottom:20px}
+.action-card{min-height:unset;padding:12px 14px;gap:12px;border-radius:8px}
+.action-icon{width:36px;height:36px;font-size:20px}
+.action-copy h4{font-size:15px;margin-bottom:4px}
+.action-copy p{font-size:11px;line-height:1.45;margin-bottom:8px}
+.primary,.gold-btn,.ghost{padding:8px 11px;font-size:9px}
+.crime-grid,.shop-grid,.car-grid{gap:8px}
+.crime-card,.shop-card{padding:12px}
+.crime-card h4,.shop-card h4{font-size:15px;margin:4px 0 5px}
+.crime-card p,.shop-card p{font-size:10px;line-height:1.4;min-height:0;margin:5px 0}
+.crime-symbol,.shop-icon{width:31px;height:31px;font-size:19px}
+.profile-card{padding:13px;margin-bottom:10px}
+.profile-rank{font-size:20px;margin:5px 0 10px}
+.profile-meta{padding:7px 0;font-size:10px}
+.tip{padding:13px;margin-top:10px}
+.tip h4{font-size:19px}
+.tip p{font-size:10px}
+.leaderboard{padding:4px 11px}
+.leader-row{padding:9px 2px;font-size:10px}
+.chat{padding:10px}
+.messages{height:240px}
+.game-sidebar{gap:12px}
+.sidebar-title{font-size:8px;padding:3px 8px 5px}
+.game-sidebar button{padding:7px 8px;font-size:10px}
+.mini-chat{gap:6px;padding:8px 11px 8px}
+.mini-chat .messages{height:92px;min-height:70px;max-height:92px}
+.mini-chat form input{padding:8px 11px;font-size:11px}
+body{padding-bottom:150px}
+.owner-float{bottom:165px}
+footer{margin-top:28px;padding-top:12px;font-size:7px}
+@media(min-width:901px){
+  .shell{padding:16px 26px 24px 260px}
+  .game-sidebar{left:12px;top:12px;bottom:12px;width:224px;padding:10px 9px}
+  .sidebar-brand{padding:6px 7px 12px}
+  .empire-topnav{margin-top:10px}
+  .mini-chat-slot{left:248px;right:14px}
+  .page-panel.active{max-width:1120px}
+}
+@media(max-width:900px){
+  .shell{padding:12px 10px 22px}
+  .game-sidebar{max-height:320px;padding:8px}
+  .game-sidebar button{padding:7px 8px}
+  .mini-chat-slot{left:10px;right:10px}
+  body{padding-bottom:145px}
+  .owner-float{bottom:155px}
+}
+@media(max-width:600px){
+  .shell{padding:10px 8px 18px}
+  header{align-items:center}
+  .brand{gap:7px}
+  .sigil{width:34px;height:34px;font-size:19px}
+  h1{font-size:14px;letter-spacing:1px}
+  .header-right{font-size:7px;padding:5px 6px}
+  .welcome h2{font-size:21px}
+  .game-status-item{padding:7px;gap:6px}
+  .game-status-item strong{font-size:11px}
+  .stat{min-height:72px;padding:9px}
+  .stat strong{font-size:19px}
+  .page-nav button{padding:7px 8px;font-size:8px}
+  .action-card{padding:10px;gap:9px}
+  .mini-chat-slot{left:0;right:0}
+  .mini-chat .messages{height:76px;min-height:60px;max-height:76px}
+  body{padding-bottom:128px}
+  .owner-float{bottom:138px}
+}
