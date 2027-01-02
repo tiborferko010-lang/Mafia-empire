@@ -428,7 +428,7 @@ input,select,textarea{background:#140e0b!important;border:1px solid #49352a!impo
 footer{color:#9e8f82!important;border-color:#49352a!important}
 #miniChat.mini-chat-dock{
  position:relative!important;inset:auto!important;grid-column:2!important;width:auto!important;max-width:none!important;
- margin:12px 0 0 212px!important;padding:0!important;background:#241b16!important;border:1px solid #49352a!important;
+ margin:12px 232px 0 212px!important;padding:0!important;background:#241b16!important;border:1px solid #49352a!important;
  border-radius:3px!important;box-shadow:0 4px 10px #0009!important;
 }
 #miniChat .mini-chat-head{padding:7px 10px!important;background:linear-gradient(180deg,#2b4560,#19293a)!important}
