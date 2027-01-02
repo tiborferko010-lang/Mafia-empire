@@ -1851,6 +1851,7 @@ async function refreshOnlineOverview() {
     const data = await api("/api/overview");
     setText("online", data.onlinePlayers ?? "LIVE");
     setText("onlineCount", data.onlinePlayers ?? "LIVE");
+    setText("footerGameStats", `HRÁČI V HRE: ${Number(data.onlinePlayers ?? 0).toLocaleString("sk-SK")}  •  ONLINE: ${Number(data.onlinePlayers ?? 0).toLocaleString("sk-SK")}  •  REGISTROVANÍ: ${Number(data.totalPlayers ?? 0).toLocaleString("sk-SK")}`);
   } catch (error) {
     // Pri výpadku zostane posledná známa hodnota.
   }
