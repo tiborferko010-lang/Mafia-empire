@@ -258,6 +258,6 @@ button{font-size:12px}
 
 /* Place the mini chat directly below cooldowns, at nearly the same width */
 #miniChat.mini-chat-dock{position:relative!important;inset:auto!important;z-index:2!important;width:96%!important;max-width:none!important;margin:16px auto 4px!important;padding:12px!important;opacity:1!important;box-shadow:0 10px 28px #0005!important}
-#miniChat .mini-chat-messages{height:138px!important;max-height:24vh!important}
-@media(max-width:900px){#miniChat.mini-chat-dock{width:98%!important;margin:12px auto 3px!important;padding:10px!important}#miniChat .mini-chat-messages{height:115px!important;max-height:22vh!important}}
-@media(max-width:520px){#miniChat .mini-chat-messages{height:100px!important;max-height:20vh!important}}
+#miniChat .mini-chat-messages{height:210px!important;max-height:34vh!important}
+@media(max-width:900px){#miniChat.mini-chat-dock{width:98%!important;margin:12px auto 3px!important;padding:10px!important}#miniChat .mini-chat-messages{height:175px!important;max-height:29vh!important}}
+@media(max-width:520px){#miniChat .mini-chat-messages{height:150px!important;max-height:26vh!important}}
