@@ -1,6 +1,7 @@
 require('dotenv').config();
 
 const path = require('path');
+const crypto = require('crypto');
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
@@ -462,6 +463,84 @@ app.post('/api/login', rateLimit({ windowMs: 15 * 60 * 1000, max: 12, key: req =
   } catch (error) {
     console.error('Prihlásenie:', error.message);
     res.status(500).json({ error: 'Prihlásenie sa nepodarilo.' });
+  }
+});
+
+
+app.post('/api/password-reset/request', rateLimit({ windowMs: 60 * 60 * 1000, max: 4, key: req => 'password-reset:' + (req.ip || req.socket?.remoteAddress || 'unknown') }), async (req, res) => {
+  const genericMessage = 'Ak účet s touto e-mailovou adresou existuje, bol odoslaný odkaz na obnovu hesla.';
+  try {
+    const email = String(req.body.email || '').trim().toLowerCase();
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) {
+      return res.status(200).json({ message: genericMessage });
+    }
+    const apiKey = process.env.RESEND_API_KEY;
+    if (!apiKey) return res.status(503).json({ error: 'Obnova hesla ešte nie je aktivovaná. Chýba nastavenie e-mailovej služby.' });
+
+    const { data: account, error } = await supabase.from('players')
+      .select('username,email').eq('email', email).maybeSingle();
+    if (error) throw error;
+    if (!account) return res.json({ message: genericMessage });
+
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+    const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+    await supabase.from('password_reset_tokens').delete().eq('username', account.username).is('used_at', null);
+    const { error: insertError } = await supabase.from('password_reset_tokens').insert({
+      username: account.username, token_hash: tokenHash, expires_at: expiresAt
+    });
+    if (insertError) throw insertError;
+
+    const baseUrl = String(process.env.PUBLIC_APP_URL || 'https://mafia-empire.onrender.com').replace(/\\/$/, '');
+    const resetUrl = baseUrl + '/?reset=' + encodeURIComponent(rawToken);
+    const from = process.env.RESEND_FROM || 'Mafia Empire <onboarding@resend.dev>';
+    const mail = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from, to: [account.email], subject: 'Obnovenie hesla – Mafia Empire',
+        html: '<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#222"><h2>Obnovenie hesla</h2><p>Dostali sme žiadosť o zmenu hesla účtu Mafia Empire.</p><p><a href="' + resetUrl + '" style="display:inline-block;padding:12px 20px;background:#b88a43;color:#111;text-decoration:none;border-radius:6px;font-weight:bold">Nastaviť nové heslo</a></p><p>Odkaz platí 30 minút a možno ho použiť iba raz. Ak si o obnovu nežiadal, tento e-mail ignoruj.</p></div>'
+      })
+    });
+    if (!mail.ok) {
+      await supabase.from('password_reset_tokens').delete().eq('token_hash', tokenHash);
+      const detail = await mail.text();
+      console.error('Resend password reset failed:', mail.status, detail.slice(0, 500));
+      return res.status(502).json({ error: 'E-mail sa nepodarilo odoslať. Skontroluj nastavenie Resend.' });
+    }
+    return res.json({ message: genericMessage });
+  } catch (error) {
+    console.error('Žiadosť o obnovu hesla:', error.message);
+    return res.status(500).json({ error: 'Obnovu hesla sa nepodarilo pripraviť.' });
+  }
+});
+
+app.post('/api/password-reset/confirm', rateLimit({ windowMs: 15 * 60 * 1000, max: 8, key: req => 'password-reset-confirm:' + (req.ip || req.socket?.remoteAddress || 'unknown') }), async (req, res) => {
+  try {
+    const token = String(req.body.token || '');
+    const password = String(req.body.password || '');
+    if (!/^[a-f0-9]{64}$/.test(token)) return res.status(400).json({ error: 'Odkaz na obnovu hesla je neplatný alebo vypršal.' });
+    if (password.length < 8 || password.length > 72) return res.status(400).json({ error: 'Heslo musí mať 8 až 72 znakov.' });
+
+    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+    const { data: reset, error } = await supabase.from('password_reset_tokens')
+      .select('id,username,expires_at,used_at').eq('token_hash', tokenHash).maybeSingle();
+    if (error) throw error;
+    if (!reset || reset.used_at || new Date(reset.expires_at).getTime() <= Date.now()) {
+      return res.status(400).json({ error: 'Odkaz na obnovu hesla je neplatný alebo vypršal. Požiadaj o nový.' });
+    }
+
+    const password_hash = await bcrypt.hash(password, 12);
+    const { error: updateError } = await supabase.from('players').update({ password_hash }).eq('username', reset.username);
+    if (updateError) throw updateError;
+    const { error: usedError } = await supabase.from('password_reset_tokens')
+      .update({ used_at: new Date().toISOString() }).eq('id', reset.id).is('used_at', null);
+    if (usedError) throw usedError;
+    await supabase.from('password_reset_tokens').delete().eq('username', reset.username).neq('id', reset.id);
+    return res.json({ success: true, message: 'Heslo bolo zmenené. Teraz sa môžeš prihlásiť.' });
+  } catch (error) {
+    console.error('Potvrdenie obnovy hesla:', error.message);
+    return res.status(500).json({ error: 'Nové heslo sa nepodarilo uložiť.' });
   }
 });
 
