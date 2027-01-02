@@ -277,3 +277,13 @@ button{font-size:12px}
 #miniChat .mini-chat-messages{height:245px!important;max-height:38vh!important}
 @media(max-width:900px){#miniChat.mini-chat-dock{width:98%!important;margin:12px auto 3px!important}#miniChat .mini-chat-messages{height:190px!important;max-height:32vh!important}}
 @media(max-width:520px){#miniChat.mini-chat-dock{padding:9px!important}#miniChat .mini-chat-messages{height:160px!important;max-height:28vh!important}}
+
+
+/* City chat: tall enough to show roughly 17 messages at once. */
+#miniChat .mini-chat-messages{height:510px!important;max-height:62vh!important}
+@media(max-width:900px){
+  #miniChat .mini-chat-messages{height:430px!important;max-height:52vh!important}
+}
+@media(max-width:520px){
+  #miniChat .mini-chat-messages{height:360px!important;max-height:48vh!important}
+}
